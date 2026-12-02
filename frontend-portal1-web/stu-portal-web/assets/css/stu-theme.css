@@ -1,0 +1,314 @@
+/* ==========================================================================
+   STU Academic Training Portal - Cổng 1 (Web HTML5/CSS3/JS + Bootstrap 5)
+   Design System: Executive Navy & Slate (Synced BRD v2.5 / SRS v1.1 / FRS v1.1)
+   ========================================================================== */
+:root {
+  --stu-navy: #1E3A8A;
+  --stu-navy-dark: #172554;
+  --stu-blue: #2563EB;
+  --stu-blue-soft: #EFF6FF;
+  --stu-teal: #0F766E;
+  --stu-teal-soft: #F0FDFA;
+  --stu-slate-bg: #F8FAFC;
+  --stu-border: #CBD5E1;
+  --stu-text: #1E293B;
+  --stu-muted: #475569;
+  --stu-danger: #DC2626;
+  --stu-danger-soft: #FEF2F2;
+  --stu-warn: #D97706;
+  --stu-warn-soft: #FFFBEB;
+  --stu-success: #16A34A;
+  --stu-success-soft: #F0FDF4;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--stu-slate-bg);
+  color: var(--stu-text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Navbar */
+.stu-navbar {
+  background: linear-gradient(90deg, var(--stu-navy-dark) 0%, var(--stu-navy) 100%);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.16);
+}
+.stu-logo-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  color: #FFFFFF;
+}
+.stu-navbar .nav-link {
+  color: #CBD5E1;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 7px 12px;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+.stu-navbar .nav-link:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.1);
+}
+.stu-navbar .nav-link.active {
+  color: #FFFFFF;
+  background: var(--stu-blue);
+  font-weight: 600;
+}
+.stu-navbar .nav-link.fee-locked-link {
+  color: #64748B !important;
+  text-decoration: line-through;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Cards & Panels */
+.stu-card {
+  background: #FFFFFF;
+  border: 1px solid var(--stu-border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.stu-card-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Buttons */
+.btn-stu-navy {
+  background: var(--stu-navy);
+  color: #FFFFFF;
+  border: none;
+  font-weight: 600;
+}
+.btn-stu-navy:hover { background: var(--stu-navy-dark); color: #FFFFFF; }
+
+.btn-stu-blue {
+  background: var(--stu-blue);
+  color: #FFFFFF;
+  border: none;
+  font-weight: 600;
+}
+.btn-stu-blue:hover { background: #1D4ED8; color: #FFFFFF; }
+
+.btn-stu-teal {
+  background: var(--stu-teal);
+  color: #FFFFFF;
+  border: none;
+  font-weight: 600;
+}
+.btn-stu-teal:hover { background: #115E59; color: #FFFFFF; }
+
+/* Soft Badges */
+.badge-soft-blue { background: var(--stu-blue-soft); color: var(--stu-navy); border: 1px solid #BFDBFE; }
+.badge-soft-teal { background: var(--stu-teal-soft); color: var(--stu-teal); border: 1px solid #99F6E4; }
+.badge-soft-green { background: var(--stu-success-soft); color: #15803D; border: 1px solid #BBF7D0; }
+.badge-soft-warn { background: var(--stu-warn-soft); color: #B45309; border: 1px solid #FDE68A; }
+.badge-soft-danger { background: var(--stu-danger-soft); color: var(--stu-danger); border: 1px solid #FECACA; }
+.badge-soft-slate { background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; }
+
+/* Tables */
+.table-stu thead th {
+  background: #F1F5F9;
+  color: var(--stu-navy);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  border-bottom: 2px solid var(--stu-border);
+  padding: 11px 12px;
+  white-space: nowrap;
+}
+.table-stu tbody td {
+  font-size: 13px;
+  vertical-align: middle;
+  padding: 10px 12px;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+/* Read-only Profile Boxes (BR-02) */
+.readonly-field-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+.readonly-field-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 2px;
+}
+.readonly-field-val {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0F172A;
+  word-break: break-word;
+}
+
+/* OTP Boxes */
+.otp-digit {
+  width: 46px;
+  height: 52px;
+  border: 2px solid var(--stu-border);
+  border-radius: 10px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--stu-navy);
+  background: #FFFFFF;
+}
+.otp-digit:focus {
+  border-color: var(--stu-blue);
+  background: #EFF6FF;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+/* Mock Banner */
+.mock-mode-strip {
+  background: #0F172A;
+  color: #CBD5E1;
+  font-size: 11.5px;
+  padding: 5px 16px;
+}
+
+/* Fee Lock Alert */
+.fee-lock-banner {
+  background: #FEF2F2;
+  border: 2px solid var(--stu-danger);
+  border-radius: 12px;
+  color: #991B1B;
+  padding: 14px 18px;
+}
+
+/* Toast Container */
+#stu-toast-container {
+  position: fixed;
+  top: 76px;
+  right: 18px;
+  z-index: 1085;
+  max-width: 420px;
+}
+
+/* Mobile-First Adjustments (Viewport >= 360px - NFR-03) */
+@media (max-width: 767.98px) {
+  .stu-card-header { padding: 12px 14px; }
+  .otp-digit { width: 40px; height: 46px; font-size: 18px; }
+  body { padding-bottom: 68px; }
+  .mobile-bottom-nav {
+    display: flex !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #FFFFFF;
+    border-top: 1px solid var(--stu-border);
+    z-index: 1040;
+    padding: 6px 4px;
+    justify-content: space-around;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+  }
+  .mobile-bottom-nav a {
+    text-decoration: none;
+    color: var(--stu-muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-align: center;
+    padding: 2px 6px;
+    border-radius: 8px;
+  }
+  .mobile-bottom-nav a.active { color: var(--stu-blue); background: var(--stu-blue-soft); }
+  .mobile-bottom-nav a.fee-locked-link { color: #94A3B8; pointer-events: none; opacity: 0.5; }
+}
+
+.mobile-bottom-nav { display: none; }
+
+/* Electronic Receipt Print Styling (BM-FIN-01) */
+.receipt-paper {
+  background: #FFFFFF;
+  border: 1.5px solid #1E3A8A;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+
+/* Attendance Segmented Pills (SCR-039 Mobile-First) */
+.att-pill {
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  user-select: none;
+}
+.att-pill:hover { border-color: #94A3B8; background: #F8FAFC; }
+.att-pill.active-present { background: #16A34A; color: #FFFFFF; border-color: #16A34A; }
+.att-pill.active-late    { background: #D97706; color: #FFFFFF; border-color: #D97706; }
+.att-pill.active-excused { background: #2563EB; color: #FFFFFF; border-color: #2563EB; }
+.att-pill.active-absent  { background: #DC2626; color: #FFFFFF; border-color: #DC2626; }
+.att-pill:disabled { opacity: 0.65; cursor: not-allowed; }
+
+/* Step Pills for DRL 3-Level Workflow */
+.step-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.step-done    { background: #F0FDF4; color: #15803D; border: 1px solid #BBF7D0; }
+.step-active  { background: #2563EB; color: #FFFFFF; }
+.step-pending { background: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; }
+
+/* Blind Grading Banner (BR-13) */
+.blind-banner {
+  background: #F0FDFA;
+  border: 1.5px solid var(--stu-teal);
+  border-radius: 12px;
+  color: #115E59;
+  padding: 14px 18px;
+}
+
+/* Timetable Grid Card */
+.tkb-slot-card {
+  border-radius: 10px;
+  padding: 10px 12px;
+  border: 1px solid #BFDBFE;
+  background: #EFF6FF;
+  font-size: 12.5px;
+}
+.tkb-slot-card.makeup {
+  border-color: #99F6E4;
+  background: #F0FDFA;
+}
+.tkb-slot-card.exam {
+  border-color: #FDE68A;
+  background: #FFFBEB;
+}

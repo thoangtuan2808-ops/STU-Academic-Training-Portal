@@ -1,0 +1,370 @@
+@model List<CurriculumVersionDto>
+@{
+    ViewData["Title"] = "Quản lý Chương trình khung & Chuẩn đầu ra";
+    ViewData["Subtitle"] = "Thiết lập phiên bản Chương trình khung, cấu trúc môn học, tiêu chuẩn Tiền tốt nghiệp – Tốt nghiệp và danh mục Chứng chỉ theo niên khóa";
+    string activeTab = ViewBag.ActiveTab as string ?? "versions";
+    var certs = ViewBag.CertCatalog as List<CertCatalogDto> ?? new();
+    var allCourses = ViewBag.AllCourses as List<CourseDto> ?? new();
+    var allMajors = ViewBag.AllMajors as List<MajorDto> ?? new();
+    string selectedCtkCode = ViewBag.SelectedCtk as string ?? Model.FirstOrDefault()?.MaCTK ?? "";
+    var selectedCtk = Model.FirstOrDefault(x => x.MaCTK == selectedCtkCode) ?? Model.FirstOrDefault();
+    bool isPdt = User.IsInRole("ROLE_DAOTAO_CV");
+}
+
+<ul class="nav nav-pills mb-3 gap-2">
+  <li class="nav-item">
+    <a class="nav-link @(activeTab=="versions"?"active":"")" asp-action="Index" asp-route-tab="versions" asp-route-selectedCtk="@selectedCtk?.MaCTK">
+      <i class="bi bi-diagram-3 me-1"></i>Phiên bản CT Khung &amp; Chi tiết Môn học (@Model.Count)
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link @(activeTab=="certs"?"active":"")" asp-action="Index" asp-route-tab="certs">
+      <i class="bi bi-patch-check me-1"></i>Danh mục Chứng chỉ chuẩn đầu ra (@certs.Count)
+    </a>
+  </li>
+</ul>
+
+@if (activeTab == "versions")
+{
+  <div class="stu-card overflow-hidden mb-4">
+    <div class="stu-card-header">
+      <span class="fw-bold small" style="color:var(--stu-navy);">Các Phiên bản Chương trình khung theo Niên khóa</span>
+      @if (isPdt)
+      {
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-stu-navy" data-bs-toggle="modal" data-bs-target="#createCtkModal"><i class="bi bi-plus-lg me-1"></i>Tạo mới CT Khung</button>
+          <button class="btn btn-sm btn-stu-blue" data-bs-toggle="modal" data-bs-target="#cloneCtkModal"><i class="bi bi-copy me-1"></i>Nhân bản cho khóa mới</button>
+        </div>
+      }
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead>
+          <tr>
+            <th>Mã phiên bản / Khóa</th><th>Ngành</th><th class="text-center">TC chuẩn</th>
+            <th class="text-center">Chuẩn Tiền tốt nghiệp</th><th class="text-center">Chuẩn Tốt nghiệp</th>
+            <th class="text-center">Quy mô áp dụng</th><th class="text-center">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var c in Model)
+          {
+            var isSelected = selectedCtk != null && c.MaCTK == selectedCtk.MaCTK;
+            <tr class="@(isSelected ? "table-primary bg-opacity-10" : "")">
+              <td>
+                <strong style="color:var(--stu-navy);">@c.MaCTK</strong>
+                <div class="small text-muted">Khóa @c.NienKhoaApDung • @c.Courses.Count học phần</div>
+              </td>
+              <td>@c.TenNganh <div class="small text-muted">@c.MaNganh</div></td>
+              <td class="text-center fw-bold">@c.TongTinChiChuan TC</td>
+              <td class="text-center small">≥ @c.TyLeTinChiTienTN% • Nợ ≤ @c.SoTinChiNoToiDaTienTN TC • CPA ≥ @c.CPA_ToiThieuTienTN.ToString("F2")</td>
+              <td class="text-center small fw-semibold" style="color:var(--stu-teal);">CPA ≥ @c.CPA_ToiThieuTN.ToString("F2") • CTXH ≥ @c.SoNgayCTXH_ToiThieu.ToString("F1") ngày</td>
+              <td class="text-center">
+                @if (c.IsLockedByActiveStudents) { <span class="badge badge-soft-warn"><i class="bi bi-lock-fill me-1"></i>@c.SoSinhVienDangHoc SV đang học</span> }
+                else { <span class="badge badge-soft-green">Dự thảo (Chưa có SV)</span> }
+              </td>
+              <td class="text-center">
+                <a asp-action="Index" asp-route-tab="versions" asp-route-selectedCtk="@c.MaCTK" class="btn btn-sm @(isSelected?"btn-stu-navy":"btn-outline-secondary") py-0 px-2 me-1" style="font-size:11px;">Chi tiết môn</a>
+                @if (isPdt && !c.IsLockedByActiveStudents)
+                {
+                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
+                          onclick="openEditCtk('@c.MaCTK', @c.TongTinChiChuan, @c.TyLeTinChiTienTN, @c.SoTinChiNoToiDaTienTN, '@c.CPA_ToiThieuTienTN.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)', '@c.CPA_ToiThieuTN.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)', '@c.SoNgayCTXH_ToiThieu.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)')">
+                    Sửa ngưỡng
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (selectedCtk != null)
+  {
+    <div class="stu-card overflow-hidden">
+      <div class="stu-card-header" style="background:#F8FAFC;">
+        <div>
+          <span class="fw-bold small" style="color:var(--stu-navy);">
+            <i class="bi bi-list-columns-reverse text-primary me-1"></i>Cấu trúc Học phần thuộc phiên bản @selectedCtk.MaCTK
+          </span>
+          <span class="small text-muted ms-2">(@selectedCtk.TenNganh • Khóa @selectedCtk.NienKhoaApDung • Đã khai báo @selectedCtk.Courses.Sum(x => x.SoTinChi) / @selectedCtk.TongTinChiChuan TC)</span>
+        </div>
+        @if (selectedCtk.IsLockedByActiveStudents)
+        {
+          <span class="badge badge-soft-warn"><i class="bi bi-lock-fill me-1"></i>Đã khóa chỉnh sửa – Chỉ xem</span>
+        }
+        else
+        {
+          <span class="badge badge-soft-green">Đang mở biên soạn học phần</span>
+        }
+      </div>
+
+      @if (isPdt && !selectedCtk.IsLockedByActiveStudents)
+      {
+        <form asp-action="AddCourse" method="post" class="p-3 border-bottom bg-light bg-opacity-50 small">
+          <input type="hidden" name="MaCTK" value="@selectedCtk.MaCTK" />
+          <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold mb-1">Chọn Học phần thêm vào CT Khung *</label>
+              <select name="MaMonHoc" class="form-select form-select-sm" required>
+                @foreach (var m in allCourses.Where(x => x.TrangThai == "Đang áp dụng"))
+                {
+                  <option value="@m.MaMonHoc">@m.MaMonHoc – @m.TenMonHoc (@m.SoTinChi TC)</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-semibold mb-1">Học kỳ dự kiến</label>
+              <select name="HocKyDuKien" class="form-select form-select-sm">
+                @for (int hk = 1; hk <= 8; hk++) { <option value="@hk">Học kỳ @hk</option> }
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-semibold mb-1">Loại học phần</label>
+              <select name="LoaiHocPhan" class="form-select form-select-sm">
+                <option value="Bắt buộc">Bắt buộc</option>
+                <option value="Tự chọn">Tự chọn</option>
+              </select>
+            </div>
+            <div class="col-md-2 d-flex flex-column gap-1">
+              <div class="form-check m-0">
+                <input class="form-check-input" type="checkbox" name="CoTienQuyetKL" value="true" id="chkTqKl" />
+                <label class="form-check-label" for="chkTqKl" style="font-size:11.5px;">Tiên quyết Khóa luận</label>
+              </div>
+              <div class="form-check m-0">
+                <input class="form-check-input" type="checkbox" name="CoMonThayTheTN" value="true" id="chkMonTT" />
+                <label class="form-check-label" for="chkMonTT" style="font-size:11.5px;">Môn thay thế TN</label>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <button type="submit" class="btn btn-sm btn-stu-teal w-100"><i class="bi bi-plus-circle me-1"></i>Thêm môn</button>
+            </div>
+          </div>
+        </form>
+      }
+
+      <div class="table-responsive">
+        <table class="table table-stu mb-0">
+          <thead>
+            <tr>
+              <th class="text-center">HK dự kiến</th>
+              <th>Mã môn</th>
+              <th>Tên học phần</th>
+              <th class="text-center">Số TC</th>
+              <th class="text-center">Loại học phần</th>
+              <th class="text-center">Cờ Tiên quyết KL</th>
+              <th class="text-center">Cờ Thay thế TN</th>
+              @if (isPdt && !selectedCtk.IsLockedByActiveStudents) { <th class="text-center">Xóa</th> }
+            </tr>
+          </thead>
+          <tbody>
+            @if (!selectedCtk.Courses.Any())
+            {
+              <tr><td colspan="8" class="text-center text-muted py-4">Phiên bản chưa có học phần chi tiết nào.</td></tr>
+            }
+            @foreach (var item in selectedCtk.Courses.OrderBy(x => x.HocKyDuKien).ThenBy(x => x.MaMonHoc))
+            {
+              <tr>
+                <td class="text-center"><span class="badge badge-soft-slate">HK @item.HocKyDuKien</span></td>
+                <td><strong style="color:var(--stu-navy);">@item.MaMonHoc</strong></td>
+                <td class="fw-semibold">@item.TenMonHoc</td>
+                <td class="text-center fw-bold">@item.SoTinChi</td>
+                <td class="text-center"><span class="badge @(item.LoaiHocPhan=="Bắt buộc"?"badge-soft-blue":"badge-soft-teal")">@item.LoaiHocPhan</span></td>
+                <td class="text-center">@if (item.CoTienQuyetKL) { <span class="badge badge-soft-warn">Tiên quyết KL</span> } else { <span class="text-muted">—</span> }</td>
+                <td class="text-center">@if (item.CoMonThayTheTN) { <span class="badge badge-soft-green">Thay thế TN</span> } else { <span class="text-muted">—</span> }</td>
+                @if (isPdt && !selectedCtk.IsLockedByActiveStudents)
+                {
+                  <td class="text-center">
+                    <form asp-action="RemoveCourse" method="post" class="d-inline">
+                      <input type="hidden" name="maCTK" value="@selectedCtk.MaCTK" />
+                      <input type="hidden" name="maMonHoc" value="@item.MaMonHoc" />
+                      <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;">Gỡ</button>
+                    </form>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+}
+else
+{
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header">
+      <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-patch-check-fill text-teal me-1"></i>Danh mục Chứng chỉ chuẩn đầu ra theo Ngành &amp; Niên khóa</span>
+      @if (isPdt)
+      {
+        <button class="btn btn-sm btn-stu-teal" data-bs-toggle="modal" data-bs-target="#addCertModal"><i class="bi bi-plus-lg me-1"></i>Thêm chuẩn Chứng chỉ</button>
+      }
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead>
+          <tr>
+            <th>Mã chứng chỉ</th><th>Tên chứng chỉ</th><th>Ngành</th><th class="text-center">Niên khóa</th>
+            <th class="text-center">Hình thức</th><th class="text-center">Tính chất</th><th>Điều kiện đạt</th><th class="text-center">Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var cc in certs)
+          {
+            <tr>
+              <td><code>@cc.MaLoaiCC</code></td>
+              <td class="fw-semibold">@cc.TenChungChi</td>
+              <td>@cc.MaNganh</td>
+              <td class="text-center"><span class="badge badge-soft-blue">@cc.NienKhoaApDung</span></td>
+              <td class="text-center"><span class="badge badge-soft-slate">@cc.LoaiCapPhat</span></td>
+              <td class="text-center"><span class="badge @(cc.BatBuoc?"badge-soft-warn":"badge-soft-slate")">@(cc.BatBuoc ? "Bắt buộc" : "Tự chọn")</span></td>
+              <td class="fw-semibold text-success">@cc.DieuKienDat</td>
+              <td class="text-center">
+                @if (isPdt)
+                {
+                  <form asp-action="ToggleCertStatus" method="post" class="d-inline">
+                    <input type="hidden" name="maLoaiCC" value="@cc.MaLoaiCC" />
+                    <button type="submit" class="btn btn-sm @(cc.TrangThai=="Đang áp dụng"?"btn-outline-success":"btn-outline-secondary") py-0 px-2" style="font-size:11px;">@cc.TrangThai</button>
+                  </form>
+                }
+                else { <span class="badge @(cc.TrangThai=="Đang áp dụng"?"badge-soft-green":"badge-soft-slate")">@cc.TrangThai</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<!-- Modal Tạo mới CT Khung -->
+<div class="modal fade" id="createCtkModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="Create" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Tạo mới Chương trình khung</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-5"><label class="form-label fw-semibold">Mã CT Khung *</label><input name="MaCTK" class="form-control form-control-sm" placeholder="CTK_QTKD_K27" required /></div>
+          <div class="col-4">
+            <label class="form-label fw-semibold">Ngành đào tạo</label>
+            <select name="MaNganh" class="form-select form-select-sm">
+              @foreach (var mj in allMajors) { <option value="@mj.MaNganh">@mj.MaNganh – @mj.TenNganh</option> }
+            </select>
+          </div>
+          <div class="col-3"><label class="form-label fw-semibold">Niên khóa *</label><input name="NienKhoaApDung" class="form-control form-control-sm" value="D27" required /></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-4"><label class="form-label fw-semibold">Tổng TC chuẩn</label><input type="number" name="TongTinChiChuan" class="form-control form-control-sm" value="135" /></div>
+          <div class="col-4"><label class="form-label fw-semibold">% TC Tiền TN</label><input type="number" name="TyLeTinChiTienTN" class="form-control form-control-sm" value="80" /></div>
+          <div class="col-4"><label class="form-label fw-semibold">TC nợ tối đa</label><input type="number" name="SoTinChiNoToiDaTienTN" class="form-control form-control-sm" value="8" /></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-4"><label class="form-label fw-semibold">CPA Tiền TN</label><input type="number" step="0.05" name="CPA_ToiThieuTienTN" class="form-control form-control-sm" value="2.00" /></div>
+          <div class="col-4"><label class="form-label fw-semibold">CPA Tốt nghiệp</label><input type="number" step="0.05" name="CPA_ToiThieuTN" class="form-control form-control-sm" value="2.00" /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Ngày CTXH</label><input type="number" step="0.5" name="SoNgayCTXH_ToiThieu" class="form-control form-control-sm" value="10.0" /></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Tạo Chương trình khung</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Chỉnh sửa 5 ngưỡng CT Khung dự thảo -->
+<div class="modal fade" id="editCtkModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="Update" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Cập nhật Ngưỡng Tiền tốt nghiệp &amp; Tốt nghiệp</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="mb-2"><label class="form-label fw-semibold">Phiên bản Chương trình khung</label><input id="edMaCtk" name="MaCTK" class="form-control form-control-sm bg-light fw-bold" readonly /></div>
+        <div class="row g-2 mb-2">
+          <div class="col-4"><label class="form-label fw-semibold">Tổng TC chuẩn</label><input type="number" id="edTc" name="TongTinChiChuan" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">% TC Tiền TN</label><input type="number" id="edTyLe" name="TyLeTinChiTienTN" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">TC nợ tối đa</label><input type="number" id="edNo" name="SoTinChiNoToiDaTienTN" class="form-control form-control-sm" required /></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-4"><label class="form-label fw-semibold">CPA Tiền TN</label><input type="number" step="0.05" id="edCpaTtn" name="CPA_ToiThieuTienTN" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">CPA Tốt nghiệp</label><input type="number" step="0.05" id="edCpaTn" name="CPA_ToiThieuTN" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Ngày CTXH</label><input type="number" step="0.5" id="edCtxh" name="SoNgayCTXH_ToiThieu" class="form-control form-control-sm" required /></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Lưu ngưỡng cấu hình</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Nhân bản CT Khung -->
+<div class="modal fade" id="cloneCtkModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="Clone" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-blue);color:#FFF;"><h6 class="modal-title fw-bold">Nhân bản Chương trình khung cho Khóa tuyển sinh mới</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="mb-2">
+          <label class="form-label fw-semibold">Phiên bản nguồn</label>
+          <select name="SourceMaCTK" class="form-select form-select-sm">@foreach (var c in Model) { <option value="@c.MaCTK">@c.MaCTK (Khóa @c.NienKhoaApDung)</option> }</select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-7"><label class="form-label fw-semibold">Mã phiên bản mới *</label><input name="NewMaCTK" class="form-control form-control-sm" value="CTK_CNTT_K28" required /></div>
+          <div class="col-5"><label class="form-label fw-semibold">Niên khóa mới *</label><input name="NewNienKhoa" class="form-control form-control-sm" value="D28" required /></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-4"><label class="form-label fw-semibold">Tổng TC chuẩn</label><input type="number" name="TongTinChiChuan" class="form-control form-control-sm" value="138" /></div>
+          <div class="col-4"><label class="form-label fw-semibold">% TC Tiền TN</label><input type="number" name="TyLeTinChiTienTN" class="form-control form-control-sm" value="85" /></div>
+          <div class="col-4"><label class="form-label fw-semibold">TC nợ tối đa</label><input type="number" name="SoTinChiNoToiDaTienTN" class="form-control form-control-sm" value="6" /></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-4"><label class="form-label fw-semibold">CPA Tiền TN</label><input type="number" step="0.05" name="CPA_ToiThieuTienTN" class="form-control form-control-sm" value="2.10" /></div>
+          <div class="col-4"><label class="form-label fw-semibold">CPA Tốt nghiệp</label><input type="number" step="0.05" name="CPA_ToiThieuTN" class="form-control form-control-sm" value="2.20" /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Ngày CTXH</label><input type="number" step="0.5" name="SoNgayCTXH_ToiThieu" class="form-control form-control-sm" value="12.0" /></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-blue">Tạo phiên bản khóa mới</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Thêm Chứng chỉ chuẩn đầu ra -->
+<div class="modal fade" id="addCertModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="CreateCert" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-teal);color:#FFF;"><h6 class="modal-title fw-bold">Thêm Chứng chỉ chuẩn đầu ra theo Niên khóa</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-5"><label class="form-label fw-semibold">Mã loại CC *</label><input name="MaLoaiCC" class="form-control form-control-sm" placeholder="CC_MOS_D26" required /></div>
+          <div class="col-4">
+            <label class="form-label fw-semibold">Ngành</label>
+            <select name="MaNganh" class="form-select form-select-sm">
+              @foreach (var mj in allMajors) { <option value="@mj.MaNganh">@mj.MaNganh</option> }
+            </select>
+          </div>
+          <div class="col-3"><label class="form-label fw-semibold">Niên khóa *</label><input name="NienKhoaApDung" class="form-control form-control-sm" value="D26" required /></div>
+        </div>
+        <div class="mb-2"><label class="form-label fw-semibold">Tên chứng chỉ chuẩn đầu ra *</label><input name="TenChungChi" class="form-control form-control-sm" placeholder="Tin học văn phòng quốc tế MOS" required /></div>
+        <div class="row g-2 mb-2">
+          <div class="col-5"><label class="form-label fw-semibold">Hình thức cấp</label><select name="LoaiCapPhat" class="form-select form-select-sm"><option>Quốc tế</option><option>Nội bộ</option></select></div>
+          <div class="col-7"><label class="form-label fw-semibold">Điều kiện đạt *</label><input name="DieuKienDat" class="form-control form-control-sm" placeholder="VD: MOS >= 750 điểm" required /></div>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="BatBuoc" value="true" id="chkBatBuoc" checked />
+          <label class="form-check-label fw-semibold" for="chkBatBuoc">Chứng chỉ bắt buộc để xét Tốt nghiệp</label>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-teal">Lưu Chứng chỉ</button></div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+  function openEditCtk(code, tc, tyle, no, cpaTtn, cpaTn, ctxh) {
+    document.getElementById('edMaCtk').value = code;
+    document.getElementById('edTc').value = tc;
+    document.getElementById('edTyLe').value = tyle;
+    document.getElementById('edNo').value = no;
+    document.getElementById('edCpaTtn').value = cpaTtn;
+    document.getElementById('edCpaTn').value = cpaTn;
+    document.getElementById('edCtxh').value = ctxh;
+    new bootstrap.Modal(document.getElementById('editCtkModal')).show();
+  }
+</script>
+}

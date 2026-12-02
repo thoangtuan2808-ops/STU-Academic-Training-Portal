@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tài chính & VietQR – Cổng Đào tạo STU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../assets/css/stu-theme.css" rel="stylesheet">
+</head>
+<body>
+  <div id="stu-header"></div>
+  
+  <main class="container-xl py-4 flex-grow-1">
+    <!-- Fee-Lock Banner -->
+    <div id="fee-lock-banner" class="fee-lock-banner mb-3 d-none">
+      <div class="d-flex align-items-start gap-3">
+        <i class="bi bi-shield-fill-exclamation fs-3 text-danger"></i>
+        <div style="font-size:13px;">
+          <div class="fw-bold fs-6 mb-1">TÀI KHOẢN TẠM KHÓA CHỨC NĂNG HỌC VỤ DO QUÁ HẠN HỌC PHÍ</div>
+          <div>Toàn bộ chức năng học vụ (Thông báo, ĐKHP, Bảng điểm...) tạm khóa cho đến khi công nợ về <strong>0 đ</strong>. Lưu ý: Công nợ <strong>KHÔNG gây Cấm thi</strong> (nếu dự thi cuối kỳ cần ký Bản cam kết giấy tại phòng thi). Hoàn tất thanh toán VietQR bên dưới để hệ thống tự động mở khóa cổng ngay khi Phòng Kế toán xác nhận gạch nợ.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-lg-7">
+        <div class="stu-card overflow-hidden h-100">
+          <div class="stu-card-header" style="background:#F8FAFC;">
+            <div>
+              <div class="fw-bold" id="fin-hk-title" style="color:var(--stu-navy);font-size:14.5px;">Bảng kê Công nợ Học kỳ</div>
+              <div id="fin-deadline" style="font-size:12px;color:var(--stu-danger);font-weight:600;"></div>
+            </div>
+            <span id="fin-status-badge" class="badge badge-soft-warn">—</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-stu mb-0">
+              <thead><tr><th>Khoản mục công nợ</th><th>Ghi chú áp dụng</th><th class="text-end">Số tiền (VNĐ)</th></tr></thead>
+              <tbody id="fin-debt-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="stu-card h-100">
+          <div class="stu-card-header" style="background:var(--stu-navy);color:#FFF;">
+            <span class="fw-bold" style="font-size:14px;"><i class="bi bi-qr-code me-2"></i>Thanh toán VietQR EMVCo</span>
+            <span style="font-size:11px;color:#BFDBFE;">Napas247</span>
+          </div>
+          <div class="p-3" id="vietqr-panel-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stu-card overflow-hidden">
+      <div class="stu-card-header">
+        <span class="fw-bold" style="color:var(--stu-navy);font-size:14px;"><i class="bi bi-clock-history me-2 text-primary"></i>Lịch sử Giao dịch VietQR &amp; Biên lai điện tử PDF</span>
+        <span class="badge badge-soft-slate">Đối soát trong 24h làm việc</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-stu mb-0">
+          <thead>
+            <tr>
+              <th>Học kỳ</th>
+              <th>Mã tham chiếu QR</th>
+              <th class="text-end">Số tiền</th>
+              <th>Thời điểm gửi (+07:00)</th>
+              <th class="text-center">Trạng thái</th>
+              <th class="text-center">Biên lai PDF</th>
+            </tr>
+          </thead>
+          <tbody id="fin-history-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Kê khai thẻ BHYT -->
+  <div class="modal fade" id="bhytModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="form-bhyt">
+        <div class="modal-header" style="background:var(--stu-navy);color:#FFF;">
+          <h6 class="modal-title fw-bold"><i class="bi bi-heart-pulse-fill me-2"></i>Kê khai thẻ BHYT địa phương</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" style="font-size:13px;">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Mã số BHXH (Đúng 10 chữ số) <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="bhyt-code" maxlength="10" placeholder="VD: 7923012345" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Ảnh chụp thẻ BHYT (.jpg/.png ≤ 5MB – Private Storage)</label>
+            <input type="file" class="form-control" accept=".jpg,.jpeg,.png">
+          </div>
+          <div class="text-muted" style="font-size:11.5px;">Sau khi Phòng CTSV duyệt Hợp lệ, hệ thống tự động bật <code>CoMienThuBHYT = 1</code> và trừ phí BHYT khỏi công nợ.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-sm btn-stu-navy">Gửi Phòng CTSV duyệt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Biên lai điện tử -->
+  <div class="modal fade" id="receiptPdfModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header" style="background:#0F172A;color:#FFF;">
+          <h6 class="modal-title"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>Biên lai điện tử thu học phí</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body bg-light p-3 p-md-4" id="bm-fin-content"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="button" class="btn btn-sm btn-stu-blue" onclick="window.print()"><i class="bi bi-printer me-1"></i>In / Lưu PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="stu-footer"></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/mockDb.js"></script>
+  <script src="../assets/js/apiClient.js"></script>
+  <script src="../assets/js/authGuard.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/pages/financePage.js"></script>
+</body>
+</html>

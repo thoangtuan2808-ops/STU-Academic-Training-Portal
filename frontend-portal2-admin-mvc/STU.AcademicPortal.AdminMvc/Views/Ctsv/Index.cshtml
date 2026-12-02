@@ -1,0 +1,426 @@
+@model CtsvViewModel
+@{
+    ViewData["Title"] = "Quản lý Công tác Sinh viên, BHYT, Chính sách & Điểm rèn luyện";
+    ViewData["Subtitle"] = "Quản lý nề nếp đầu kỳ (SHCD – Khám SK), khai báo cư trú VNeID, chốt ĐRL cấp Trường (5 tiêu chí), duyệt BHYT, miễn giảm chính sách và hoạt động CTXH";
+    string activeTab = ViewBag.ActiveTab as string ?? "discipline";
+    bool isCtsv = User.IsInRole("ROLE_CTSV");
+    int pendingBhyt = Model.BhytQueue.Count(x => x.TrangThai == "Chờ CTSV duyệt");
+    int pendingDrl = Model.DrlQueue.Count(x => x.TrangThaiDRL == "Chờ CTSV chốt");
+}
+
+<ul class="nav nav-pills mb-3 gap-2">
+  <li class="nav-item"><a class="nav-link @(activeTab=="discipline"?"active":"")" asp-action="Index" asp-route-tab="discipline"><i class="bi bi-clipboard2-check me-1"></i>Nề nếp đầu kỳ &amp; Điểm sàn 70đ</a></li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="residence"?"active":"")" asp-action="Index" asp-route-tab="residence"><i class="bi bi-house-check me-1"></i>Khai báo Cư trú VNeID</a></li>
+  <li class="nav-item">
+    <a class="nav-link @(activeTab=="drl"?"active":"")" asp-action="Index" asp-route-tab="drl">
+      <i class="bi bi-award me-1"></i>Chốt ĐRL Cấp 3 &amp; 5 tiêu chí
+      @if (pendingDrl > 0) { <span class="badge bg-primary ms-1">@pendingDrl</span> }
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link @(activeTab=="bhyt"?"active":"")" asp-action="Index" asp-route-tab="bhyt">
+      <i class="bi bi-heart-pulse me-1"></i>BHYT &amp; Miễn giảm chính sách
+      @if (pendingBhyt > 0) { <span class="badge bg-warning text-dark ms-1">@pendingBhyt</span> }
+    </a>
+  </li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="activities"?"active":"")" asp-action="Index" asp-route-tab="activities"><i class="bi bi-calendar-heart me-1"></i>Hoạt động phong trào &amp; CTXH</a></li>
+</ul>
+
+@if (activeTab == "discipline")
+{
+  <div class="row g-3 mb-4">
+    <div class="col-lg-7">
+      <div class="stu-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-calendar-range text-primary me-1"></i>Cấu hình Hạn khai báo Cư trú &amp; Đánh giá ĐRL (@Model.PeriodConfig.MaHocKy)</span>
+          <span class="badge @(Model.PeriodConfig.DaKhoiTaoSan70?"badge-soft-green":"badge-soft-warn")">@(Model.PeriodConfig.DaKhoiTaoSan70 ? "Đã khởi tạo sàn 70đ" : "Chưa khởi tạo sàn 70đ")</span>
+        </div>
+        <form asp-action="SavePeriodConfig" method="post" class="small">
+          <input type="hidden" name="MaHocKy" value="@Model.PeriodConfig.MaHocKy" />
+          <div class="row g-2 mb-2">
+            <div class="col-md-3"><label class="form-label fw-semibold mb-1">Hạn khai Cư trú</label><input type="date" name="HanCuTru" value="@Model.PeriodConfig.HanCuTru" class="form-control form-control-sm" disabled="@(!isCtsv)" /></div>
+            <div class="col-md-3"><label class="form-label fw-semibold mb-1">Hạn Cấp 1 (SV)</label><input type="date" name="HanCap1SV" value="@Model.PeriodConfig.HanCap1SV" class="form-control form-control-sm" disabled="@(!isCtsv)" /></div>
+            <div class="col-md-3"><label class="form-label fw-semibold mb-1">Hạn Cấp 2 (CVHT)</label><input type="date" name="HanCap2CVHT" value="@Model.PeriodConfig.HanCap2CVHT" class="form-control form-control-sm" disabled="@(!isCtsv)" /></div>
+            <div class="col-md-3"><label class="form-label fw-semibold mb-1">Hạn Cấp 3 (CTSV)</label><input type="date" name="HanCap3CTSV" value="@Model.PeriodConfig.HanCap3CTSV" class="form-control form-control-sm" disabled="@(!isCtsv)" /></div>
+          </div>
+          @if (isCtsv)
+          {
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-sm btn-stu-blue"><i class="bi bi-save me-1"></i>Lưu mốc thời gian</button>
+              <button type="submit" formaction="@Url.Action("InitFloor70")" class="btn btn-sm btn-stu-navy"><i class="bi bi-lightning-charge me-1"></i>Khởi tạo Phiếu ĐRL sàn 70đ đầu kỳ</button>
+            </div>
+          }
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="stu-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-file-earmark-spreadsheet text-success me-1"></i>Import kết quả SHCD &amp; Khám SK (.xlsx)</span>
+          @if (isCtsv)
+          {
+            <a asp-action="DownloadDisciplineTemplate" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:11px;"><i class="bi bi-download me-1"></i>Tải file mẫu</a>
+          }
+        </div>
+        <p class="text-muted small mb-2">Hệ thống tự động trừ <strong>-10đ</strong> nếu không đạt SHCD và <strong>-5đ</strong> nếu không Khám sức khỏe đầu khóa (Mục 2).</p>
+        @if (isCtsv)
+        {
+          <form asp-action="ImportDiscipline" method="post" enctype="multipart/form-data" class="d-flex gap-2">
+            <input type="file" name="xlsxFile" accept=".xlsx" class="form-control form-control-sm" required />
+            <button type="submit" class="btn btn-sm btn-stu-teal text-nowrap">Import .xlsx</button>
+          </form>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header"><span class="fw-bold small" style="color:var(--stu-navy);">Bảng tổng hợp Nề nếp đầu kỳ &amp; Điểm trừ Mục 2 theo Sinh viên</span></div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead>
+          <tr>
+            <th>Sinh viên / Lớp</th><th class="text-center">Điểm sàn</th>
+            <th class="text-center">SHCD đầu năm</th><th class="text-center">Khám sức khỏe</th><th class="text-center">Khai báo Cư trú</th>
+            <th class="text-center">Tổng trừ Mục 2</th><th class="text-center">Cộng Mục 3</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var s in Model.DisciplineList)
+          {
+            <tr>
+              <td><strong>@s.MaSV</strong> – @s.HoTenSV <div class="small text-muted">Lớp @s.MaLopHC • Phiếu #@s.MaPhieuDRL</div></td>
+              <td class="text-center fw-bold">@s.DiemSan đ</td>
+              <td class="text-center">
+                @if (s.KqSHCD) { <span class="badge badge-soft-green">Đạt</span> }
+                else { <span class="badge badge-soft-danger">Không đạt (-10đ)</span> }
+              </td>
+              <td class="text-center">
+                @if (s.KqKhamSK) { <span class="badge badge-soft-green">Đạt</span> }
+                else { <span class="badge badge-soft-danger">Chưa khám (-5đ)</span> }
+              </td>
+              <td class="text-center">
+                @if (s.DaKhaiBaoCuTru) { <span class="badge badge-soft-green">Đã khai báo</span> }
+                else { <span class="badge badge-soft-danger">Quá hạn (-10đ)</span> }
+              </td>
+              <td class="text-center fw-bold @(s.DiemTruMuc2 > 0 ? "text-danger" : "text-success")">@(s.DiemTruMuc2 > 0 ? $"-{s.DiemTruMuc2}đ" : "0đ")</td>
+              <td class="text-center fw-bold text-primary">+@s.DiemCongMuc3 đ</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "residence")
+{
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header">
+      <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-house-check-fill text-teal me-1"></i>Danh sách Khai báo Cư trú &amp; Minh chứng VNeID (@Model.PeriodConfig.MaHocKy)</span>
+      <span class="small text-muted">Hạn chót khai báo: <strong>@Model.PeriodConfig.HanCuTru</strong> (Quá hạn trừ -10đ Mục 2)</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Sinh viên</th><th>Lớp</th><th class="text-center">Loại cư trú</th><th>Địa chỉ tạm trú / thường trú</th><th class="text-center">Trạng thái</th><th class="text-center">Ảnh VNeID</th></tr></thead>
+        <tbody>
+          @foreach (var s in Model.DisciplineList)
+          {
+            <tr>
+              <td><strong>@s.MaSV</strong> – @s.HoTenSV</td>
+              <td>@s.MaLopHC</td>
+              <td class="text-center"><span class="badge badge-soft-blue">@(string.IsNullOrWhiteSpace(s.LoaiCuTru) ? "Chưa rõ" : s.LoaiCuTru)</span></td>
+              <td class="small">@(string.IsNullOrWhiteSpace(s.DiaChiCuTru) ? "Chưa kê khai địa chỉ cư trú" : s.DiaChiCuTru)</td>
+              <td class="text-center">
+                @if (s.DaKhaiBaoCuTru) { <span class="badge badge-soft-green">Đã khai báo hợp lệ</span> }
+                else { <span class="badge badge-soft-danger">Chưa khai báo (-10đ)</span> }
+              </td>
+              <td class="text-center">
+                @if (!string.IsNullOrWhiteSpace(s.AnhVNeID))
+                {
+                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
+                          onclick="openDocPreview('Ảnh khai báo Cư trú VNeID – @s.MaSV (@s.HoTenSV)', '@s.AnhVNeID', 'Loại cư trú: @s.LoaiCuTru • Địa chỉ: @s.DiaChiCuTru')">
+                    <i class="bi bi-image me-1"></i>@s.AnhVNeID
+                  </button>
+                }
+                else { <span class="text-muted small">Chưa tải lên</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "drl")
+{
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header">
+      <span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Phiếu Điểm rèn luyện 3 Cấp &amp; 5 Tiêu chí chi tiết</span>
+      <div class="d-flex gap-2">
+        <a asp-action="ExportDrlXlsx" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Xuất BM-CTSV-01 (.xlsx)</a>
+        @if (isCtsv && pendingDrl > 0)
+        {
+          <form asp-action="LockAllDrlLevel3" method="post" class="d-inline">
+            <input type="hidden" name="maHocKy" value="@Model.PeriodConfig.MaHocKy" />
+            <button type="submit" class="btn btn-sm btn-stu-navy"><i class="bi bi-check2-all me-1"></i>Chốt hàng loạt (@pendingDrl phiếu)</button>
+          </form>
+        }
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Phiếu / Sinh viên</th><th class="text-center">5 Tiêu chí (M1–M5)</th><th class="text-center">Điểm C1 / C2</th><th class="text-center">Trạng thái</th><th class="text-center">Chốt Cấp Trường (C3)</th></tr></thead>
+        <tbody>
+          @foreach (var d in Model.DrlQueue)
+          {
+            <tr>
+              <td><strong>#@d.MaPhieuDRL • @d.MaSV</strong> – @d.HoTenSV<div class="small text-muted">Lớp @d.MaLopHC • Xếp loại: <strong>@d.XepLoai</strong></div></td>
+              <td class="text-center small">
+                <span class="badge badge-soft-slate">M1:@d.Muc1_HocTap</span>
+                <span class="badge badge-soft-slate">M2:@d.Muc2_NoiQuy</span>
+                <span class="badge badge-soft-slate">M3:@d.Muc3_HoatDong</span>
+                <span class="badge badge-soft-slate">M4:@d.Muc4_CongDan</span>
+                <span class="badge badge-soft-slate">M5:@d.Muc5_CanBoThanhTich</span>
+                <button type="button" class="btn btn-link btn-sm p-0 ms-1" style="font-size:11px;"
+                        onclick="openDrlModal('@d.MaSV','@d.HoTenSV',@d.Muc1_HocTap,@d.Muc2_NoiQuy,@d.Muc3_HoatDong,@d.Muc4_CongDan,@d.Muc5_CanBoThanhTich,@d.DiemC1,'@(d.DiemC2?.ToString() ?? "—")','@(d.DiemC3?.ToString() ?? "—")')">Chi tiết</button>
+              </td>
+              <td class="text-center">SV: @d.DiemC1 • CVHT: <strong>@(d.DiemC2?.ToString() ?? "Chưa duyệt")</strong></td>
+              <td class="text-center"><span class="badge @(d.TrangThaiDRL=="Đã chốt cấp Trường"?"badge-soft-green":d.TrangThaiDRL=="Chờ CTSV chốt"?"badge-soft-blue":"badge-soft-warn")">@d.TrangThaiDRL</span></td>
+              <td class="text-center">
+                @if (d.TrangThaiDRL == "Chờ CTSV chốt" && isCtsv)
+                {
+                  <form asp-action="LockDrlLevel3" method="post" class="d-inline-flex gap-1 align-items-center">
+                    <input type="hidden" name="maPhieuDRL" value="@d.MaPhieuDRL" />
+                    <input type="number" name="diemChot" value="@(d.DiemC2 ?? d.DiemC1)" min="0" max="100" class="form-control form-control-sm text-center" style="width:64px;" />
+                    <button type="submit" class="btn btn-sm btn-stu-navy py-0 px-2" style="font-size:11.5px;">Chốt điểm</button>
+                  </form>
+                }
+                else if (d.DiemC3.HasValue) { <span class="fw-bold text-success">@d.DiemC3 điểm (@d.XepLoai)</span> }
+                else { <span class="text-muted small">Đang chờ CVHT duyệt</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "bhyt")
+{
+  <div class="stu-card overflow-hidden mb-4">
+    <div class="stu-card-header"><span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-heart-pulse-fill text-danger me-1"></i>Hàng đợi Duyệt ảnh thẻ BHYT địa phương (Miễn thu BHYT tại Trường)</span></div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Sinh viên</th><th>Lớp</th><th>Mã số BHXH &amp; Ảnh thẻ</th><th class="text-center">Trạng thái</th><th class="text-center">Xét duyệt</th></tr></thead>
+        <tbody>
+          @foreach (var b in Model.BhytQueue)
+          {
+            <tr>
+              <td><strong>@b.MaSV</strong> – @b.HoTenSV</td>
+              <td>@b.MaLopHC</td>
+              <td>
+                <code>@b.MaSoBHXH</code> •
+                <button type="button" class="btn btn-link btn-sm p-0 small" onclick="openDocPreview('Ảnh thẻ BHYT – @b.MaSV (@b.HoTenSV)', '@b.AnhTheBHYT', 'Mã số BHXH: @b.MaSoBHXH')">@b.AnhTheBHYT</button>
+                @if (!string.IsNullOrWhiteSpace(b.LyDoTuChoi)) { <div class="small text-danger">Lý do từ chối: @b.LyDoTuChoi</div> }
+              </td>
+              <td class="text-center"><span class="badge @(b.TrangThai.Contains("Hợp lệ")?"badge-soft-green":b.TrangThai=="Từ chối"?"badge-soft-danger":"badge-soft-warn")">@b.TrangThai</span></td>
+              <td class="text-center">
+                @if (b.TrangThai == "Chờ CTSV duyệt" && isCtsv)
+                {
+                  <form asp-action="DecideBhyt" method="post" class="d-inline-flex gap-1 align-items-center">
+                    <input type="hidden" name="maHoSo" value="@b.MaHoSoBHYT" />
+                    <input name="lyDoTuChoi" class="form-control form-control-sm" style="width:150px;" placeholder="Lý do nếu từ chối..." />
+                    <button type="submit" name="approve" value="true" class="btn btn-sm btn-stu-teal py-1 px-2" style="font-size:11px;">Duyệt</button>
+                    <button type="submit" name="approve" value="false" class="btn btn-sm btn-outline-danger py-1 px-2" style="font-size:11px;">Từ chối</button>
+                  </form>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header" style="background:#F8FAFC;">
+      <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-shield-plus text-primary me-1"></i>Xét duyệt Miễn giảm học phí diện Chính sách (Tự động trừ Công nợ bên Tài chính)</span>
+    </div>
+    @if (isCtsv)
+    {
+      <form asp-action="ApplyPolicyExemption" method="post" class="p-3 border-bottom small">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-2"><label class="form-label fw-semibold mb-1">MSSV *</label><input name="maSV" class="form-control form-control-sm" value="DH52302228" required /></div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold mb-1">Diện chính sách *</label>
+            <select name="dienChinhSach" id="selDienCs" class="form-select form-select-sm" onchange="syncPct(this)">
+              <option value="Con thương binh / Liệt sĩ" data-pct="100">Con thương binh / Liệt sĩ (100%)</option>
+              <option value="Hộ nghèo / Vùng đặc biệt khó khăn" data-pct="70" selected>Hộ nghèo / Vùng ĐBKK (70%)</option>
+              <option value="Hộ cận nghèo / Gia đình chính sách" data-pct="50">Hộ cận nghèo / Chính sách (50%)</option>
+              <option value="Hoàn cảnh khó khăn đột xuất" data-pct="30">Hoàn cảnh khó khăn (30%)</option>
+            </select>
+          </div>
+          <div class="col-md-2"><label class="form-label fw-semibold mb-1">Tỷ lệ giảm (%)</label><input type="number" id="inpPct" name="phanTramMienGiam" min="1" max="100" value="70" class="form-control form-control-sm fw-bold" required /></div>
+          <div class="col-md-3"><label class="form-label fw-semibold mb-1">Số hồ sơ / Căn cứ duyệt *</label><input name="lyDo" class="form-control form-control-sm" value="Hồ sơ sổ hộ nghèo địa phương xác nhận 2026" required /></div>
+          <div class="col-md-2"><button type="submit" class="btn btn-sm btn-stu-navy w-100">Duyệt miễn giảm</button></div>
+        </div>
+      </form>
+    }
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Sinh viên</th><th>Diện chính sách</th><th class="text-center">Mức miễn giảm</th><th class="text-end">Số tiền trừ công nợ</th><th>Căn cứ hồ sơ</th><th>Người duyệt &amp; Ngày</th></tr></thead>
+        <tbody>
+          @foreach (var ex in Model.PolicyExemptions)
+          {
+            <tr>
+              <td><strong>@ex.MaSV</strong> – @ex.HoTenSV <div class="small text-muted">@ex.MaLopHC</div></td>
+              <td class="fw-semibold">@ex.DienChinhSach</td>
+              <td class="text-center"><span class="badge badge-soft-teal">@ex.PhanTramMienGiam.ToString("0")%</span></td>
+              <td class="text-end fw-bold text-success">-@ex.SoTienGiam.ToString("N0") đ</td>
+              <td class="small">@ex.LyDo</td>
+              <td class="small text-muted"><strong>@ex.NguoiDuyetCTSV</strong> • @ex.NgayDuyet</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else
+{
+  @if (isCtsv)
+  {
+    <div class="row g-3 mb-3">
+      <div class="col-lg-7">
+        <div class="stu-card h-100">
+          <div class="stu-card-header" style="background:#F8FAFC;"><span class="fw-bold small" style="color:var(--stu-navy);">Tạo Hoạt động phong trào &amp; Công tác xã hội mới</span></div>
+          <form asp-action="CreateActivity" method="post" class="p-3 small">
+            <div class="row g-2 mb-2">
+              <div class="col-md-3"><label class="form-label fw-semibold mb-1">Mã HĐ *</label><input name="maHoatDong" class="form-control form-control-sm" value="HD_261_05" required /></div>
+              <div class="col-md-6"><label class="form-label fw-semibold mb-1">Tên hoạt động / sự kiện *</label><input name="tenHoatDong" class="form-control form-control-sm" required placeholder="Nhập tên hoạt động..." /></div>
+              <div class="col-md-3"><label class="form-label fw-semibold mb-1">Ngày tổ chức</label><input name="ngayToChuc" class="form-control form-control-sm" value="05/12/2026" /></div>
+            </div>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-3"><label class="form-label fw-semibold mb-1">Điểm cộng M3</label><input type="number" name="diemCongM3" class="form-control form-control-sm" value="4" min="1" max="10" /></div>
+              <div class="col-md-3"><label class="form-label fw-semibold mb-1">Số ngày CTXH</label><input type="number" step="0.5" name="soNgayCTXH" class="form-control form-control-sm" value="1.0" /></div>
+              <div class="col-md-6 text-end"><button type="submit" class="btn btn-sm btn-stu-navy px-4">Thêm hoạt động</button></div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="stu-card h-100">
+          <div class="stu-card-header" style="background:#F8FAFC;">
+            <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-upload text-teal me-1"></i>Import SV tham gia (.xlsx – Chống trùng PK)</span>
+            <a asp-action="DownloadActivityTemplate" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:11px;">File mẫu</a>
+          </div>
+          <form asp-action="ImportActivityParticipants" method="post" enctype="multipart/form-data" class="p-3 small">
+            <div class="mb-2">
+              <label class="form-label fw-semibold mb-1">Chọn hoạt động áp dụng</label>
+              <select name="maHoatDong" class="form-select form-select-sm">
+                @foreach (var act in Model.Activities) { <option value="@act.MaHoatDong">@act.MaHoatDong – @act.TenHoatDong</option> }
+              </select>
+            </div>
+            <div class="d-flex gap-2">
+              <input type="file" name="xlsxFile" accept=".xlsx" class="form-control form-control-sm" required />
+              <button type="submit" class="btn btn-sm btn-stu-teal text-nowrap">Import &amp; Cộng điểm</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header"><span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Hoạt động phong trào đã tổ chức</span></div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Mã HĐ</th><th>Tên hoạt động</th><th>Ngày tổ chức</th><th class="text-center">Điểm Mục 3</th><th class="text-center">Ngày CTXH</th><th class="text-center">SV tham gia</th></tr></thead>
+        <tbody>
+          @foreach (var a in Model.Activities)
+          {
+            <tr>
+              <td><strong>@a.MaHoatDong</strong></td>
+              <td class="fw-semibold">@a.TenHoatDong</td>
+              <td>@a.NgayToChuc</td>
+              <td class="text-center fw-bold text-success">+@a.DiemCongM3 điểm</td>
+              <td class="text-center fw-bold text-primary">+@a.SoNgayCTXH.ToString("F1") ngày</td>
+              <td class="text-center">@a.SoSvThamGia SV</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<!-- Modal Chi tiết 5 Tiêu chí DRL -->
+<div class="modal fade" id="drlDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold" id="drlModalTitle">Chi tiết 5 tiêu chí ĐRL</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <table class="table table-sm table-bordered mb-2">
+          <thead class="table-light"><tr><th>Nhóm tiêu chí</th><th class="text-center">Khung điểm</th><th class="text-center">Điểm đạt</th></tr></thead>
+          <tbody>
+            <tr><td>Mục 1: Ý thức tham gia học tập</td><td class="text-center">0 – 20</td><td class="text-center fw-bold" id="dmM1"></td></tr>
+            <tr><td>Mục 2: Ý thức chấp hành nội quy, SHCD, Khám SK, Cư trú</td><td class="text-center">0 – 25</td><td class="text-center fw-bold" id="dmM2"></td></tr>
+            <tr><td>Mục 3: Tham gia hoạt động chính trị, xã hội, văn thể</td><td class="text-center">0 – 20</td><td class="text-center fw-bold" id="dmM3"></td></tr>
+            <tr><td>Mục 4: Ý thức công dân trong quan hệ cộng đồng</td><td class="text-center">0 – 25</td><td class="text-center fw-bold" id="dmM4"></td></tr>
+            <tr><td>Mục 5: Cán bộ lớp, đoàn thể &amp; Thành tích đặc biệt</td><td class="text-center">0 – 10</td><td class="text-center fw-bold" id="dmM5"></td></tr>
+          </tbody>
+        </table>
+        <div class="d-flex justify-content-between p-2 rounded bg-light border">
+          <span>Cấp 1 (SV): <strong id="dmC1"></strong></span>
+          <span>Cấp 2 (CVHT): <strong id="dmC2"></strong></span>
+          <span>Cấp 3 (CTSV): <strong class="text-success" id="dmC3"></strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Xem ảnh minh chứng BHYT / VNeID -->
+<div class="modal fade" id="docPreviewModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header" style="background:var(--stu-teal);color:#FFF;"><h6 class="modal-title fw-bold" id="docModalTitle">Minh chứng</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body text-center small">
+        <div class="p-4 border rounded bg-light mb-2">
+          <i class="bi bi-file-earmark-image display-4 text-secondary"></i>
+          <div class="fw-bold mt-2" id="docModalFile"></div>
+          <div class="text-muted mt-1" id="docModalMeta"></div>
+        </div>
+        <div class="text-muted">Tài liệu minh chứng đã được kiểm duyệt định dạng &amp; lưu trữ an toàn trên kho hồ sơ sinh viên.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+  function syncPct(sel) {
+    var opt = sel.options[sel.selectedIndex];
+    if (opt && opt.dataset.pct) document.getElementById('inpPct').value = opt.dataset.pct;
+  }
+  function openDrlModal(msv, hoten, m1, m2, m3, m4, m5, c1, c2, c3) {
+    document.getElementById('drlModalTitle').textContent = 'Bảng điểm 5 tiêu chí – ' + msv + ' (' + hoten + ')';
+    document.getElementById('dmM1').textContent = m1 + ' / 20';
+    document.getElementById('dmM2').textContent = m2 + ' / 25';
+    document.getElementById('dmM3').textContent = m3 + ' / 20';
+    document.getElementById('dmM4').textContent = m4 + ' / 25';
+    document.getElementById('dmM5').textContent = m5 + ' / 10';
+    document.getElementById('dmC1').textContent = c1;
+    document.getElementById('dmC2').textContent = c2;
+    document.getElementById('dmC3').textContent = c3;
+    new bootstrap.Modal(document.getElementById('drlDetailModal')).show();
+  }
+  function openDocPreview(title, file, meta) {
+    document.getElementById('docModalTitle').textContent = title;
+    document.getElementById('docModalFile').textContent = file;
+    document.getElementById('docModalMeta').textContent = meta;
+    new bootstrap.Modal(document.getElementById('docPreviewModal')).show();
+  }
+</script>
+}

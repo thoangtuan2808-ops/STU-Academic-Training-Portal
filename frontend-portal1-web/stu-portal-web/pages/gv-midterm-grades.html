@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Điểm Quá trình & Giữa kỳ – Cổng Đào tạo STU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../assets/css/stu-theme.css" rel="stylesheet">
+</head>
+<body>
+  <div id="stu-header"></div>
+  
+  <main class="container-xl py-4 flex-grow-1">
+    <div class="stu-card p-3 p-md-4 mb-3">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label class="form-label fw-semibold mb-1" style="font-size:12.5px;">Chọn Lớp học phần</label>
+          <select class="form-select form-select-sm fw-bold" id="qt-lhp-select" style="color:var(--stu-navy);"></select>
+        </div>
+        <div class="col-md-7 d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
+          <span id="qt-lock-badge" class="badge badge-soft-green py-2 px-3">—</span>
+          <button id="btn-qt-save" class="btn btn-sm btn-stu-blue px-3"><i class="bi bi-save me-1"></i>Lưu tạm</button>
+          <button id="btn-qt-lock" class="btn btn-sm btn-stu-navy px-3"><i class="bi bi-lock-fill me-1"></i>Khóa điểm QT/GK</button>
+        </div>
+      </div>
+      <div class="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between" style="font-size:12px;color:var(--stu-muted);">
+        <span id="qt-weights"></span>
+        <span>Thang điểm từ 0.00 đến 10.00. Sau khi khóa sổ, mọi điều chỉnh điểm cần lập Tờ trình gửi Trưởng Phòng Đào tạo phê duyệt.</span>
+      </div>
+    </div>
+
+    <div class="stu-card overflow-hidden mb-3">
+      <div class="table-responsive">
+        <table class="table table-stu mb-0">
+          <thead>
+            <tr>
+              <th class="text-center" style="width:55px;">STT</th>
+              <th>Mã SV</th>
+              <th>Họ và tên</th>
+              <th>Lớp HC</th>
+              <th class="text-center">Điểm Quá trình (QT)</th>
+              <th class="text-center">Điểm Giữa kỳ (GK)</th>
+              <th class="text-center">Thao tác sau khóa sổ</th>
+            </tr>
+          </thead>
+          <tbody id="qt-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Unlock Requests Submitted by Lecturer -->
+    <div class="stu-card overflow-hidden">
+      <div class="stu-card-header" style="background:#F8FAFC;">
+        <span class="fw-bold" style="color:var(--stu-navy);font-size:14px;"><i class="bi bi-file-earmark-lock2-fill text-warning me-2"></i>Tờ trình đề nghị điều chỉnh điểm đã gửi</span>
+        <span class="badge badge-soft-slate">Quy trình phê duyệt</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-stu mb-0">
+          <thead>
+            <tr>
+              <th>Mã TT</th>
+              <th>Sinh viên / Lớp HP</th>
+              <th class="text-center">Điểm cũ → Đề xuất</th>
+              <th>Lý do sửa điểm</th>
+              <th>Minh chứng</th>
+              <th class="text-center">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody id="ul-history-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal : Lập Tờ trình xin Mở khóa Sửa điểm -->
+  <div class="modal fade" id="unlockModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="form-unlock-request">
+        <div class="modal-header" style="background:var(--stu-navy);color:#FFF;">
+          <h6 class="modal-title fw-bold"><i class="bi bi-unlock-fill me-2"></i>Lập Tờ trình Mở khóa Sửa điểm</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" style="font-size:13px;">
+          <input type="hidden" id="ul-madk">
+          <input type="hidden" id="ul-masv">
+          <div class="p-2 px-3 rounded-3 mb-3" style="background:#EFF6FF;border:1px solid #BFDBFE;font-size:12.5px;" id="ul-sv-label"></div>
+          <div class="row g-2 mb-2">
+            <div class="col-4">
+              <label class="form-label fw-semibold">Cột điểm</label>
+              <select class="form-select form-select-sm" id="ul-type"><option value="GK">Giữa kỳ (GK)</option><option value="QT">Quá trình (QT)</option></select>
+            </div>
+            <div class="col-4">
+              <label class="form-label fw-semibold">Điểm cũ</label>
+              <input class="form-control form-control-sm bg-light fw-bold" id="ul-old-val" readonly>
+            </div>
+            <div class="col-4">
+              <label class="form-label fw-semibold">Điểm đề xuất <span class="text-danger">*</span></label>
+              <input type="number" step="0.1" min="0" max="10" class="form-control form-control-sm fw-bold border-primary" id="ul-new-val" required>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Lý do đề xuất sửa điểm <span class="text-danger">*</span></label>
+            <textarea class="form-control form-control-sm" id="ul-reason" rows="2" required placeholder="VD: Cộng sót điểm câu 2b bài kiểm tra giữa kỳ..."></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Ảnh bài thi minh chứng (.jpg/.png/.pdf ≤ 5MB/tệp, tối đa 5 tệp)</label>
+            <input type="file" class="form-control form-control-sm" id="ul-files" multiple accept=".jpg,.jpeg,.png,.pdf">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-sm btn-stu-navy px-3">Gửi Trưởng P.ĐT duyệt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="stu-footer"></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/mockDb.js"></script>
+  <script src="../assets/js/apiClient.js"></script>
+  <script src="../assets/js/authGuard.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/pages/gvMidtermGradesPage.js"></script>
+</body>
+</html>

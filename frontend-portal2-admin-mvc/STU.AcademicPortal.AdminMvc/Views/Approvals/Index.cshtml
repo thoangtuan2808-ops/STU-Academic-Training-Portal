@@ -1,0 +1,87 @@
+@model List<ApprovalRequestDto>
+@{
+    ViewData["Title"] = "Hàng đợi Phê duyệt Tờ trình & Quyết định";
+    ViewData["Subtitle"] = "Thẩm định và phê duyệt điều chỉnh điểm, hủy/mở đặc thù lớp học phần, thay đổi trạng thái sinh viên và quyết định cấp Trường";
+}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a asp-action="Index" asp-route-stage="ALL" class="btn btn-sm @(ViewBag.Stage=="ALL"?"btn-stu-navy":"btn-outline-secondary")">Tất cả (@Model.Count)</a>
+  <a asp-action="Index" asp-route-stage="Chờ Trưởng P.ĐT duyệt" class="btn btn-sm @(ViewBag.Stage=="Chờ Trưởng P.ĐT duyệt"?"btn-stu-blue":"btn-outline-primary")">Chờ Trưởng P.ĐT duyệt</a>
+  <a asp-action="Index" asp-route-stage="Chờ Ban Giám hiệu phê duyệt" class="btn btn-sm @(ViewBag.Stage=="Chờ Ban Giám hiệu phê duyệt"?"btn-stu-teal":"btn-outline-success")">Chờ Ban Giám hiệu ký QĐ</a>
+</div>
+
+<div class="d-flex flex-column gap-3">
+  @if (!Model.Any())
+  {
+    <div class="stu-card p-4 text-center text-muted small">Không có tờ trình nào thuộc trạng thái đang lọc.</div>
+  }
+  @foreach (var a in Model)
+  {
+    bool isSectionProposal = a.LoaiToTrinh.Contains("Hủy lớp", StringComparison.OrdinalIgnoreCase)
+                          || a.LoaiToTrinh.Contains("thiếu sĩ số", StringComparison.OrdinalIgnoreCase)
+                          || a.LoaiToTrinh.Contains("Mở đặc thù", StringComparison.OrdinalIgnoreCase);
+    <div class="stu-card" style="border-left:5px solid var(--stu-blue);">
+      <div class="stu-card-header" style="background:#F8FAFC;">
+        <div>
+          <span class="badge badge-soft-blue me-1">#@a.MaToTrinh</span>
+          <span class="badge badge-soft-slate me-2">@a.LoaiToTrinh</span>
+          <strong style="color:var(--stu-navy);">@a.TieuDe</strong>
+        </div>
+        <span class="badge @(a.TrangThai.Contains("Chờ")?"badge-soft-warn":a.TrangThai.Contains("Từ chối")?"badge-soft-danger":a.TrangThai.Contains("Trả lại")?"badge-soft-warn":"badge-soft-green")">@a.TrangThai</span>
+      </div>
+      <div class="p-3 small">
+        <div class="row g-2 mb-2">
+          <div class="col-md-4"><strong>Đối tượng:</strong> @a.DoiTuong</div>
+          <div class="col-md-4"><strong>Hiện tại:</strong> <span class="text-danger">@a.ChiTietCu</span></div>
+          <div class="col-md-4"><strong>Đề xuất:</strong> <span class="text-success fw-bold">@a.ChiTietDeXuat</span></div>
+        </div>
+        <div class="mb-2"><strong>Lý do:</strong> @a.LyDo</div>
+        <div class="text-muted mb-2 d-flex flex-wrap align-items-center gap-2">
+          <span>Người lập: <strong>@a.NguoiLap</strong> • Thời gian: @a.CreatedAt</span>
+          @if (a.NguoiDuyetTPDT != null) { <span>• TP.ĐT thẩm định: <strong>@a.NguoiDuyetTPDT</strong></span> }
+          @if (a.NguoiDuyetBGH != null) { <span>• BGH ký QĐ: <strong>@a.NguoiDuyetBGH</strong> (@a.SoQuyetDinh)</span> }
+          @if (a.MinhChungFiles.Any())
+          {
+            <span class="d-inline-flex flex-wrap gap-1 align-items-center">
+              <i class="bi bi-paperclip"></i>
+              @foreach (var f in a.MinhChungFiles)
+              {
+                <a asp-controller="Notifications" asp-action="ViewPdf" asp-route-fileName="@f" target="_blank" class="badge badge-soft-blue text-decoration-none"><i class="bi bi-file-earmark-pdf me-1"></i>@f</a>
+              }
+            </span>
+          }
+        </div>
+
+        @if (a.TrangThai == "Chờ Trưởng P.ĐT duyệt" && User.IsInRole("ROLE_DAOTAO_TRUONG"))
+        {
+          <form asp-action="DecideTpdt" method="post" class="row g-2 align-items-center pt-2 border-top">
+            <input type="hidden" name="maToTrinh" value="@a.MaToTrinh" />
+            <div class="col-md-6"><input name="yKien" class="form-control form-control-sm" placeholder="Ý kiến thẩm định của Trưởng Phòng Đào tạo..." /></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2 justify-content-end">
+              <button type="submit" name="action" value="APPROVE" class="btn btn-sm btn-stu-navy">Phê duyệt</button>
+              @if (isSectionProposal)
+              {
+                <button type="submit" name="action" value="APPROVE_SPECIAL_OPEN" class="btn btn-sm btn-stu-teal">Duyệt mở đặc thù</button>
+              }
+              <button type="submit" name="action" value="RETURN" class="btn btn-sm btn-outline-warning text-dark">Trả lại bổ sung</button>
+              <button type="submit" name="action" value="REJECT" class="btn btn-sm btn-outline-danger">Từ chối</button>
+            </div>
+          </form>
+        }
+
+        @if (a.TrangThai == "Chờ Ban Giám hiệu phê duyệt" && User.IsInRole("ROLE_BANGIAMHIEU"))
+        {
+          <form asp-action="DecideBgh" method="post" class="row g-2 align-items-center pt-2 border-top">
+            <input type="hidden" name="maToTrinh" value="@a.MaToTrinh" />
+            <div class="col-md-3"><input name="soQuyetDinh" class="form-control form-control-sm fw-bold" value="QD-STU-2027-01" placeholder="Số Quyết định *" /></div>
+            <div class="col-md-5"><input name="yKien" class="form-control form-control-sm" placeholder="Ý kiến phê duyệt ban hành..." /></div>
+            <div class="col-md-4 d-flex gap-2 justify-content-end">
+              <button type="submit" name="approve" value="true" class="btn btn-sm btn-stu-teal">Ký ban hành Quyết định</button>
+              <button type="submit" name="approve" value="false" class="btn btn-sm btn-outline-danger">Trả lại</button>
+            </div>
+          </form>
+        }
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập – Cổng Đào tạo STU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../assets/css/stu-theme.css" rel="stylesheet">
+</head>
+<body>
+  <div class="flex-grow-1 d-flex align-items-center justify-content-center p-3" style="background:linear-gradient(135deg,#F8FAFC 0%,#DBEAFE 100%);">
+    <div class="container" style="max-width:940px;">
+      <div class="stu-card overflow-hidden">
+        <div class="row g-0">
+          <!-- Left Brand Panel -->
+          <div class="col-lg-5 p-4 p-md-5 text-white d-flex flex-column justify-content-between" style="background:linear-gradient(160deg,#172554 0%,#1E3A8A 100%);">
+            <div>
+              <div class="d-flex align-items-center gap-2 mb-4">
+                <span class="stu-logo-badge">STU</span>
+                <div>
+                  <div class="fw-bold" style="font-size:14px;">ĐẠI HỌC CÔNG NGHỆ SÀI GÒN</div>
+                  <div style="font-size:11px;color:#BFDBFE;">Saigon Technology University</div>
+                </div>
+              </div>
+              <h4 class="fw-bold mb-2">Cổng thông tin Đào tạo Tín chỉ</h4>
+              <p style="font-size:13px;color:#CBD5E1;line-height:1.6;">Hệ thống trực tuyến dành cho Sinh viên, Giảng viên và Cố vấn học tập: tra cứu thông báo, chương trình khung, đăng ký học phần, thời khóa biểu, học phí VietQR, điểm số, điểm rèn luyện và tiến độ tốt nghiệp.</p>
+            </div>
+
+            <div class="mt-4 pt-3 border-top border-light border-opacity-25" style="font-size:12px;color:#BFDBFE;">
+              <div class="mb-1"><i class="bi bi-envelope-fill me-2"></i>hotro-daotao@stu.edu.vn</div>
+              <div><i class="bi bi-geo-alt-fill me-2"></i>180 Cao Lỗ, Phường 4, Quận 8, TP. Hồ Chí Minh</div>
+            </div>
+          </div>
+
+          <!-- Right Login Form -->
+          <div class="col-lg-7 p-4 p-md-5 bg-white">
+            <div class="mb-4">
+              <h4 class="fw-bold mb-1" style="color:var(--stu-navy);">Đăng nhập Hệ thống</h4>
+              <div class="text-muted" style="font-size:13px;">Sử dụng tài khoản và mật khẩu do nhà trường cấp để truy cập.</div>
+            </div>
+
+            <div id="login-alert" class="d-none"></div>
+
+            <form id="form-login">
+              <div class="mb-3">
+                <label class="form-label fw-semibold" style="font-size:13px;">Tên đăng nhập (MSSV / Mã Giảng viên) <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white"><i class="bi bi-person-badge text-primary"></i></span>
+                  <input type="text" class="form-control fw-semibold" id="login-username" value="DH52302228" required placeholder="Nhập mã số sinh viên hoặc mã giảng viên">
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label fw-semibold mb-0" style="font-size:13px;">Mật khẩu <span class="text-danger">*</span></label>
+                  <a href="#" class="text-decoration-none fw-semibold" style="font-size:12.5px;color:var(--stu-blue);" data-bs-toggle="modal" data-bs-target="#otpModal">Quên mật khẩu?</a>
+                </div>
+                <div class="input-group">
+                  <span class="input-group-text bg-white"><i class="bi bi-lock text-primary"></i></span>
+                  <input type="password" class="form-control" id="login-password" value="Stu@2026" required placeholder="Nhập mật khẩu">
+                  <button type="button" class="btn btn-outline-secondary" id="btn-toggle-pwd"><i class="bi bi-eye"></i></button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-stu-navy w-100 py-2 mb-3" style="font-size:14.5px;border-radius:9px;">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Đăng nhập
+              </button>
+            </form>
+
+            <div class="p-3 rounded-3" style="background:#F8FAFC;border:1px solid #E2E8F0;font-size:12px;color:var(--stu-muted);">
+              <i class="bi bi-shield-check text-success me-1"></i>
+              Tài khoản được cấp tự động bởi Nhà trường. Nếu quên mật khẩu, vui lòng chọn <strong>Quên mật khẩu</strong> để nhận mã xác thực OTP qua Email trường (<code>@stu.edu.vn</code>).
+            </div>
+
+            <!-- Discreet collapsed quick-fill for testing (hidden by default for clean screenshots) -->
+            <details class="mt-3" style="font-size:12px;">
+              <summary class="text-muted" style="cursor:pointer;">Chọn nhanh tài khoản dùng thử</summary>
+              <div class="d-grid gap-1 mt-2 p-2 rounded-3 bg-light border">
+                <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="DH52302228"><strong>DH52302228</strong> – Trần Hoàng Tuấn <span class="badge badge-soft-green float-end">Đang học</span></button>
+                <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="DH52301845"><strong>DH52301845</strong> – Lê Minh Khoa <span class="badge badge-soft-warn float-end">Cảnh báo học vụ</span></button>
+                <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="DH52403110"><strong>DH52403110</strong> – Nguyễn Quốc Bảo <span class="badge badge-soft-danger float-end">Khóa cổng HP</span></button>
+                <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="GV0142"><strong>GV0142</strong> – ThS. Nguyễn Minh Tâm <span class="badge badge-soft-blue float-end">Giảng viên &amp; CVHT</span></button>
+                <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="GV0089"><strong>GV0089</strong> – TS. Phạm Minh Đức <span class="badge badge-soft-slate float-end">Giảng viên</span></button>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Quên mật khẩu OTP Email trường -->
+  <div class="modal fade" id="otpModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header" style="background:var(--stu-navy);color:#FFF;">
+          <h6 class="modal-title fw-bold"><i class="bi bi-envelope-check-fill me-2"></i>Khôi phục mật khẩu qua Email trường</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" style="font-size:13px;">
+          <form id="form-otp-request" class="mb-3">
+            <div class="mb-2">
+              <label class="form-label fw-semibold">Mã tài khoản (MSSV / Mã GV) <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-sm" id="otp-user" value="DH52302228" required>
+            </div>
+            <div class="mb-2">
+              <label class="form-label fw-semibold">Email trường (@stu.edu.vn) <span class="text-danger">*</span></label>
+              <input type="email" class="form-control form-control-sm" id="otp-email" value="dh52302228@stu.edu.vn" required>
+            </div>
+            <button type="submit" id="btn-send-otp" class="btn btn-sm btn-stu-blue w-100"><i class="bi bi-send me-1"></i>Gửi mã xác thực OTP</button>
+          </form>
+
+          <div id="otp-step2-box" class="d-none pt-3 border-top">
+            <div id="otp-demo-hint" class="alert alert-info py-2 px-3 mb-2" style="font-size:12px;"></div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold" style="color:var(--stu-navy);">Nhập mã OTP &amp; Mật khẩu mới</span>
+              <span id="otp-countdown" class="badge badge-soft-danger">Hiệu lực: 10:00</span>
+            </div>
+            <form id="form-otp-reset">
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Mã OTP (6 chữ số) <span class="text-danger">*</span></label>
+                <input type="text" class="form-control form-control-sm fw-bold text-center" id="otp-code-input" maxlength="6" placeholder="Nhập 6 chữ số" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Mật khẩu mới <span class="text-danger">*</span></label>
+                <input type="password" class="form-control form-control-sm" id="otp-new-pwd" placeholder="Tối thiểu 8 ký tự (chữ hoa, thường, số)" required>
+              </div>
+              <button type="submit" class="btn btn-sm btn-stu-navy w-100 py-2"><i class="bi bi-check2-circle me-1"></i>Xác thực &amp; Đặt lại mật khẩu</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/mockDb.js"></script>
+  <script src="../assets/js/apiClient.js"></script>
+  <script src="../assets/js/authGuard.js"></script>
+  <script src="../assets/js/pages/loginPage.js"></script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+@model DashboardBiViewModel
+@{
+    ViewData["Title"] = "Tổng quan Điều hành Đào tạo toàn trường (BI)";
+    ViewData["Subtitle"] = $"Số liệu thống kê thời gian thực (chỉ tổng hợp điểm đã khóa sổ & giao dịch VietQR đã xác nhận) • {Model.SelectedSemester}";
+}
+
+<!-- Bộ lọc toàn cục (UC-44 / SCR-054) -->
+<div class="stu-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end small">
+    <div class="col-md-3">
+      <label class="form-label fw-semibold mb-1">Học kỳ áp dụng</label>
+      <select name="semester" class="form-select form-select-sm">
+        @foreach (var s in Model.Semesters)
+        {
+          <option value="@s.MaHocKy" selected="@(s.MaHocKy == Model.SelectedSemester)">@s.MaHocKy – @s.NamHoc (@s.LoaiKy)</option>
+        }
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold mb-1">Khoa chuyên môn</label>
+      <select name="faculty" class="form-select form-select-sm">
+        <option value="ALL" selected="@(Model.SelectedFaculty == "ALL")">Toàn trường (Tất cả Khoa)</option>
+        @foreach (var f in Model.Faculties)
+        {
+          <option value="@f.MaKhoa" selected="@(f.MaKhoa == Model.SelectedFaculty)">@f.TenKhoa (@f.MaKhoa)</option>
+        }
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold mb-1">Niên khóa</label>
+      <select name="cohort" class="form-select form-select-sm">
+        <option value="ALL" selected="@(Model.SelectedCohort == "ALL")">Tất cả Niên khóa đang học</option>
+        <option value="D22" selected="@(Model.SelectedCohort == "D22")">Khóa D22 (2022–2026)</option>
+        <option value="D23" selected="@(Model.SelectedCohort == "D23")">Khóa D23 (2023–2027)</option>
+        <option value="D25" selected="@(Model.SelectedCohort == "D25")">Khóa D25 (2025–2029)</option>
+        <option value="D26" selected="@(Model.SelectedCohort == "D26")">Khóa D26 (2026–2030)</option>
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-stu-navy flex-fill"><i class="bi bi-funnel-fill me-1"></i>Lọc chỉ số BI</button>
+      <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Đặt lại</a>
+    </div>
+  </form>
+</div>
+
+<!-- Hàng KPI theo phạm vi vai trò (EXEC-01) -->
+<div class="row g-3 mb-4">
+  @if (Model.ShowAcademicBlock)
+  {
+    <div class="col-md-3">
+      <div class="kpi-tile h-100" style="border-top:4px solid var(--stu-navy);">
+        <div class="text-muted fw-bold" style="font-size:11px;">QUY MÔ SINH VIÊN ĐANG HỌC</div>
+        <div class="fs-3 fw-bold mt-1" style="color:var(--stu-navy);">@Model.TotalActiveStudents.ToString("N0")</div>
+        <div class="small text-success">@Model.TotalLecturers giảng viên • @Model.TotalOpenSections lớp học phần</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="kpi-tile h-100" style="border-top:4px solid var(--stu-blue);">
+        <div class="text-muted fw-bold" style="font-size:11px;">TỜ TRÌNH &amp; TỐT NGHIỆP (4 ĐK)</div>
+        <div class="fs-3 fw-bold text-primary mt-1">@(Model.PendingApprovalsTpdt + Model.PendingDecisionsBgh) tờ trình</div>
+        <div class="small text-muted">Tỷ lệ đạt TN: <strong>@Model.GraduationPassRate%</strong> • @Model.PendingAccountProvisions TK chờ IT</div>
+      </div>
+    </div>
+  }
+  @if (Model.ShowFinanceBlock)
+  {
+    <div class="col-md-3">
+      <div class="kpi-tile h-100" style="border-top:4px solid var(--stu-teal);">
+        <div class="text-muted fw-bold" style="font-size:11px;">THỰC THU VIETQR ĐÃ XÁC NHẬN</div>
+        <div class="fs-3 fw-bold mt-1" style="color:var(--stu-teal);">@Model.ConfirmedRevenueBillion Tỷ đ</div>
+        <div class="small" style="color:var(--stu-teal);">Đạt @Model.CollectionPercent% kế hoạch thu học kỳ</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="kpi-tile h-100" style="border-top:4px solid var(--stu-danger);">
+        <div class="text-muted fw-bold" style="font-size:11px;">KHÓA CỔNG HP &amp; ĐỐI SOÁT 24H LV</div>
+        <div class="fs-3 fw-bold text-danger mt-1">@Model.FeeLockedStudents SV khóa cổng</div>
+        <div class="small text-danger">@Model.Overdue24hTransactions GD quá 24h LV • @Model.PendingTransactions chờ đối soát</div>
+      </div>
+    </div>
+  }
+  @if (Model.ShowCtsvBlock && !Model.ShowFinanceBlock)
+  {
+    <div class="col-md-6">
+      <div class="kpi-tile h-100" style="border-top:4px solid var(--stu-teal);">
+        <div class="text-muted fw-bold" style="font-size:11px;">CÔNG TÁC SINH VIÊN – BHYT &amp; MIỄN GIẢM CHÍNH SÁCH</div>
+        <div class="fs-3 fw-bold mt-1" style="color:var(--stu-teal);">@Model.BhytApprovedCount.ToString("N0") thẻ BHYT miễn thu</div>
+        <div class="small text-muted">@Model.PolicyExemptionCount hồ sơ miễn giảm chính sách đã duyệt • Điểm sàn đầu kỳ 70đ</div>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Khối Biểu đồ BI theo phạm vi phân quyền -->
+<div class="row g-3 mb-4">
+  @if (Model.ShowAcademicBlock)
+  {
+    <div class="col-lg-4">
+      <div class="stu-card p-3 h-100">
+        <div class="fw-bold small mb-2" style="color:var(--stu-navy);">Phân bố 6 Trạng thái Học vụ Sinh viên</div>
+        <svg viewBox="0 0 300 180" width="100%" height="180">
+          <line x1="92" y1="8" x2="92" y2="170" stroke="#CBD5E1"/>
+          <text x="86" y="25" text-anchor="end" font-size="10.5" fill="#1E293B">Đang học</text>
+          <rect x="94" y="13" width="160" height="16" rx="4" fill="#16A34A"/><text x="258" y="25" font-size="10" fill="#15803D" font-weight="700">16.180</text>
+          <text x="86" y="53" text-anchor="end" font-size="10.5" fill="#1E293B">Cảnh báo HV</text>
+          <rect x="94" y="41" width="52" height="16" rx="4" fill="#D97706"/><text x="150" y="53" font-size="10" fill="#B45309" font-weight="700">1.056</text>
+          <text x="86" y="81" text-anchor="end" font-size="10.5" fill="#1E293B">Đủ ĐK TN</text>
+          <rect x="94" y="69" width="58" height="16" rx="4" fill="#0F766E"/><text x="156" y="81" font-size="10" fill="#0F766E" font-weight="700">1.184</text>
+          <text x="86" y="109" text-anchor="end" font-size="10.5" fill="#1E293B">Bảo lưu</text>
+          <rect x="94" y="97" width="24" height="16" rx="4" fill="#64748B"/><text x="122" y="109" font-size="10" fill="#475569" font-weight="700">340</text>
+          <text x="86" y="137" text-anchor="end" font-size="10.5" fill="#1E293B">Thôi học</text>
+          <rect x="94" y="125" width="16" height="16" rx="4" fill="#DC2626"/><text x="114" y="137" font-size="10" fill="#DC2626" font-weight="700">195</text>
+          <text x="86" y="165" text-anchor="end" font-size="10.5" fill="#1E293B">Đã tốt nghiệp</text>
+          <rect x="94" y="153" width="124" height="16" rx="4" fill="#1E3A8A"/><text x="222" y="165" font-size="10" fill="#1E3A8A" font-weight="700">29.850</text>
+        </svg>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="stu-card p-3 h-100">
+        <div class="fw-bold small mb-2" style="color:var(--stu-navy);">Phân bố Điểm chữ A–F (Chỉ tính điểm đã khóa sổ)</div>
+        <svg viewBox="0 0 280 175" width="100%" height="175">
+          <line x1="20" y1="145" x2="265" y2="145" stroke="#CBD5E1" stroke-width="1.5"/>
+          <rect x="30" y="69" width="34" height="76" rx="4" fill="#16A34A"/><text x="47" y="63" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803D">24%</text><text x="47" y="162" text-anchor="middle" font-size="11.5" font-weight="700">A</text>
+          <rect x="78" y="31" width="34" height="114" rx="4" fill="#2563EB"/><text x="95" y="25" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E3A8A">36%</text><text x="95" y="162" text-anchor="middle" font-size="11.5" font-weight="700">B</text>
+          <rect x="126" y="72" width="34" height="73" rx="4" fill="#0F766E"/><text x="143" y="66" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F766E">23%</text><text x="143" y="162" text-anchor="middle" font-size="11.5" font-weight="700">C</text>
+          <rect x="174" y="110" width="34" height="35" rx="4" fill="#D97706"/><text x="191" y="104" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B45309">11%</text><text x="191" y="162" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+          <rect x="222" y="126" width="34" height="19" rx="4" fill="#DC2626"/><text x="239" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#DC2626">6%</text><text x="239" y="162" text-anchor="middle" font-size="11.5" font-weight="700">F</text>
+        </svg>
+      </div>
+    </div>
+  }
+
+  @if (Model.ShowFinanceBlock)
+  {
+    <div class="col-lg-4">
+      <div class="stu-card p-3 h-100">
+        <div class="fw-bold small mb-2" style="color:var(--stu-navy);">Tiến độ Thực thu Học phí VietQR (Đã xác nhận)</div>
+        <div class="d-flex align-items-center justify-content-around pt-2">
+          <svg viewBox="0 0 160 160" width="144" height="144">
+            <circle cx="80" cy="80" r="56" fill="none" stroke="#E2E8F0" stroke-width="20"/>
+            <circle cx="80" cy="80" r="56" fill="none" stroke="#0F766E" stroke-width="20" stroke-dasharray="307.5 352" transform="rotate(-90 80 80)"/>
+            <circle cx="80" cy="80" r="56" fill="none" stroke="#D97706" stroke-width="20" stroke-dasharray="22 352" stroke-dashoffset="-307.5" transform="rotate(-90 80 80)"/>
+            <circle cx="80" cy="80" r="56" fill="none" stroke="#DC2626" stroke-width="20" stroke-dasharray="22.5 352" stroke-dashoffset="-329.5" transform="rotate(-90 80 80)"/>
+            <text x="80" y="76" text-anchor="middle" font-size="18" font-weight="800" fill="#0F766E">87.4%</text>
+            <text x="80" y="92" text-anchor="middle" font-size="9.5" fill="#64748B">Đã gạch nợ</text>
+          </svg>
+          <div class="small">
+            <div><span class="badge" style="background:#0F766E;">&nbsp;</span> Đã thu đủ: <strong>@Model.ConfirmedRevenueBillion Tỷ</strong></div>
+            <div class="mt-1"><span class="badge" style="background:#D97706;">&nbsp;</span> TT 1 phần: <strong>11,7 Tỷ</strong></div>
+            <div class="mt-1"><span class="badge" style="background:#DC2626;">&nbsp;</span> Còn nợ: <strong>12,1 Tỷ</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (Model.ShowCtsvBlock)
+  {
+    <div class="@(Model.ShowAcademicBlock && Model.ShowFinanceBlock ? "col-12" : "col-lg-6")">
+      <div class="stu-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold small" style="color:var(--stu-navy);">Phân bố Xếp loại Điểm rèn luyện 6 mức (Đã chốt Cấp Trường)</span>
+          <span class="badge badge-soft-teal">BHYT miễn thu: @Model.BhytApprovedCount.ToString("N0") • Miễn giảm CS: @Model.PolicyExemptionCount</span>
+        </div>
+        <div class="row g-2 small text-center">
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-success fs-5">18%</div><div>Xuất sắc (90–100)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-primary fs-5">34%</div><div>Tốt (80–89)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold" style="color:var(--stu-teal);font-size:1.25rem;">31%</div><div>Khá (65–79)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-warning fs-5">12%</div><div>Trung bình (50–64)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-danger fs-5">4%</div><div>Yếu (35–49)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-secondary fs-5">1%</div><div>Kém (&lt; 35)</div></div></div>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<div class="stu-card overflow-hidden">
+  <div class="stu-card-header">
+    <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-clock-history me-1 text-primary"></i>Hoạt động nghiệp vụ gần đây</span>
+    @if (User.IsInRole("ROLE_DAOTAO_TRUONG") || User.IsInRole("ROLE_BANGIAMHIEU") || User.IsInRole("ROLE_DAOTAO_CV"))
+    {
+      <a asp-controller="Approvals" asp-action="Index" class="btn btn-sm btn-outline-primary">Mở Hàng đợi Phê duyệt</a>
+    }
+  </div>
+  <div class="table-responsive">
+    <table class="table table-stu mb-0">
+      <thead><tr><th>Thời gian</th><th>Người thực hiện / Duyệt</th><th>Nghiệp vụ</th><th>Chi tiết cập nhật</th></tr></thead>
+      <tbody>
+        @foreach (var log in Model.RecentAudits)
+        {
+          <tr>
+            <td class="text-muted">@log.ThoiGian</td>
+            <td><strong>@log.NguoiThucHien</strong> @(log.NguoiPheDuyet != null ? $"→ {log.NguoiPheDuyet}" : "")</td>
+            <td class="fw-semibold">@log.NghiepVu</td>
+            <td>@log.DuLieuMoi</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

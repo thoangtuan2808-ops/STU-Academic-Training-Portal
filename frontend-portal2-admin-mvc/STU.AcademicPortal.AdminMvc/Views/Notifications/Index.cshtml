@@ -1,0 +1,156 @@
+@model List<NotificationItemDto>
+@{
+    ViewData["Title"] = "Khung Thông báo Văn bản PDF 2 cấp";
+    ViewData["Subtitle"] = "Tra cứu 2 tab (Phòng Đào tạo / Khoa), mở trực tiếp PDF, đăng tải, chỉnh sửa và ẩn/hiện thông báo";
+    string activeTab = ViewBag.ActiveTab as string ?? "school";
+    bool canManageSchool = User.IsInRole("ROLE_DAOTAO_CV");
+    bool canManageFaculty = User.IsInRole("ROLE_GIAOVUKHOA");
+    bool canPost = canManageSchool || canManageFaculty;
+
+    var schoolItems = Model.Where(x => x.CapThongBao == "Cấp Trường").ToList();
+    var facultyItems = Model.Where(x => x.CapThongBao == "Cấp Khoa").ToList();
+    var displayList = activeTab == "faculty" ? facultyItems : schoolItems;
+}
+
+<ul class="nav nav-pills mb-3 gap-2">
+  <li class="nav-item">
+    <a class="nav-link @(activeTab=="school"?"active":"")" asp-action="Index" asp-route-tab="school">
+      <i class="bi bi-building-fill me-1"></i>Thông báo Phòng Đào tạo – Cấp Trường <span class="badge bg-light text-dark ms-1">@schoolItems.Count</span>
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link @(activeTab=="faculty"?"active":"")" asp-action="Index" asp-route-tab="faculty">
+      <i class="bi bi-mortarboard-fill me-1"></i>Thông báo Cấp Khoa <span class="badge bg-light text-dark ms-1">@facultyItems.Count</span>
+    </a>
+  </li>
+</ul>
+
+<div class="row g-3">
+  @if (canPost)
+  {
+    <div class="col-lg-5">
+      <div class="stu-card">
+        <div class="stu-card-header" style="background:var(--stu-navy);color:#FFF;">
+          <span class="fw-bold small"><i class="bi bi-cloud-upload-fill me-2"></i>Đăng Thông báo PDF mới</span>
+          <span class="badge bg-light text-dark">@ViewBag.CapThongBaoLocked</span>
+        </div>
+        <form asp-action="Create" method="post" enctype="multipart/form-data" class="p-3 small">
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label fw-semibold mb-1">Cấp ban hành (khóa theo phiên)</label>
+              <input class="form-control form-control-sm bg-light fw-bold" value="@ViewBag.CapThongBaoLocked" readonly />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold mb-1">Phạm vi áp dụng</label>
+              <input class="form-control form-control-sm bg-light fw-bold" value="@(ViewBag.MaKhoaLocked ?? "Toàn trường")" readonly />
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold mb-1">Tiêu đề thông báo *</label>
+            <input name="TieuDe" class="form-control form-control-sm" required maxlength="250" placeholder="Nhập tiêu đề thông báo chính thức..." />
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold mb-1">Tệp văn bản đính kèm (.pdf chuẩn %PDF-, tối đa 10MB)</label>
+            <input type="file" name="PdfFile" class="form-control form-control-sm" accept=".pdf" />
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" name="CoGhimTin" value="true" id="chkPin" />
+            <label class="form-check-label fw-semibold" for="chkPin">Ghim tin ưu tiên lên đầu bảng tin</label>
+          </div>
+          <button type="submit" class="btn btn-stu-navy w-100 py-2">Đăng thông báo</button>
+        </form>
+      </div>
+    </div>
+  }
+
+  <div class="@(canPost ? "col-lg-7" : "col-12")">
+    <div class="stu-card overflow-hidden">
+      <div class="stu-card-header">
+        <span class="fw-bold small" style="color:var(--stu-navy);">
+          @(activeTab == "faculty" ? "Danh sách Thông báo PDF Cấp Khoa" : "Danh sách Thông báo PDF Cấp Trường (Phòng Đào tạo)")
+        </span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-stu mb-0">
+          <thead><tr><th>Tiêu đề &amp; Văn bản PDF</th><th>Cấp / Người đăng</th><th class="text-center">Trạng thái</th><th class="text-center">Thao tác</th></tr></thead>
+          <tbody>
+            @foreach (var item in displayList)
+            {
+              bool canEditRow = (item.CapThongBao == "Cấp Trường" && canManageSchool) || (item.CapThongBao == "Cấp Khoa" && canManageFaculty);
+              <tr style="@(item.TrangThai == "Đã ẩn" ? "opacity:0.6;background:#F8FAFC;" : "")">
+                <td>
+                  @if (item.CoGhimTin) { <span class="badge bg-primary me-1">GHIM</span> }
+                  <a asp-action="ViewPdf" asp-route-fileName="@item.FilePdfName" target="_blank" class="fw-bold text-decoration-none" style="color:var(--stu-navy);">
+                    @item.TieuDe
+                  </a>
+                  <div class="small text-muted">
+                    <a asp-action="ViewPdf" asp-route-fileName="@item.FilePdfName" target="_blank" class="text-danger text-decoration-none">
+                      <i class="bi bi-file-earmark-pdf-fill me-1"></i>@item.FilePdfName (@item.FileSizeText) – Mở PDF
+                    </a>
+                  </div>
+                </td>
+                <td>
+                  <span class="badge badge-soft-slate">@item.CapThongBao @(item.MaKhoa != null ? $"({item.MaKhoa})" : "")</span>
+                  <div class="small text-muted">@item.NguoiDang • @item.NgayDang</div>
+                </td>
+                <td class="text-center"><span class="badge @(item.TrangThai == "Hiển thị" ? "badge-soft-green" : "badge-soft-slate")">@item.TrangThai</span></td>
+                <td class="text-center text-nowrap">
+                  @if (canEditRow)
+                  {
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" style="font-size:11.5px;"
+                            onclick="openEditNoti(@item.MaThongBao, '@item.TieuDe.Replace("'", "\\'")', @(item.CoGhimTin ? "true" : "false"))">Sửa</button>
+                    <form asp-action="ToggleVisibility" method="post" class="d-inline">
+                      <input type="hidden" name="id" value="@item.MaThongBao" />
+                      <input type="hidden" name="tab" value="@activeTab" />
+                      <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11.5px;">
+                        @(item.TrangThai == "Hiển thị" ? "Ẩn tin" : "Hiện lại")
+                      </button>
+                    </form>
+                  }
+                  else
+                  {
+                    <a asp-action="ViewPdf" asp-route-fileName="@item.FilePdfName" target="_blank" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11.5px;"><i class="bi bi-eye me-1"></i>Xem PDF</a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Sửa thông báo -->
+<div class="modal fade" id="editNotiModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="Update" method="post" enctype="multipart/form-data" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-blue);color:#FFF;">
+        <h6 class="modal-title fw-bold">Chỉnh sửa Thông báo PDF</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body small">
+        <input type="hidden" name="MaThongBao" id="enId" />
+        <input type="hidden" name="tab" value="@activeTab" />
+        <div class="mb-2"><label class="form-label fw-semibold">Tiêu đề *</label><input name="TieuDe" id="enTitle" class="form-control form-control-sm" required maxlength="250" /></div>
+        <div class="mb-2"><label class="form-label fw-semibold">Thay tệp PDF mới (tùy chọn, <= 10MB)</label><input type="file" name="PdfFile" class="form-control form-control-sm" accept=".pdf" /></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="CoGhimTin" value="true" id="enPin" /><label class="form-check-label" for="enPin">Ghim tin ưu tiên</label></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+        <button type="submit" class="btn btn-sm btn-stu-blue">Lưu cập nhật</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+  <script>
+    function openEditNoti(id, title, pin) {
+      document.getElementById('enId').value = id;
+      document.getElementById('enTitle').value = title;
+      document.getElementById('enPin').checked = pin;
+      new bootstrap.Modal(document.getElementById('editNotiModal')).show();
+    }
+  </script>
+}

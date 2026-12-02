@@ -1,0 +1,295 @@
+@model ExamsViewModel
+@{
+    ViewData["Title"] = "Tổ chức Thi, Dọc phách, Phúc khảo & Công bố điểm";
+    ViewData["Subtitle"] = "Đề cử coi/chấm thi, bàn giao đề thi, dọc phách ẩn danh, xuất danh sách phòng thi và xử lý phúc khảo / mở khóa sửa điểm";
+    string activeTab = ViewBag.ActiveTab as string ?? "bags";
+    bool isGvk = User.IsInRole("ROLE_GIAOVUKHOA");
+    bool isPdt = User.IsInRole("ROLE_DAOTAO_CV");
+    int pendingAppeals = Model.GradeAppeals.Count(a => a.TrangThaiPK == "Chờ chấm phúc khảo");
+}
+
+<ul class="nav nav-pills mb-3 gap-2">
+    @if (!isGvk)
+    {
+        <li class="nav-item"><a class="nav-link @(activeTab == "bags" ? "active" : "")" asp-action="Index" asp-route-tab="bags"><i class="bi bi-incognito me-1"></i>Túi bài thi, Dọc phách &amp; Ghép phách</a></li>
+    }
+    <li class="nav-item"><a class="nav-link @(activeTab == "nominations" ? "active" : "")" asp-action="Index" asp-route-tab="nominations"><i class="bi bi-file-earmark-lock me-1"></i>Đề cử Coi/Chấm thi &amp; Bàn giao đề</a></li>
+    <li class="nav-item">
+        <a class="nav-link @(activeTab == "appeals" ? "active" : "")" asp-action="Index" asp-route-tab="appeals">
+            <i class="bi bi-journal-check me-1"></i>Đơn Phúc khảo &amp; Mở khóa Sửa điểm
+            @if (pendingAppeals > 0) { <span class="badge bg-warning text-dark ms-1">@pendingAppeals</span> }
+        </a>
+    </li>
+</ul>
+
+@if (activeTab == "bags" && !isGvk)
+{
+    @if (isPdt)
+    {
+        <div class="stu-card mb-3">
+            <div class="stu-card-header" style="background:#F8FAFC;"><span class="fw-bold small" style="color:var(--stu-navy);">Xét điều kiện dự thi, Phân công 2 CBCT &amp; Lập Túi bài thi mới</span></div>
+            <form asp-action="CreateBagFromEligibility" method="post" class="p-3 small">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold mb-1">Mã lớp học phần *</label>
+                        <input name="maLHP" list="lhpExamList" class="form-control form-control-sm" value="LHP_CS201_02" required />
+                        <datalist id="lhpExamList">
+                            @foreach (var sec in Model.Sections) { <option value="@sec.MaLHP">@sec.TenMonHoc</option> }
+                        </datalist>
+                    </div>
+                    <div class="col-md-2"><label class="form-label fw-semibold mb-1">Phòng thi *</label><input name="phongThi" class="form-control form-control-sm" value="C503" required /></div>
+                    <div class="col-md-2"><label class="form-label fw-semibold mb-1">Ngày &amp; Ca thi *</label><input name="ngayCaThi" class="form-control form-control-sm" value="29/12/2026 • Ca 2" required /></div>
+                    <div class="col-md-2"><label class="form-label fw-semibold mb-1">CBCT 1 *</label><input name="cbct1" class="form-control form-control-sm" value="ThS. Nguyễn Minh Tâm" required /></div>
+                    <div class="col-md-2"><label class="form-label fw-semibold mb-1">CBCT 2 *</label><input name="cbct2" class="form-control form-control-sm" value="ThS. Lê Hoàng Nam" required /></div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-sm btn-stu-navy w-100">Xét ĐK &amp; Tạo túi</button></div>
+                </div>
+            </form>
+        </div>
+    }
+
+    <div class="stu-card overflow-hidden">
+        <div class="stu-card-header"><span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Túi bài thi &amp; Tiến độ chấm phách</span></div>
+        <div class="table-responsive">
+            <table class="table table-stu mb-0">
+                <thead><tr><th>Mã túi / Môn thi</th><th>Phòng, Ca thi &amp; 2 CBCT</th><th class="text-center">Số bài / Cấm thi / Cam kết HP</th><th>Giảng viên chấm</th><th class="text-center">Trạng thái túi</th><th class="text-center">Tác vụ</th></tr></thead>
+                <tbody>
+                    @foreach (var b in Model.ExamBags)
+                    {
+                        var nom = Model.Nominations.FirstOrDefault(x => x.MaLHP == b.MaLHP);
+                        var candidateLecturers = (nom != null && nom.NominatedGraderCodes.Any())
+                            ? Model.Lecturers.Where(g => nom.NominatedGraderCodes.Contains(g.MaGV)).ToList()
+                            : Model.Lecturers;
+                        <tr>
+                            <td><strong style="color:var(--stu-navy);">@b.MaTuiBaiThi</strong><div class="small text-muted">@b.MaLHP – @b.TenMonHoc</div></td>
+                            <td>
+                                <strong>@b.PhongThi</strong> • <span class="small">@b.NgayCaThi</span>
+                                <div class="small text-muted">CBCT: @b.CanBoCoiThi1 / @b.CanBoCoiThi2</div>
+                            </td>
+                            <td class="text-center small"><strong>@b.TongBaiThi bài</strong> • <span class="text-danger">@b.SoSvCamThi cấm thi</span> • <span class="text-warning fw-semibold">@b.SoSvCamKetHocPhi cam kết HP</span></td>
+                            <td class="fw-semibold">@b.TenGVCham</td>
+                            <td class="text-center"><span class="badge @(b.TrangThaiTui == "Đã ghép phách" ? "badge-soft-green" : b.TrangThaiTui == "Đã khóa điểm túi phách" ? "badge-soft-blue" : "badge-soft-warn")">@b.TrangThaiTui</span></td>
+                            <td class="text-center">
+                                <div class="d-flex flex-column gap-1 align-items-center">
+                                    <a asp-action="ExportExamRoomList" asp-route-maTui="@b.MaTuiBaiThi" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:11px;"><i class="bi bi-file-earmark-excel me-1"></i>DS Phòng thi (.xlsx)</a>
+                                    @if (isPdt && b.TrangThaiTui == "Mới tạo túi")
+                                    {
+                                        <form asp-action="GeneratePhachAndAssign" method="post" class="d-inline-flex gap-1 align-items-center">
+                                            <input type="hidden" name="maTui" value="@b.MaTuiBaiThi" />
+                                            <select name="maGVCham" class="form-select form-select-sm" style="width:165px;">
+                                                @foreach (var g in candidateLecturers)
+                                                {
+                                                    <option value="@g.MaGV">@g.HoTen</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-stu-blue py-1 px-2">Dọc phách &amp; Giao</button>
+                                        </form>
+                                    }
+                                    else if (isPdt && b.TrangThaiTui == "Đã khóa điểm túi phách")
+                                    {
+                                        <form asp-action="MergeAndPublish" method="post" class="d-inline">
+                                            <input type="hidden" name="maTui" value="@b.MaTuiBaiThi" />
+                                            <button type="submit" class="btn btn-sm btn-stu-teal py-1 px-2">Ghép phách &amp; Công bố</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else if (activeTab == "nominations")
+{
+    @if (isGvk)
+    {
+        <div class="stu-card mb-3">
+            <div class="stu-card-header" style="background:#F8FAFC;">
+                <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-person-lines-fill text-primary me-1"></i>Lập / Cập nhật Danh sách Giảng viên đề cử Coi thi, Chấm thi &amp; Phúc khảo</span>
+            </div>
+            <form asp-action="SaveNominations" method="post" class="p-3 small">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold mb-1">Mã lớp học phần *</label>
+                        <input name="maLHP" id="nomMaLhp" class="form-control form-control-sm fw-bold" value="LHP_CS301_02" required placeholder="VD: LHP_CS301_02" />
+                        <div class="form-text" style="font-size:11px;">Nhập mã lớp hiện có để cập nhật hoặc nhập mã lớp mới của Khoa.</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold mb-1">GV coi thi (Giữ Ctrl chọn nhiều) *</label>
+                        <select name="coiThiCodes" multiple class="form-select form-select-sm" size="3" required>
+                            @foreach (var g in Model.Lecturers) { <option value="@g.MaGV">@g.HoTen (@g.MaGV)</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold mb-1">GV chấm thi cuối kỳ *</label>
+                        <select name="chamThiCodes" multiple class="form-select form-select-sm" size="3" required>
+                            @foreach (var g in Model.Lecturers) { <option value="@g.MaGV">@g.HoTen (@g.MaGV)</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold mb-1">GV chấm phúc khảo</label>
+                        <select name="phucKhaoCodes" multiple class="form-select form-select-sm" size="3">
+                            @foreach (var g in Model.Lecturers) { <option value="@g.MaGV">@g.HoTen (@g.MaGV)</option> }
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-2 text-end">
+                    <button type="submit" class="btn btn-sm btn-stu-navy px-4"><i class="bi bi-save me-1"></i>Lưu &amp; Gửi Phòng Đào tạo</button>
+                </div>
+            </form>
+        </div>
+    }
+
+    <div class="stu-card overflow-hidden">
+        <div class="stu-card-header">
+            <span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Đề cử Giảng viên &amp; Trạng thái Bàn giao đề thi</span>
+            @if (!isGvk) { <span class="badge badge-soft-blue">Dữ liệu do Giáo vụ Khoa đề cử</span> }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-stu mb-0">
+                <thead>
+                    <tr>
+                        <th>Lớp học phần</th><th>GV coi thi đề cử</th><th>GV chấm thi cuối kỳ</th><th>GV chấm phúc khảo</th><th class="text-center">Bàn giao đề thi</th>
+                        @if (isGvk) { <th class="text-center">Thao tác</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var n in Model.Nominations)
+                    {
+                        <tr>
+                            <td><strong style="color:var(--stu-navy);">@n.MaLHP</strong><div class="small text-muted">@n.TenMonHoc</div></td>
+                            <td>@n.GvCoiThiDeCu</td>
+                            <td class="fw-semibold">@n.GvChamThiDeCu</td>
+                            <td>@(string.IsNullOrWhiteSpace(n.GvPhucKhaoDeCu) ? "Chưa đề cử" : n.GvPhucKhaoDeCu)</td>
+                            <td class="text-center"><span class="badge @(n.DaBanGiaoDeThi ? "badge-soft-green" : "badge-soft-warn")">@(n.DaBanGiaoDeThi ? "Đã bàn giao" : "Chưa bàn giao")</span></td>
+                            @if (isGvk)
+                            {
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" style="font-size:11.5px;" onclick="document.getElementById('nomMaLhp').value='@n.MaLHP';document.getElementById('nomMaLhp').focus();">Sửa đề cử</button>
+                                    @if (!n.DaBanGiaoDeThi)
+                                    {
+                                        <form asp-action="ConfirmPaperHandover" method="post" class="d-inline">
+                                            <input type="hidden" name="maLHP" value="@n.MaLHP" />
+                                            <button type="submit" class="btn btn-sm btn-stu-navy py-0 px-2" style="font-size:11.5px;">Xác nhận giao đề</button>
+                                        </form>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    <div class="stu-card overflow-hidden mb-4">
+        <div class="stu-card-header">
+            <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-journal-check text-primary me-1"></i>Danh sách Đơn Phúc khảo Điểm thi cuối kỳ</span>
+            <span class="badge badge-soft-blue">Tổng: @Model.GradeAppeals.Count đơn</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-stu mb-0">
+                <thead>
+                    <tr>
+                        <th>Đơn / Sinh viên</th>
+                        <th>Lớp học phần &amp; Phách</th>
+                        <th class="text-center">Điểm cũ</th>
+                        <th class="text-center">Điểm sau PK</th>
+                        <th>Lý do &amp; Kết quả</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-center">Xử lý chấm phúc khảo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.GradeAppeals)
+                    {
+                        <tr>
+                            <td>
+                                <span class="badge badge-soft-slate me-1">#@a.MaDonPK</span><strong>@a.MaSV</strong> – @a.HoTenSV
+                                <div class="small text-muted">Nộp ngày: @a.NgayNop</div>
+                            </td>
+                            <td>
+                                <strong>@a.MaLHP</strong> – @a.TenMonHoc
+                                @if (!isGvk) { <div class="small text-primary fw-semibold">Số phách: @a.SoPhachAnDanh</div> }
+                            </td>
+                            <td class="text-center fw-bold text-danger">@a.DiemCu.ToString("0.0")</td>
+                            <td class="text-center fw-bold text-success">@(a.DiemMoi.HasValue ? a.DiemMoi.Value.ToString("0.0") : "—")</td>
+                            <td class="small">
+                                @a.LyDoPhucKhao
+                                @if (!string.IsNullOrWhiteSpace(a.GhiChuKetQua)) { <div class="text-success fw-semibold mt-1">Kết quả: @a.GhiChuKetQua</div> }
+                            </td>
+                            <td class="text-center"><span class="badge @(a.TrangThaiPK.Contains("Chờ")?"badge-soft-warn":"badge-soft-green")">@a.TrangThaiPK</span></td>
+                            <td class="text-center">
+                                @if (a.TrangThaiPK == "Chờ chấm phúc khảo" && (isPdt || isGvk))
+                                {
+                                    <form asp-action="ProcessAppeal" method="post" class="d-inline-flex gap-1 align-items-center">
+                                        <input type="hidden" name="maDonPK" value="@a.MaDonPK" />
+                                        <input type="number" step="0.1" min="0" max="10" name="diemMoi" value="@a.DiemCu.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-center" style="width:64px;" required />
+                                        <input name="ghiChu" class="form-control form-control-sm" style="width:140px;" placeholder="Ghi chú biên bản..." />
+                                        <button type="submit" class="btn btn-sm btn-stu-teal py-1 px-2" style="font-size:11px;">Cập nhật</button>
+                                    </form>
+                                }
+                                else if (isPdt && a.DiemMoi.HasValue && a.DiemMoi.Value != a.DiemCu)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
+                                            onclick="prefillUnlock('@a.MaSV','@a.MaLHP','CK','@a.DiemCu.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)','@a.DiemMoi.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)',@a.MaDonPK,'Điều chỉnh điểm thi cuối kỳ theo kết quả phúc khảo đơn #@a.MaDonPK')">
+                                        Lập Tờ trình sửa điểm
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (isPdt)
+    {
+        <div class="stu-card">
+            <div class="stu-card-header" style="background:#F8FAFC;">
+                <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-unlock-fill text-danger me-1"></i>Lập Tờ trình Mở khóa Sửa điểm sau công bố (Gửi Trưởng P.ĐT phê duyệt)</span>
+            </div>
+            <form asp-action="CreateGradeUnlock" method="post" enctype="multipart/form-data" class="p-3 small">
+                <input type="hidden" name="MaDonPK" id="ulMaDonPk" />
+                <div class="row g-2 mb-2">
+                    <div class="col-md-2"><label class="form-label fw-semibold mb-1">MSSV *</label><input name="MaSV" id="ulMaSv" class="form-control form-control-sm" placeholder="DH52300048" required /></div>
+                    <div class="col-md-3"><label class="form-label fw-semibold mb-1">Mã lớp học phần *</label><input name="MaLHP" id="ulMaLhp" class="form-control form-control-sm" placeholder="LHP_CS301_01" required /></div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold mb-1">Cột điểm cần sửa *</label>
+                        <select name="LoaiDiemSua" id="ulLoaiDiem" class="form-select form-select-sm">
+                            <option value="CK">Điểm Cuối kỳ (CK)</option>
+                            <option value="GK">Điểm Giữa kỳ (GK)</option>
+                            <option value="QT">Điểm Quá trình (QT)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2"><label class="form-label fw-semibold mb-1">Điểm hiện tại *</label><input type="number" step="0.1" min="0" max="10" name="DiemCu" id="ulDiemCu" class="form-control form-control-sm" required /></div>
+                    <div class="col-md-3"><label class="form-label fw-semibold mb-1">Điểm đề xuất điều chỉnh *</label><input type="number" step="0.1" min="0" max="10" name="DiemDeXuat" id="ulDiemMoi" class="form-control form-control-sm fw-bold text-success" required /></div>
+                </div>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-6"><label class="form-label fw-semibold mb-1">Lý do điều chỉnh điểm *</label><input name="LyDo" id="ulLyDo" class="form-control form-control-sm" placeholder="Nêu rõ căn cứ biên bản phúc khảo hoặc đơn đính chính điểm của Giảng viên..." required /></div>
+                    <div class="col-md-4"><label class="form-label fw-semibold mb-1">Tệp minh chứng đính kèm (Tối đa 5 tệp PDF/Ảnh)</label><input type="file" name="files" multiple accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm" /></div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-sm btn-stu-navy w-100"><i class="bi bi-send me-1"></i>Trình Trưởng P.ĐT</button></div>
+                </div>
+            </form>
+        </div>
+    }
+}
+
+@section Scripts {
+<script>
+  function prefillUnlock(msv, lhp, loai, dCu, dMoi, donId, lyDo) {
+    document.getElementById('ulMaSv').value = msv;
+    document.getElementById('ulMaLhp').value = lhp;
+    document.getElementById('ulLoaiDiem').value = loai;
+    document.getElementById('ulDiemCu').value = dCu;
+    document.getElementById('ulDiemMoi').value = dMoi;
+    document.getElementById('ulMaDonPk').value = donId;
+    document.getElementById('ulLyDo').value = lyDo;
+    document.getElementById('ulLyDo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+</script>
+}

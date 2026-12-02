@@ -1,0 +1,580 @@
+@model MasterDataViewModel
+@{
+    ViewData["Title"] = "Danh mục Đào tạo nền & Giảng viên";
+    ViewData["Subtitle"] = "Đồng bộ Giảng viên (.xlsx), Khoa – Ngành – Lớp HC & Đổi CVHT, Phòng học – Lịch nghỉ Lễ, Môn học & Đề cương PDF, Năm học – Học kỳ";
+    string activeTab = ViewBag.ActiveTab as string ?? "lecturers";
+    int pendingGv = Model.Lecturers.Count(g => g.TrangThaiTaiKhoan == "Chưa cấp TK");
+    bool isPdt = User.IsInRole("ROLE_DAOTAO_CV");
+    var gvImp = ViewBag.GvImportResult as ImportPartialResultDto;
+}
+
+<ul class="nav nav-pills mb-3 gap-2">
+  <li class="nav-item"><a class="nav-link @(activeTab=="lecturers"?"active":"")" asp-action="Index" asp-route-tab="lecturers"><i class="bi bi-person-workspace me-1"></i>Giảng viên</a></li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="org"?"active":"")" asp-action="Index" asp-route-tab="org"><i class="bi bi-building me-1"></i>Khoa, Ngành &amp; Lớp HC</a></li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="rooms"?"active":"")" asp-action="Index" asp-route-tab="rooms"><i class="bi bi-door-open me-1"></i>Phòng học &amp; Lịch nghỉ Lễ</a></li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="courses"?"active":"")" asp-action="Index" asp-route-tab="courses"><i class="bi bi-book me-1"></i>Môn học &amp; Đề cương</a></li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="semesters"?"active":"")" asp-action="Index" asp-route-tab="semesters"><i class="bi bi-calendar-range me-1"></i>Năm học – Học kỳ</a></li>
+</ul>
+
+@if (activeTab == "lecturers")
+{
+  @if (gvImp != null)
+  {
+    <div class="stu-card mb-3" style="border-left:5px solid var(--stu-blue);">
+      <div class="stu-card-header" style="background:#EFF6FF;">
+        <div class="small">
+          <strong>Kết quả đồng bộ Giảng viên (@gvImp.FileName):</strong>
+          <span class="badge badge-soft-green ms-2">Upsert thành công: @gvImp.SuccessRows</span>
+          <span class="badge badge-soft-danger ms-1">Lỗi: @gvImp.ErrorRows</span>
+        </div>
+        @if (gvImp.ErrorRows > 0)
+        {
+          <a asp-action="DownloadLecturerErrorReport" class="btn btn-sm btn-danger"><i class="bi bi-download me-1"></i>Tải BaoCaoDongLoi_GiangVien.xlsx</a>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header">
+      <span class="fw-bold small" style="color:var(--stu-navy);">Danh mục Giảng viên cơ bản (Đồng bộ từ Phòng Nhân sự – .xlsx)</span>
+      @if (isPdt)
+      {
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <a asp-action="DownloadLecturerTemplate" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-excel text-success me-1"></i>Mẫu (.xlsx)</a>
+          <form asp-action="ImportLecturers" method="post" enctype="multipart/form-data" class="d-inline-flex gap-1 align-items-center">
+            <input type="file" name="xlsxFile" class="form-control form-control-sm" style="width:165px;" accept=".xlsx" />
+            <button type="submit" class="btn btn-sm btn-stu-blue"><i class="bi bi-upload me-1"></i>Import GV (.xlsx)</button>
+          </form>
+          <form asp-action="RequestLecturerAccounts" method="post" class="d-inline">
+            <button type="submit" class="btn btn-sm btn-stu-teal" @(pendingGv==0?"disabled":"")><i class="bi bi-person-plus-fill me-1"></i>Gửi YC cấp TK (@pendingGv)</button>
+          </form>
+          <button class="btn btn-sm btn-stu-navy" data-bs-toggle="modal" data-bs-target="#addGvModal"><i class="bi bi-plus-lg me-1"></i>Thêm GV</button>
+        </div>
+      }
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Mã GV</th><th>Họ tên &amp; Email trường</th><th>Khoa</th><th>Học vị</th><th class="text-center">Tài khoản</th><th class="text-center">Trạng thái</th><th class="text-center">Thao tác</th></tr></thead>
+        <tbody>
+          @foreach (var g in Model.Lecturers)
+          {
+            <tr>
+              <td><strong style="color:var(--stu-navy);">@g.MaGV</strong></td>
+              <td><strong>@g.HoTen</strong><div class="small text-muted">@g.EmailTruong</div></td>
+              <td>@g.MaKhoa</td>
+              <td>@g.HocVi</td>
+              <td class="text-center"><span class="badge @(g.TrangThaiTaiKhoan=="Đang hoạt động"?"badge-soft-green":g.TrangThaiTaiKhoan=="Chờ IT cấp TK"?"badge-soft-blue":"badge-soft-warn")">@g.TrangThaiTaiKhoan</span></td>
+              <td class="text-center"><span class="badge @(g.TrangThaiGV=="Đang giảng dạy"?"badge-soft-green":"badge-soft-slate")">@g.TrangThaiGV</span></td>
+              <td class="text-center text-nowrap">
+                @if (isPdt)
+                {
+                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" style="font-size:11px;"
+                          onclick="openEditGv('@g.MaGV','@g.HoTen.Replace("'","\\'")','@g.MaKhoa','@g.HocVi')">Sửa</button>
+                  <form asp-action="ToggleLecturerStatus" method="post" class="d-inline">
+                    <input type="hidden" name="maGV" value="@g.MaGV" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;">@(g.TrangThaiGV=="Đang giảng dạy"?"Ngừng dạy":"Kích hoạt")</button>
+                  </form>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "org")
+{
+  <div class="row g-3 mb-3">
+    <div class="col-lg-5">
+      <div class="stu-card overflow-hidden h-100">
+        <div class="stu-card-header">
+          <span class="fw-bold small" style="color:var(--stu-navy);">Danh mục Khoa (kèm Mã số Khoa VAL-17)</span>
+          @if (isPdt) { <button class="btn btn-sm btn-stu-navy py-0 px-2" data-bs-toggle="modal" data-bs-target="#addKhoaModal">+ Thêm Khoa</button> }
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-stu mb-0">
+            <thead><tr><th>Mã / Số</th><th>Tên Khoa &amp; Liên hệ</th><th class="text-center">Trạng thái</th><th class="text-center">Thao tác</th></tr></thead>
+            <tbody>
+              @foreach (var k in Model.Faculties)
+              {
+                <tr>
+                  <td><strong>@k.MaKhoa</strong> <span class="badge badge-soft-blue">@k.MaSoKhoa</span></td>
+                  <td><strong>@k.TenKhoa</strong><div class="small text-muted">@k.EmailKhoa • @k.DienThoai</div></td>
+                  <td class="text-center"><span class="badge @(k.TrangThai=="Đang áp dụng"?"badge-soft-green":"badge-soft-slate")">@k.TrangThai</span></td>
+                  <td class="text-center">
+                    @if (isPdt)
+                    {
+                      <form asp-action="ToggleFacultyStatus" method="post" class="d-inline">
+                        <input type="hidden" name="maKhoa" value="@k.MaKhoa" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;">@(k.TrangThai=="Đang áp dụng"?"Ngừng":"Mở lại")</button>
+                      </form>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="stu-card overflow-hidden h-100">
+        <div class="stu-card-header">
+          <span class="fw-bold small" style="color:var(--stu-navy);">Danh mục Ngành đào tạo</span>
+          @if (isPdt) { <button class="btn btn-sm btn-stu-blue py-0 px-2" data-bs-toggle="modal" data-bs-target="#addNganhModal">+ Thêm Ngành</button> }
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-stu mb-0">
+            <thead><tr><th>Mã Ngành</th><th>Tên Ngành</th><th>Bậc / Ký hiệu</th><th class="text-center">TG tối đa</th><th class="text-center">Thao tác</th></tr></thead>
+            <tbody>
+              @foreach (var m in Model.Majors)
+              {
+                <tr>
+                  <td><strong>@m.MaNganh</strong><div class="small text-muted">Khoa @m.MaKhoa</div></td>
+                  <td class="fw-semibold">@m.TenNganh</td>
+                  <td>@m.BacHeDaoTao (<strong>@m.KyHieuBacHe</strong>)</td>
+                  <td class="text-center">@m.ThoiGianToiDa năm</td>
+                  <td class="text-center">
+                    @if (isPdt)
+                    {
+                      <form asp-action="ToggleMajorStatus" method="post" class="d-inline">
+                        <input type="hidden" name="maNganh" value="@m.MaNganh" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;">@(m.TrangThai=="Đang áp dụng"?"Ngừng":"Mở lại")</button>
+                      </form>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header">
+      <span class="fw-bold small" style="color:var(--stu-navy);">Danh mục Lớp hành chính &amp; Chuyển đổi Cố vấn học tập (Tự chuyển phiếu ĐRL)</span>
+      @if (isPdt) { <button class="btn btn-sm btn-stu-navy" data-bs-toggle="modal" data-bs-target="#addLopModal"><i class="bi bi-plus-lg me-1"></i>Thêm Lớp hành chính</button> }
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Lớp hành chính</th><th>Ngành / Niên khóa</th><th>CVHT hiện tại</th><th>Chuyển đổi CVHT (kèm Ngày hiệu lực &amp; Lý do)</th><th class="text-center">Trạng thái</th></tr></thead>
+        <tbody>
+          @foreach (var c in Model.AdminClasses)
+          {
+            <tr>
+              <td><strong style="color:var(--stu-navy);">@c.MaLopHC</strong><div class="small text-muted">@c.TenLopHC</div></td>
+              <td>@c.MaNganh • @c.NienKhoa</td>
+              <td class="fw-semibold">@c.TenCVHT (@c.MaCVHT)<div class="small text-muted">Hiệu lực: @c.NgayHieuLucCVHT</div></td>
+              <td>
+                @if (isPdt)
+                {
+                  <form asp-action="ChangeAdvisor" method="post" class="d-flex flex-wrap gap-1 align-items-center">
+                    <input type="hidden" name="maLopHC" value="@c.MaLopHC" />
+                    <select name="maCVHTMoi" class="form-select form-select-sm" style="width:165px;">
+                      @foreach (var g in Model.Lecturers.Where(x => x.TrangThaiGV == "Đang giảng dạy"))
+                      {
+                        <option value="@g.MaGV" selected="@(g.MaGV == c.MaCVHT)">@g.HoTen</option>
+                      }
+                    </select>
+                    <input type="date" name="ngayHieuLuc" value="2026-11-28" class="form-control form-control-sm" style="width:128px;" />
+                    <input name="lyDo" class="form-control form-control-sm" style="width:125px;" placeholder="Lý do đổi..." value="Điều chỉnh phân công" required />
+                    <button type="submit" class="btn btn-sm btn-stu-blue py-1 px-2">Lưu</button>
+                  </form>
+                }
+              </td>
+              <td class="text-center">
+                @if (isPdt)
+                {
+                  <form asp-action="ToggleAdminClassStatus" method="post" class="d-inline">
+                    <input type="hidden" name="maLopHC" value="@c.MaLopHC" />
+                    <button type="submit" class="btn btn-sm @(c.TrangThai=="Đang hoạt động"?"btn-outline-success":"btn-outline-secondary") py-0 px-2" style="font-size:11px;">@c.TrangThai</button>
+                  </form>
+                }
+                else { <span class="badge badge-soft-green">@c.TrangThai</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "rooms")
+{
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="stu-card overflow-hidden">
+        <div class="stu-card-header">
+          <span class="fw-bold small" style="color:var(--stu-navy);">Danh mục Phòng học &amp; Sức chứa tối đa</span>
+          @if (isPdt) { <button class="btn btn-sm btn-stu-navy py-0 px-2" data-bs-toggle="modal" data-bs-target="#addRoomModal">+ Thêm Phòng học</button> }
+        </div>
+        <div class="table-responsive">
+          <table class="table table-stu mb-0">
+            <thead><tr><th>Mã / Tên phòng</th><th>Loại phòng</th><th>Cập nhật sức chứa &amp; trạng thái</th></tr></thead>
+            <tbody>
+              @foreach (var r in Model.Rooms)
+              {
+                <tr>
+                  <td><strong>@r.MaPhong</strong><div class="small text-muted">@r.TenPhong</div></td>
+                  <td>@r.LoaiPhong</td>
+                  <td>
+                    @if (isPdt)
+                    {
+                      <form asp-action="UpdateRoom" method="post" class="d-flex gap-1 align-items-center">
+                        <input type="hidden" name="maPhong" value="@r.MaPhong" />
+                        <input type="number" name="sucChuaToiDa" value="@r.SucChuaToiDa" class="form-control form-control-sm text-center fw-bold" style="width:72px;" />
+                        <select name="trangThai" class="form-select form-select-sm" style="width:140px;">
+                          <option value="Đang sử dụng" selected="@(r.TrangThai=="Đang sử dụng")">Đang sử dụng</option>
+                          <option value="Bảo trì" selected="@(r.TrangThai=="Bảo trì")">Bảo trì</option>
+                          <option value="Ngừng áp dụng" selected="@(r.TrangThai=="Ngừng áp dụng")">Ngừng áp dụng</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-stu-blue py-1 px-2">Lưu</button>
+                      </form>
+                    }
+                    else { <span>@r.SucChuaToiDa chỗ • @r.TrangThai</span> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="stu-card overflow-hidden">
+        <div class="stu-card-header">
+          <span class="fw-bold small" style="color:var(--stu-navy);">Lịch nghỉ Lễ theo Học kỳ (LichNghiLeJSON)</span>
+          @if (isPdt) { <button class="btn btn-sm btn-stu-blue py-0 px-2" data-bs-toggle="modal" data-bs-target="#addHolidayModal">+ Thêm Kỳ nghỉ Lễ</button> }
+        </div>
+        <table class="table table-stu mb-0">
+          <thead><tr><th>Học kỳ / Kỳ nghỉ Lễ</th><th>Thời gian</th><th class="text-center">Cập nhật</th></tr></thead>
+          <tbody>
+            @foreach (var h in Model.Holidays)
+            {
+              <tr>
+                <td><span class="badge badge-soft-blue me-1">@h.MaHocKy</span><strong>@h.TenNgayLe</strong></td>
+                <td>@h.TuNgay – @h.DenNgay</td>
+                <td class="text-center">
+                  @if (isPdt)
+                  {
+                    <form asp-action="DeleteHoliday" method="post" class="d-inline">
+                      <input type="hidden" name="maKyNghi" value="@h.MaKyNghi" />
+                      <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;">Gỡ</button>
+                    </form>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}
+else if (activeTab == "courses")
+{
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header">
+      <span class="fw-bold small" style="color:var(--stu-navy);">Danh mục Môn học, Tỷ trọng điểm (= 100%) &amp; Tải lên Đề cương PDF</span>
+      @if (isPdt) { <button class="btn btn-sm btn-stu-navy" data-bs-toggle="modal" data-bs-target="#addCourseModal"><i class="bi bi-plus-lg me-1"></i>Thêm Môn học mới</button> }
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Mã môn / Trạng thái</th><th>Tên học phần</th><th class="text-center">TC / Tiết</th><th>Đề cương PDF</th><th>Cập nhật Tỷ trọng (QT/GK/CK) &amp; Upload PDF</th></tr></thead>
+        <tbody>
+          @foreach (var c in Model.Courses)
+          {
+            <tr>
+              <td>
+                <strong style="color:var(--stu-navy);">@c.MaMonHoc</strong>
+                <div><span class="badge @(c.TrangThai=="Đang áp dụng"?"badge-soft-green":"badge-soft-slate")">@c.TrangThai</span></div>
+              </td>
+              <td><strong>@c.TenMonHoc</strong><div class="small text-muted">Khoa @c.MaKhoa • Hệ số HP: @c.HeSoHocPhi</div></td>
+              <td class="text-center">@c.SoTinChi TC<div class="small text-muted">@c.SoTietLT LT / @c.SoTietTH TH</div></td>
+              <td>
+                <a asp-controller="Notifications" asp-action="ViewPdf" asp-route-fileName="@c.FileDeCuong" target="_blank" class="text-danger small text-decoration-none fw-semibold">
+                  <i class="bi bi-file-earmark-pdf-fill me-1"></i>@c.FileDeCuong
+                </a>
+              </td>
+              <td>
+                @if (isPdt || User.IsInRole("ROLE_GIAOVUKHOA"))
+                {
+                  <form asp-action="UpdateCourseSyllabus" method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-1 align-items-center">
+                    <input type="hidden" name="maMonHoc" value="@c.MaMonHoc" />
+                    <input type="number" name="tyTrongQT" value="@c.TyTrongQT" class="form-control form-control-sm text-center" style="width:52px;" title="% QT" />
+                    <input type="number" name="tyTrongGK" value="@c.TyTrongGK" class="form-control form-control-sm text-center" style="width:52px;" title="% GK" />
+                    <input type="number" name="tyTrongCK" value="@c.TyTrongCK" class="form-control form-control-sm text-center" style="width:52px;" title="% CK" />
+                    <input type="file" name="syllabusFile" class="form-control form-control-sm" style="width:155px;" accept=".pdf" title="Tải tệp Đề cương .pdf" />
+                    <button type="submit" class="btn btn-sm btn-stu-navy py-1 px-2">Lưu</button>
+                  </form>
+                }
+                else { <span>@c.TyTrongQT% / @c.TyTrongGK% / @c.TyTrongCK%</span> }
+                @if (isPdt)
+                {
+                  <form asp-action="ToggleCourseStatus" method="post" class="mt-1">
+                    <input type="hidden" name="maMonHoc" value="@c.MaMonHoc" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:10.5px;">@(c.TrangThai=="Đang áp dụng"?"Ngừng áp dụng":"Mở lại")</button>
+                  </form>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "semesters")
+{
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header">
+      <span class="fw-bold small" style="color:var(--stu-navy);">Quản lý Năm học – Học kỳ &amp; Mốc đóng học phí (VAL-15 + AUDIT_LOG)</span>
+      @if (isPdt) { <button class="btn btn-sm btn-stu-navy" data-bs-toggle="modal" data-bs-target="#addSemesterModal"><i class="bi bi-plus-lg me-1"></i>Tạo Học kỳ mới</button> }
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Học kỳ</th><th>Loại kỳ / Thời gian</th><th>Ngày chốt sổ ĐK</th><th>Hạn đóng học phí &amp; Lý do điều chỉnh</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+          @foreach (var s in Model.Semesters)
+          {
+            <tr>
+              <td><strong style="color:var(--stu-navy);">@s.MaHocKy</strong><div class="small text-muted">@s.NamHoc</div></td>
+              <td><span class="badge @(s.LoaiKy=="Chính"?"badge-soft-blue":"badge-soft-warn")">@s.LoaiKy</span> (@s.NgayBatDau – @s.NgayKetThuc)</td>
+              <td>@s.NgayChotSoDK</td>
+              <td>
+                @if (isPdt)
+                {
+                  <form asp-action="UpdateSemesterDeadline" method="post" class="d-flex flex-wrap gap-1 align-items-center">
+                    <input type="hidden" name="maHocKy" value="@s.MaHocKy" />
+                    <input type="date" name="ngayHanChot" value="@s.NgayHanChotHocPhi" class="form-control form-control-sm" style="width:136px;" />
+                    <input name="lyDo" class="form-control form-control-sm" style="width:170px;" placeholder="Lý do điều chỉnh hạn HP..." required="@s.DaChotSoCongNo" />
+                    <button type="submit" class="btn btn-sm btn-outline-primary py-1 px-2">Cập nhật</button>
+                  </form>
+                }
+                else { <strong>@s.NgayHanChotHocPhi</strong> }
+              </td>
+              <td><span class="badge @(s.DaChotSoCongNo?"badge-soft-slate":"badge-soft-green")">@s.TrangThaiDotDK</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<!-- MODAL 1: THÊM GIẢNG VIÊN -->
+<div class="modal fade" id="addGvModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="CreateLecturer" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Thêm hồ sơ Giảng viên</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-5"><label class="form-label fw-semibold">Mã giảng viên *</label><input name="maGV" class="form-control form-control-sm" placeholder="VD: GV0320" required /></div>
+          <div class="col-7"><label class="form-label fw-semibold">Họ và tên *</label><input name="hoTen" class="form-control form-control-sm" required /></div>
+        </div>
+        <div class="mb-2"><label class="form-label fw-semibold">Email trường *</label><input type="email" name="email" class="form-control form-control-sm" required /></div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label fw-semibold">Khoa</label><select name="maKhoa" class="form-select form-select-sm">@foreach(var f in Model.Faculties){<option value="@f.MaKhoa">@f.TenKhoa</option>}</select></div>
+          <div class="col-6"><label class="form-label fw-semibold">Học vị</label><select name="hocVi" class="form-select form-select-sm"><option>Cử nhân/Kỹ sư</option><option selected>Thạc sĩ</option><option>Tiến sĩ</option><option>Phó Giáo sư</option><option>Giáo sư</option></select></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Lưu giảng viên</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 1B: SỬA GIẢNG VIÊN -->
+<div class="modal fade" id="editGvModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="UpdateLecturer" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-blue);color:#FFF;"><h6 class="modal-title fw-bold">Cập nhật hồ sơ Giảng viên</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-5"><label class="form-label fw-semibold">Mã GV</label><input name="MaGV" id="egMa" class="form-control form-control-sm bg-light fw-bold" readonly /></div>
+          <div class="col-7"><label class="form-label fw-semibold">Họ và tên *</label><input name="HoTen" id="egTen" class="form-control form-control-sm" required /></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label fw-semibold">Khoa</label><select name="MaKhoa" id="egKhoa" class="form-select form-select-sm">@foreach(var f in Model.Faculties){<option value="@f.MaKhoa">@f.TenKhoa</option>}</select></div>
+          <div class="col-6"><label class="form-label fw-semibold">Học vị</label><select name="HocVi" id="egHv" class="form-select form-select-sm"><option>Cử nhân/Kỹ sư</option><option>Thạc sĩ</option><option>Tiến sĩ</option><option>Phó Giáo sư</option><option>Giáo sư</option></select></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-blue">Lưu cập nhật</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 2: THÊM KHOA -->
+<div class="modal fade" id="addKhoaModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="CreateFaculty" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Thêm Khoa chuyên môn mới</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label fw-semibold">Mã Khoa *</label><input name="maKhoa" class="form-control form-control-sm" placeholder="VD: KTXD" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Mã số Khoa (0–9) *</label><input name="maSoKhoa" class="form-control form-control-sm" maxlength="1" placeholder="VD: 8" required /></div>
+        </div>
+        <div class="mb-2"><label class="form-label fw-semibold">Tên Khoa *</label><input name="tenKhoa" class="form-control form-control-sm" placeholder="VD: Khoa Kỹ thuật Xây dựng" required /></div>
+        <div class="mb-2"><label class="form-label fw-semibold">Email Khoa</label><input type="email" name="emailKhoa" class="form-control form-control-sm" placeholder="ktxd@@stu.edu.vn" /></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Lưu Khoa</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 3: THÊM NGÀNH -->
+<div class="modal fade" id="addNganhModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="CreateMajor" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-blue);color:#FFF;"><h6 class="modal-title fw-bold">Thêm Ngành đào tạo mới</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label fw-semibold">Mã Ngành *</label><input name="maNganh" class="form-control form-control-sm" placeholder="VD: KTPM" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Khoa quản lý *</label><select name="maKhoa" class="form-select form-select-sm">@foreach(var f in Model.Faculties){<option value="@f.MaKhoa">@f.TenKhoa</option>}</select></div>
+        </div>
+        <div class="mb-2"><label class="form-label fw-semibold">Tên Ngành đào tạo *</label><input name="tenNganh" class="form-control form-control-sm" placeholder="VD: Kỹ thuật Phần mềm" required /></div>
+        <div class="row g-2">
+          <div class="col-5"><label class="form-label fw-semibold">Bậc / Hệ</label><select name="bacHeDaoTao" class="form-select form-select-sm"><option>Đại học chính quy</option><option>Cao đẳng</option><option>Liên thông</option></select></div>
+          <div class="col-3"><label class="form-label fw-semibold">Ký hiệu</label><select name="kyHieuBacHe" class="form-select form-select-sm"><option value="DH">DH</option><option value="CD">CD</option><option value="LT">LT</option></select></div>
+          <div class="col-4"><label class="form-label fw-semibold">TG tối đa (năm)</label><input type="number" step="0.5" name="thoiGianToiDa" value="7.0" class="form-control form-control-sm" /></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-blue">Lưu Ngành</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 4: THÊM LỚP HÀNH CHÍNH -->
+<div class="modal fade" id="addLopModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="CreateAdminClass" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Thêm Lớp hành chính mới</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label fw-semibold">Mã Lớp hành chính *</label><input name="maLopHC" class="form-control form-control-sm" placeholder="VD: D27_TH01" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Niên khóa *</label><input name="nienKhoa" class="form-control form-control-sm" value="2027–2031" required /></div>
+        </div>
+        <div class="mb-2"><label class="form-label fw-semibold">Tên Lớp sinh hoạt</label><input name="tenLopHC" class="form-control form-control-sm" placeholder="VD: Đại học Tin học D27_TH01" /></div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label fw-semibold">Ngành đào tạo *</label><select name="maNganh" class="form-select form-select-sm">@foreach(var m in Model.Majors){<option value="@m.MaNganh">@m.TenNganh</option>}</select></div>
+          <div class="col-6"><label class="form-label fw-semibold">Cố vấn học tập *</label><select name="maCVHT" class="form-select form-select-sm">@foreach(var g in Model.Lecturers.Where(x=>x.TrangThaiGV=="Đang giảng dạy")){<option value="@g.MaGV">@g.HoTen</option>}</select></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Tạo Lớp hành chính</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 5: THÊM PHÒNG HỌC -->
+<div class="modal fade" id="addRoomModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="CreateRoom" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Thêm Phòng học mới</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-5"><label class="form-label fw-semibold">Mã phòng *</label><input name="maPhong" class="form-control form-control-sm" placeholder="VD: A302" required /></div>
+          <div class="col-7"><label class="form-label fw-semibold">Tên phòng *</label><input name="tenPhong" class="form-control form-control-sm" placeholder="VD: Phòng Lý thuyết A302" required /></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label fw-semibold">Sức chứa tối đa *</label><input type="number" name="sucChuaToiDa" value="60" min="10" max="500" class="form-control form-control-sm" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Loại phòng</label><select name="loaiPhong" class="form-select form-select-sm"><option>Lý thuyết</option><option>Thực hành</option><option>Hội trường</option></select></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Lưu Phòng học</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 6: THÊM KỲ NGHỈ LỄ -->
+<div class="modal fade" id="addHolidayModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="CreateHoliday" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-blue);color:#FFF;"><h6 class="modal-title fw-bold">Thêm Kỳ nghỉ Lễ theo Học kỳ</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="mb-2">
+          <label class="form-label fw-semibold">Học kỳ áp dụng *</label>
+          <select name="maHocKy" class="form-select form-select-sm">@foreach(var s in Model.Semesters){<option value="@s.MaHocKy">@s.MaHocKy – @s.NamHoc</option>}</select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-4"><label class="form-label fw-semibold">Mã kỳ nghỉ *</label><input name="maKyNghi" class="form-control form-control-sm" placeholder="LE_3004" required /></div>
+          <div class="col-8"><label class="form-label fw-semibold">Tên ngày lễ *</label><input name="tenNgayLe" class="form-control form-control-sm" placeholder="Lễ 30/4 & 1/5" required /></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label fw-semibold">Từ ngày *</label><input name="tuNgay" class="form-control form-control-sm" placeholder="30/04/2027" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Đến ngày *</label><input name="denNgay" class="form-control form-control-sm" placeholder="01/05/2027" required /></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-blue">Lưu ngày lễ</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 7: THÊM MÔN HỌC -->
+<div class="modal fade" id="addCourseModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="CreateCourse" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Thêm Môn học mới</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-5"><label class="form-label fw-semibold">Mã môn học *</label><input name="MaMonHoc" class="form-control form-control-sm" placeholder="VD: CS425" required /></div>
+          <div class="col-7"><label class="form-label fw-semibold">Khoa phụ trách</label><select name="MaKhoa" class="form-select form-select-sm">@foreach(var f in Model.Faculties){<option value="@f.MaKhoa">@f.TenKhoa</option>}</select></div>
+        </div>
+        <div class="mb-2"><label class="form-label fw-semibold">Tên học phần *</label><input name="TenMonHoc" class="form-control form-control-sm" required /></div>
+        <div class="row g-2 mb-2">
+          <div class="col-3"><label class="form-label fw-semibold">Số TC</label><input type="number" name="SoTinChi" value="3" class="form-control form-control-sm" /></div>
+          <div class="col-3"><label class="form-label fw-semibold">Tiết LT</label><input type="number" name="SoTietLT" value="30" class="form-control form-control-sm" /></div>
+          <div class="col-3"><label class="form-label fw-semibold">Tiết TH</label><input type="number" name="SoTietTH" value="15" class="form-control form-control-sm" /></div>
+          <div class="col-3"><label class="form-label fw-semibold">Hệ số HP</label><input type="number" step="0.05" name="HeSoHocPhi" value="1.00" class="form-control form-control-sm" /></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-4"><label class="form-label fw-semibold">% Quá trình</label><input type="number" name="TyTrongQT" value="20" class="form-control form-control-sm" /></div>
+          <div class="col-4"><label class="form-label fw-semibold">% Giữa kỳ</label><input type="number" name="TyTrongGK" value="30" class="form-control form-control-sm" /></div>
+          <div class="col-4"><label class="form-label fw-semibold">% Cuối kỳ</label><input type="number" name="TyTrongCK" value="50" class="form-control form-control-sm" /></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Lưu Môn học</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 8: TẠO HỌC KỲ MỚI -->
+<div class="modal fade" id="addSemesterModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="CreateSemester" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Khởi tạo Năm học – Học kỳ mới</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-4"><label class="form-label fw-semibold">Mã học kỳ *</label><input name="MaHocKy" class="form-control form-control-sm" placeholder="HK1_2728" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Năm học *</label><input name="NamHoc" class="form-control form-control-sm" value="2027–2028" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Loại kỳ</label><select name="LoaiKy" class="form-select form-select-sm"><option value="Chính">Học kỳ Chính</option><option value="Hè">Học kỳ Hè</option></select></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label fw-semibold">Ngày bắt đầu</label><input name="NgayBatDau" class="form-control form-control-sm" value="06/09/2027" /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Ngày kết thúc</label><input name="NgayKetThuc" class="form-control form-control-sm" value="10/01/2028" /></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label fw-semibold">Ngày chốt sổ ĐK</label><input type="date" name="NgayChotSoDK" class="form-control form-control-sm" value="2027-09-25" /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Hạn chót đóng HP</label><input type="date" name="NgayHanChotHocPhi" class="form-control form-control-sm" value="2027-10-12" /></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Tạo Học kỳ</button></div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+  <script>
+    function openEditGv(ma, ten, khoa, hv) {
+      document.getElementById('egMa').value = ma;
+      document.getElementById('egTen').value = ten;
+      document.getElementById('egKhoa').value = khoa;
+      document.getElementById('egHv').value = hv;
+      new bootstrap.Modal(document.getElementById('editGvModal')).show();
+    }
+  </script>
+}

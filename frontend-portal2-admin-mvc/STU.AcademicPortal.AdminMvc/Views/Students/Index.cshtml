@@ -1,0 +1,241 @@
+@model List<StudentRecordDto>
+@{
+    ViewData["Title"] = "Quản lý Hồ sơ gốc Sinh viên";
+    ViewData["Subtitle"] = "Tra cứu, thêm/sửa hồ sơ gốc, nhập danh sách Excel (.xlsx – Partial Commit) và gửi yêu cầu cấp tài khoản SV";
+    var imp = ViewBag.ImportResult as ImportPartialResultDto;
+    int pendingAcc = ViewBag.PendingAccountCount is int c ? c : 0;
+}
+
+<div class="stu-card p-3 mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <form method="get" class="d-flex flex-wrap gap-2">
+      <input name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm" style="width:220px;" placeholder="Tìm MSSV, Họ tên, CCCD..." />
+      <select name="trangThai" class="form-select form-select-sm" style="width:195px;">
+        <option value="ALL">Tất cả 6 trạng thái học vụ</option>
+        <option value="Đang học" selected="@(ViewBag.TrangThai == "Đang học")">Đang học</option>
+        <option value="Cảnh báo học vụ" selected="@(ViewBag.TrangThai == "Cảnh báo học vụ")">Cảnh báo học vụ</option>
+        <option value="Bảo lưu" selected="@(ViewBag.TrangThai == "Bảo lưu")">Bảo lưu</option>
+        <option value="Thôi học" selected="@(ViewBag.TrangThai == "Thôi học")">Thôi học</option>
+        <option value="Đủ điều kiện tốt nghiệp" selected="@(ViewBag.TrangThai == "Đủ điều kiện tốt nghiệp")">Đủ điều kiện tốt nghiệp</option>
+        <option value="Đã tốt nghiệp" selected="@(ViewBag.TrangThai == "Đã tốt nghiệp")">Đã tốt nghiệp</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-outline-primary">Lọc</button>
+    </form>
+
+    @if (User.IsInRole("ROLE_DAOTAO_CV"))
+    {
+      <div class="d-flex flex-wrap gap-2">
+        <a asp-action="DownloadTemplate" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-excel text-success me-1"></i>Tải mẫu (.xlsx)</a>
+        <form asp-action="ImportPartialCommit" method="post" enctype="multipart/form-data" class="d-inline-flex gap-1 align-items-center">
+          <input type="file" name="xlsxFile" class="form-control form-control-sm" style="width:185px;" accept=".xlsx" />
+          <button type="submit" class="btn btn-sm btn-stu-blue"><i class="bi bi-upload me-1"></i>Import Excel (.xlsx)</button>
+        </form>
+        <form asp-action="SendAccountProvisionRequest" method="post" class="d-inline">
+          <input type="hidden" name="ghiChu" value="Đề nghị Trung tâm CNTT kích hoạt tài khoản cho tân sinh viên mới nhập." />
+          <button type="submit" class="btn btn-sm btn-stu-teal" @(pendingAcc == 0 ? "disabled" : "")>
+            <i class="bi bi-person-plus-fill me-1"></i>Gửi YC cấp TK (@pendingAcc)
+          </button>
+        </form>
+        <button class="btn btn-sm btn-stu-navy" data-bs-toggle="modal" data-bs-target="#createSvModal"><i class="bi bi-plus-lg me-1"></i>Thêm sinh viên</button>
+      </div>
+    }
+  </div>
+</div>
+
+@if (imp != null)
+{
+  <div class="stu-card mb-3" style="border-left:5px solid var(--stu-blue);">
+    <div class="stu-card-header" style="background:#EFF6FF;">
+      <div class="small">
+        <strong style="color:var(--stu-navy);">Kết quả nạp Excel Partial Commit (@imp.FileName):</strong>
+        <span class="badge badge-soft-green ms-2">Lưu thành công: @imp.SuccessRows dòng</span>
+        <span class="badge badge-soft-danger ms-1">Dòng lỗi ràng buộc: @imp.ErrorRows dòng</span>
+      </div>
+      @if (imp.ErrorRows > 0)
+      {
+        <a asp-action="DownloadErrorReport" class="btn btn-sm btn-danger fw-semibold"><i class="bi bi-download me-1"></i>Tải BaoCaoDongLoi.xlsx</a>
+      }
+    </div>
+    @if (imp.Errors.Any())
+    {
+      <div class="table-responsive">
+        <table class="table table-sm table-stu mb-0">
+          <thead><tr><th>Dòng</th><th>Mã SV</th><th>Lớp HC</th><th>Mã lỗi</th><th>Chi tiết nguyên nhân</th></tr></thead>
+          <tbody>
+            @foreach (var e in imp.Errors)
+            {
+              <tr style="background:#FEF2F2;">
+                <td class="fw-bold text-danger">Dòng @e.RowNumber</td>
+                <td><code>@e.MaSV</code></td>
+                <td>@e.MaLopHC</td>
+                <td><span class="badge badge-soft-danger">@e.ErrorCode</span></td>
+                <td>@e.Reason</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}
+
+<div class="stu-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-stu mb-0">
+      <thead>
+        <tr>
+          <th>Mã SV / CCCD</th><th>Họ tên &amp; Lý lịch</th><th>Lớp / CT Khung</th>
+          <th class="text-center">Tích lũy</th><th class="text-center">Tài khoản</th><th class="text-center">Trạng thái học vụ</th><th class="text-center">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var sv in Model)
+        {
+          <tr>
+            <td><strong style="color:var(--stu-navy);">@sv.MaSV</strong><div class="small text-muted">@sv.SoCCCD</div></td>
+            <td><strong>@sv.HoTen</strong> (@sv.GioiTinh)<div class="small text-muted">@sv.EmailTruong • @sv.NgaySinh</div></td>
+            <td><strong>@sv.MaLopHC</strong><div class="small" style="color:var(--stu-teal);">@sv.MaCTK</div></td>
+            <td class="text-center small"><strong>@sv.TinChiTichLuy TC</strong> • CPA @sv.CpaToanKhoa.ToString("F2") • @sv.TongNgayCTXH.ToString("F1") ngày</td>
+            <td class="text-center">
+              <span class="badge @(sv.TrangThaiTaiKhoan=="Đang hoạt động" ? "badge-soft-green" : sv.TrangThaiTaiKhoan=="Chờ IT cấp TK" ? "badge-soft-blue" : "badge-soft-warn")">@sv.TrangThaiTaiKhoan</span>
+            </td>
+            <td class="text-center">
+              <span class="badge @(sv.TrangThaiHocVu=="Đang học"?"badge-soft-green":sv.TrangThaiHocVu=="Cảnh báo học vụ"?"badge-soft-warn":sv.TrangThaiHocVu=="Đã tốt nghiệp"?"badge-soft-blue":"badge-soft-slate")">@sv.TrangThaiHocVu</span>
+              @if (sv.CoKhoaCongHocPhi) { <div><span class="badge bg-danger mt-1">Khóa cổng HP</span></div> }
+            </td>
+            <td class="text-center text-nowrap">
+              @if (User.IsInRole("ROLE_DAOTAO_CV") && sv.TrangThaiHocVu != "Đã tốt nghiệp")
+              {
+                <button class="btn btn-sm btn-outline-primary py-0 px-2 me-1" style="font-size:11.5px;"
+                        onclick="openEditSvModal('@sv.MaSV','@sv.HoTen.Replace("'","\\'")','@sv.NgaySinh','@sv.GioiTinh','@sv.SoDienThoai','@sv.MaLopHC','@sv.NoiSinh.Replace("'","\\'")','@sv.DiaChiThuongTru.Replace("'","\\'")')">Sửa</button>
+                <button class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size:11.5px;color:#92400E;"
+                        onclick="openStatusModal('@sv.MaSV','@sv.HoTen.Replace("'","\\'")','@sv.TrangThaiHocVu')">Đổi trạng thái</button>
+              }
+              else if (sv.TrangThaiHocVu == "Đã tốt nghiệp")
+              {
+                <span class="badge badge-soft-slate"><i class="bi bi-lock-fill me-1"></i>Đóng băng</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Thêm SV mới -->
+<div class="modal fade" id="createSvModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="Create" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;">
+        <h6 class="modal-title fw-bold">Thêm hồ sơ Sinh viên mới (Kiểm tra VAL-17)</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label fw-semibold">Mã sinh viên *</label><input name="MaSV" class="form-control form-control-sm" value="DH52600501" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Lớp hành chính *</label><input name="MaLopHC" class="form-control form-control-sm" value="D26_TH01" required /></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-8"><label class="form-label fw-semibold">Họ và tên *</label><input name="HoTen" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Giới tính</label><select name="GioiTinh" class="form-select form-select-sm"><option>Nam</option><option>Nữ</option></select></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label fw-semibold">Ngày sinh *</label><input type="date" name="NgaySinh" value="2008-05-15" class="form-control form-control-sm" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Số CCCD (12 số) *</label><input name="SoCCCD" class="form-control form-control-sm" maxlength="12" required /></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-7"><label class="form-label fw-semibold">Email trường *</label><input name="EmailTruong" class="form-control form-control-sm" placeholder="dh52600501@@stu.edu.vn" required /></div>
+          <div class="col-5"><label class="form-label fw-semibold">SĐT</label><input name="SoDienThoai" class="form-control form-control-sm" placeholder="0901234567" /></div>
+        </div>
+        <div class="mb-2"><label class="form-label fw-semibold">Địa chỉ thường trú</label><input name="DiaChiThuongTru" class="form-control form-control-sm" placeholder="Số nhà, đường, quận/huyện, tỉnh/TP..." /></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-sm btn-stu-navy">Lưu hồ sơ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Sửa hồ sơ SV (Miễn trừ VAL-17 khi chuyển lớp bảo lưu/chuyển ngành) -->
+<div class="modal fade" id="editSvModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="Update" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-blue);color:#FFF;">
+        <h6 class="modal-title fw-bold">Cập nhật Hồ sơ gốc Sinh viên</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label fw-semibold">Mã SV (Khóa không đổi)</label><input name="MaSV" id="eMaSv" class="form-control form-control-sm bg-light fw-bold" readonly /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Lớp HC (Chuyển lớp miễn VAL-17)</label><input name="MaLopHC" id="eLop" class="form-control form-control-sm fw-semibold" required /></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-8"><label class="form-label fw-semibold">Họ và tên *</label><input name="HoTen" id="eTen" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Giới tính</label><select name="GioiTinh" id="eGt" class="form-select form-select-sm"><option>Nam</option><option>Nữ</option></select></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label fw-semibold">Ngày sinh *</label><input type="date" name="NgaySinh" id="eNs" class="form-control form-control-sm" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Số điện thoại</label><input name="SoDienThoai" id="eSdt" class="form-control form-control-sm" /></div>
+        </div>
+        <div class="mb-2"><label class="form-label fw-semibold">Nơi sinh</label><input name="NoiSinh" id="eNoiSinh" class="form-control form-control-sm" /></div>
+        <div class="mb-2"><label class="form-label fw-semibold">Địa chỉ thường trú</label><input name="DiaChiThuongTru" id="eDc" class="form-control form-control-sm" /></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-sm btn-stu-blue">Lưu thay đổi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Yêu cầu sửa tay Trạng thái học vụ (UC-11) -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="RequestStatusChange" method="post" enctype="multipart/form-data" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;">
+        <h6 class="modal-title fw-bold">Đề nghị điều chỉnh Trạng thái học vụ</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body small">
+        <input type="hidden" name="maSV" id="stMaSv" />
+        <div class="p-2 rounded bg-light border mb-2" id="stSvInfo"></div>
+        <div class="mb-2">
+          <label class="form-label fw-semibold">Trạng thái học vụ đề xuất *</label>
+          <select name="newStatus" class="form-select form-select-sm">
+            <option>Đang học</option><option>Cảnh báo học vụ</option><option>Bảo lưu</option><option>Thôi học</option><option>Đủ điều kiện tốt nghiệp</option>
+          </select>
+        </div>
+        <div class="mb-2"><label class="form-label fw-semibold">Số Quyết định căn cứ *</label><input name="soQuyetDinh" class="form-control form-control-sm" required placeholder="VD: QD-BL-2026-118" /></div>
+        <div class="mb-2"><label class="form-label fw-semibold">Lý do điều chỉnh *</label><textarea name="lyDo" class="form-control form-control-sm" rows="2" required></textarea></div>
+        <div class="mb-2"><label class="form-label fw-semibold">Tệp minh chứng đính kèm (.pdf/.jpg/.png <= 5MB)</label><input type="file" name="fileMinhChung" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" /></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-sm btn-stu-navy">Gửi Trưởng P.ĐT phê duyệt</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+  <script>
+    function openEditSvModal(ma, ten, ns, gt, sdt, lop, noisinh, dc) {
+      document.getElementById('eMaSv').value = ma;
+      document.getElementById('eTen').value = ten;
+      document.getElementById('eNs').value = ns;
+      document.getElementById('eGt').value = gt;
+      document.getElementById('eSdt').value = sdt;
+      document.getElementById('eLop').value = lop;
+      document.getElementById('eNoiSinh').value = noisinh;
+      document.getElementById('eDc').value = dc;
+      new bootstrap.Modal(document.getElementById('editSvModal')).show();
+    }
+    function openStatusModal(ma, ten, oldSt) {
+      document.getElementById('stMaSv').value = ma;
+      document.getElementById('stSvInfo').innerHTML = `Sinh viên: <strong>${ma} – ${ten}</strong> • Hiện tại: <strong>${oldSt}</strong>`;
+      new bootstrap.Modal(document.getElementById('statusModal')).show();
+    }
+  </script>
+}

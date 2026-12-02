@@ -1,0 +1,210 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var tabQ = Context.Request.Query["tab"].ToString();
+    var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? "Quản trị viên";
+    var dept = User.FindFirst("Department")?.Value ?? "Khối Quản trị";
+    var maKhoa = User.FindFirst("MaKhoa")?.Value;
+
+    bool isBgh = User.IsInRole("ROLE_BANGIAMHIEU");
+    bool isTpdt = User.IsInRole("ROLE_DAOTAO_TRUONG");
+    bool isCvdt = User.IsInRole("ROLE_DAOTAO_CV");
+    bool isGvk = User.IsInRole("ROLE_GIAOVUKHOA");
+    bool isKt = User.IsInRole("ROLE_KETOAN");
+    bool isCtsv = User.IsInRole("ROLE_CTSV");
+    bool isIt = User.IsInRole("ROLE_ADMIN_IT");
+
+    bool canViewBi = isBgh || isTpdt || isCvdt || isKt || isCtsv; // EXEC-01: GVK & IT không có quyền BI
+    bool canViewMigration = isCvdt || isTpdt || isKt || isCtsv || isBgh || isIt; // MIG-01
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@ViewData["Title"] – Cổng Quản trị STU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="~/css/admin-theme.css" rel="stylesheet" />
+</head>
+<body>
+<div class="admin-wrapper">
+  <aside class="admin-sidebar">
+    <div class="brand-box">
+      <span class="stu-logo-badge">STU</span>
+      <div>
+        <div class="fw-bold text-white" style="font-size:14px;">Cổng Quản trị STU</div>
+        <div style="font-size:10.5px;color:#93C5FD;">Đào tạo Tín chỉ • 2026–2027</div>
+      </div>
+    </div>
+
+    <div class="nav-section">Điều hành &amp; Thông báo</div>
+    @if (canViewBi)
+    {
+      <a asp-controller="Dashboard" asp-action="Index" class="side-link @(ctrl=="Dashboard" ? "active" : "")">
+        <i class="bi bi-bar-chart-line-fill"></i>Tổng quan Điều hành BI
+      </a>
+    }
+    <!-- NOTI-01: Tất cả 7 vai trò Admin đều có quyền Xem Thông báo PDF -->
+    <a asp-controller="Notifications" asp-action="Index" class="side-link @(ctrl=="Notifications" ? "active" : "")">
+      <i class="bi bi-megaphone-fill"></i>Thông báo Văn bản PDF
+    </a>
+
+    @if (isCvdt || isTpdt || isGvk || isBgh || isCtsv || isKt || isIt)
+    {
+      <div class="nav-section">Đào tạo &amp; Khảo thí</div>
+      @if (isCvdt || isTpdt || isGvk || isBgh || isCtsv || isKt)
+      {
+        <a asp-controller="Students" asp-action="Index" class="side-link @(ctrl=="Students" ? "active" : "")">
+          <i class="bi bi-person-vcard-fill"></i>Hồ sơ Sinh viên
+        </a>
+      }
+      <!-- PROF-03 & PLAN-01: KT, CTSV, IT có quyền Xem danh mục nền / GV -->
+      <a asp-controller="MasterData" asp-action="Index" class="side-link @(ctrl=="MasterData" ? "active" : "")">
+        <i class="bi bi-collection-fill"></i>Danh mục Nền &amp; Giảng viên
+      </a>
+      @if (isCvdt || isTpdt || isGvk || isBgh || isCtsv || isKt)
+      {
+        <a asp-controller="Curriculum" asp-action="Index" class="side-link @(ctrl=="Curriculum" ? "active" : "")">
+          <i class="bi bi-diagram-3-fill"></i>Chương trình Khung
+        </a>
+      }
+      @if (isCvdt || isTpdt || isGvk || isBgh)
+      {
+        <a asp-controller="Planning" asp-action="Index" class="side-link @(ctrl=="Planning" ? "active" : "")">
+          <i class="bi bi-calendar2-week-fill"></i>Lớp học phần &amp; ĐKHP
+        </a>
+        <a asp-controller="Exams" asp-action="Index" class="side-link @(ctrl=="Exams" ? "active" : "")">
+          <i class="bi bi-file-earmark-check-fill"></i>Tổ chức Thi, Phách &amp; PK
+        </a>
+        <a asp-controller="Graduation" asp-action="Index" class="side-link @(ctrl=="Graduation" ? "active" : "")">
+          <i class="bi bi-mortarboard-fill"></i>Khóa luận &amp; Tốt nghiệp
+        </a>
+      }
+    }
+
+    @if (isTpdt || isBgh || isCvdt || isKt || isCtsv)
+    {
+      <div class="nav-section">Phê duyệt, Tài chính &amp; CTSV</div>
+      @if (isTpdt || isBgh || isCvdt)
+      {
+        <a asp-controller="Approvals" asp-action="Index" class="side-link @(ctrl=="Approvals" ? "active" : "")">
+          <i class="bi bi-shield-fill-check"></i>Phê duyệt Tờ trình
+        </a>
+      }
+      @if (isKt || isBgh || isTpdt || isCvdt)
+      {
+        <a asp-controller="Finance" asp-action="Index" class="side-link @(ctrl=="Finance" ? "active" : "")">
+          <i class="bi bi-qr-code-scan"></i>Tài chính &amp; VietQR
+        </a>
+      }
+      @if (isCtsv || isBgh || isCvdt || isTpdt)
+      {
+        <a asp-controller="Ctsv" asp-action="Index" class="side-link @(ctrl=="Ctsv" ? "active" : "")">
+          <i class="bi bi-award-fill"></i>Công tác Sinh viên &amp; ĐRL
+        </a>
+      }
+    }
+
+    @if (isIt || isTpdt || isBgh || canViewMigration)
+    {
+      <div class="nav-section">Hệ thống, Kiểm toán &amp; Go-live</div>
+      @if (isIt || isTpdt || isBgh)
+      {
+        <a asp-controller="SystemAdmin" asp-action="Index" asp-route-tab="@(isIt ? "provision" : "audit")" class="side-link @(ctrl=="SystemAdmin" && tabQ!="migration" ? "active" : "")">
+          <i class="bi bi-cpu-fill"></i>@(isIt ? "Quản trị Tài khoản & RBAC" : "Nhật ký Kiểm toán")
+        </a>
+      }
+      @if (canViewMigration)
+      {
+        <a asp-controller="SystemAdmin" asp-action="Index" asp-route-tab="migration" class="side-link @(ctrl=="SystemAdmin" && tabQ=="migration" ? "active" : "")">
+          <i class="bi bi-database-up"></i>Chuyển đổi Dữ liệu (6 bước)
+        </a>
+      }
+    }
+
+    <div class="mt-auto pt-3 border-top border-secondary" style="font-size:11px;color:#94A3B8;">
+      <div>@dept @(!string.IsNullOrEmpty(maKhoa) ? $"• Khoa {maKhoa}" : "")</div>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <div>
+        <h5 class="mb-0 fw-bold" style="color:var(--stu-navy);">@ViewData["Title"]</h5>
+        <div style="font-size:12px;color:var(--stu-muted);">@ViewData["Subtitle"]</div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge badge-soft-blue py-2 px-3">
+          <i class="bi bi-person-badge-fill me-1"></i>@fullName (@User.Identity?.Name)
+        </span>
+        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#adminChangePwdModal">
+          <i class="bi bi-key"></i> Đổi mật khẩu
+        </button>
+        <form asp-controller="Auth" asp-action="Logout" method="post" class="d-inline">
+          <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-box-arrow-right me-1"></i>Đăng xuất</button>
+        </form>
+      </div>
+    </header>
+
+    <div class="p-4 flex-grow-1">
+      @if (TempData["Success"] is string okMsg)
+      {
+        <div class="alert alert-success alert-dismissible fade show py-2 px-3 small" role="alert">
+          <i class="bi bi-check-circle-fill me-1"></i>@okMsg
+          <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+      }
+      @if (TempData["Error"] is string errMsg)
+      {
+        <div class="alert alert-danger alert-dismissible fade show py-2 px-3 small" role="alert">
+          <i class="bi bi-exclamation-octagon-fill me-1"></i>@errMsg
+          <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+      }
+
+      @RenderBody()
+    </div>
+
+    <footer class="bg-white border-top py-2 px-4 text-center" style="font-size:11.5px;color:var(--stu-muted);">
+      Trường Đại học Công nghệ Sài Gòn (STU) – Cổng Quản trị Đào tạo Tín chỉ
+    </footer>
+  </div>
+</div>
+
+<!-- Modal Đổi mật khẩu -->
+<div class="modal fade" id="adminChangePwdModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-controller="Auth" asp-action="ChangePassword" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;">
+        <h6 class="modal-title fw-bold"><i class="bi bi-key-fill me-2"></i>Đổi mật khẩu cá nhân</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body small">
+        <div class="mb-2">
+          <label class="form-label fw-semibold">Mật khẩu hiện tại *</label>
+          <input type="password" name="CurrentPassword" class="form-control form-control-sm" required />
+        </div>
+        <div class="mb-2">
+          <label class="form-label fw-semibold">Mật khẩu mới (8–64 ký tự, gồm chữ hoa, thường, số) *</label>
+          <input type="password" name="NewPassword" class="form-control form-control-sm" required />
+        </div>
+        <div class="mb-2">
+          <label class="form-label fw-semibold">Xác nhận mật khẩu mới *</label>
+          <input type="password" name="ConfirmPassword" class="form-control form-control-sm" required />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+        <button type="submit" class="btn btn-sm btn-stu-navy px-3">Lưu mật khẩu mới</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,302 @@
+@model PlanningViewModel
+@{
+    ViewData["Title"] = "Quản lý Lớp học phần, Dạy bù & Đợt Đăng ký học phần";
+    ViewData["Subtitle"] = "Mở lớp học phần, kiểm tra xung đột phòng TKB, phân công giảng viên, rà soát lớp thiếu sĩ số, duyệt dạy bù và điều phối 2 đợt ĐKHP";
+    string activeTab = ViewBag.ActiveTab as string ?? "sections";
+    bool isPdt = User.IsInRole("ROLE_DAOTAO_CV");
+    var underEnrolledCount = Model.Sections.Count(s => s.SiSoHienTai < s.SiSoToiThieu && s.TrangThaiLHP != "Đã hủy");
+}
+
+<ul class="nav nav-pills mb-3 gap-2">
+  <li class="nav-item"><a class="nav-link @(activeTab=="sections"?"active":"")" asp-action="Index" asp-route-tab="sections"><i class="bi bi-calendar2-week me-1"></i>Mở lớp &amp; Xếp phòng</a></li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="assign"?"active":"")" asp-action="Index" asp-route-tab="assign"><i class="bi bi-person-check me-1"></i>Phân công Giảng viên</a></li>
+  <li class="nav-item">
+    <a class="nav-link @(activeTab=="under"?"active":"")" asp-action="Index" asp-route-tab="under">
+      <i class="bi bi-exclamation-diamond me-1"></i>Lớp thiếu sĩ số &amp; Tờ trình Hủy/Mở đặc thù
+      @if (underEnrolledCount > 0) { <span class="badge bg-danger ms-1">@underEnrolledCount</span> }
+    </a>
+  </li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="makeup"?"active":"")" asp-action="Index" asp-route-tab="makeup"><i class="bi bi-calendar-event me-1"></i>Duyệt Báo nghỉ – Dạy bù</a></li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="phases"?"active":"")" asp-action="Index" asp-route-tab="phases"><i class="bi bi-sliders me-1"></i>Đợt ĐKHP &amp; Chốt sổ</a></li>
+</ul>
+
+@if (activeTab == "sections")
+{
+  @if (isPdt)
+  {
+    <div class="stu-card mb-3">
+      <div class="stu-card-header" style="background:#F8FAFC;">
+        <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-calendar-plus-fill text-primary me-1"></i>Mở Lớp học phần mới &amp; Kiểm tra xung đột TKB</span>
+      </div>
+      <form asp-action="CreateSection" method="post" class="p-3 small">
+        <div class="row g-2 mb-2">
+          <div class="col-md-2">
+            <label class="form-label fw-semibold mb-1">Học kỳ</label>
+            <select name="MaHocKy" class="form-select form-select-sm">
+              @foreach (var sem in Model.Semesters) { <option value="@sem.MaHocKy" selected="@(sem.MaHocKy == Model.CurrentSemester.MaHocKy)">@sem.MaHocKy</option> }
+            </select>
+          </div>
+          <div class="col-md-2"><label class="form-label fw-semibold mb-1">Mã LHP *</label><input name="MaLHP" class="form-control form-control-sm" value="LHP_CS315_03" required /></div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold mb-1">Học phần</label>
+            <select name="MaMonHoc" class="form-select form-select-sm">
+              @foreach (var c in Model.Courses.Where(x => x.TrangThai == "Đang áp dụng")) { <option value="@c.MaMonHoc">@c.MaMonHoc – @c.TenMonHoc (@c.SoTinChi TC)</option> }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold mb-1">Phòng học</label>
+            <select name="MaPhong" class="form-select form-select-sm">
+              @foreach (var r in Model.Rooms) { <option value="@r.MaPhong">@r.MaPhong – @r.TenPhong (@r.SucChuaToiDa chỗ)</option> }
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-1"><label class="form-label fw-semibold mb-1">Thứ</label><input type="number" name="Thu" class="form-control form-control-sm" value="4" min="2" max="7" /></div>
+          <div class="col-md-1"><label class="form-label fw-semibold mb-1">Tiết BĐ</label><input type="number" name="TietBD" class="form-control form-control-sm" value="7" min="1" max="15" /></div>
+          <div class="col-md-1"><label class="form-label fw-semibold mb-1">Số tiết</label><input type="number" name="SoTiet" class="form-control form-control-sm" value="3" min="1" max="5" /></div>
+          <div class="col-md-2"><label class="form-label fw-semibold mb-1">Tuần học</label><input name="TuanHoc" class="form-control form-control-sm" value="1-15" placeholder="VD: 1-15" /></div>
+          <div class="col-md-2"><label class="form-label fw-semibold mb-1">Sĩ số tối thiểu</label><input type="number" name="SiSoToiThieu" class="form-control form-control-sm" value="20" min="5" max="100" /></div>
+          <div class="col-md-2"><label class="form-label fw-semibold mb-1">Sĩ số tối đa</label><input type="number" name="SiSoToiDa" class="form-control form-control-sm" value="50" min="10" max="200" /></div>
+          <div class="col-md-3 d-flex gap-2">
+            <button type="submit" formaction="@Url.Action("CheckConflict")" class="btn btn-sm btn-outline-primary flex-fill"><i class="bi bi-shield-check me-1"></i>Kiểm tra trùng</button>
+            <button type="submit" class="btn btn-sm btn-stu-navy flex-fill"><i class="bi bi-plus-lg me-1"></i>Tạo lớp HP</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header">
+      <span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Lớp học phần @Model.CurrentSemester.MaHocKy</span>
+      <a asp-action="Index" asp-route-tab="under" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11.5px;"><i class="bi bi-exclamation-triangle me-1"></i>Rà soát lớp thiếu sĩ số (@underEnrolledCount)</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Mã LHP / HK</th><th>Học phần</th><th>Giảng viên</th><th>Phòng</th><th>Lịch học &amp; Tuần</th><th class="text-center">Sĩ số (Hiện / Min–Max)</th><th class="text-center">Trạng thái</th></tr></thead>
+        <tbody>
+          @foreach (var s in Model.Sections)
+          {
+            bool isLow = s.SiSoHienTai < s.SiSoToiThieu && s.TrangThaiLHP != "Đã hủy";
+            <tr>
+              <td><strong style="color:var(--stu-navy);">@s.MaLHP</strong><div class="small text-muted">@s.MaHocKy</div></td>
+              <td>@s.TenMonHoc (@s.SoTinChi TC)</td>
+              <td>@s.TenGV</td>
+              <td><strong>@s.MaPhong</strong> <span class="text-muted">(@s.SucChuaPhong)</span></td>
+              <td>Thứ @s.Thu • Tiết @s.TietBD–@(s.TietBD + s.SoTiet - 1)<div class="small text-muted">Tuần @s.TuanHoc</div></td>
+              <td class="text-center">
+                @if (isPdt && (s.TrangThaiLHP == "Dự kiến" || s.TrangThaiLHP == "Mở đăng ký"))
+                {
+                  <form asp-action="UpdateCapacityAndOpen" method="post" class="d-inline-flex gap-1 align-items-center">
+                    <input type="hidden" name="maLHP" value="@s.MaLHP" />
+                    <span class="small @(isLow ? "text-danger fw-bold" : "")">@s.SiSoHienTai</span>
+                    <span class="small text-muted">/ @s.SiSoToiThieu–</span>
+                    <input type="number" name="siSoToiDa" value="@s.SiSoToiDa" min="10" max="@s.SucChuaPhong" class="form-control form-control-sm text-center" style="width:56px;" />
+                    <button type="submit" name="openNow" value="@(s.TrangThaiLHP == "Dự kiến" ? "true" : "false")" class="btn btn-sm btn-outline-primary py-0 px-1" style="font-size:10.5px;">@(s.TrangThaiLHP == "Dự kiến" ? "Mở ĐK" : "Lưu SS")</button>
+                  </form>
+                }
+                else { <strong class="@(isLow ? "text-danger" : "")">@s.SiSoHienTai</strong> <span>/ @s.SiSoToiThieu–@s.SiSoToiDa</span> }
+              </td>
+              <td class="text-center">
+                <span class="badge @(s.TrangThaiLHP=="Mở đăng ký"?"badge-soft-green":s.TrangThaiLHP=="Đã hủy"?"badge-soft-danger":s.TrangThaiLHP=="Mở đặc thù"?"badge-soft-teal":"badge-soft-warn")">@s.TrangThaiLHP</span>
+                @if (isLow) { <div class="small text-danger fw-semibold" style="font-size:10.5px;">Dưới sĩ số tối thiểu</div> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "assign")
+{
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header"><span class="fw-bold small" style="color:var(--stu-navy);">Phân công Giảng viên giảng dạy (Kiểm tra trùng lịch tự động)</span></div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Mã LHP</th><th>Học phần</th><th>Lịch học &amp; Phòng</th><th>Giảng viên hiện tại</th><th>Phân công mới</th></tr></thead>
+        <tbody>
+          @foreach (var s in Model.Sections)
+          {
+            <tr>
+              <td><strong>@s.MaLHP</strong></td>
+              <td>@s.TenMonHoc</td>
+              <td>Thứ @s.Thu • Tiết @s.TietBD–@(s.TietBD + s.SoTiet - 1) • @s.MaPhong (Tuần @s.TuanHoc)</td>
+              <td class="fw-semibold">@s.TenGV</td>
+              <td>
+                @if (User.IsInRole("ROLE_GIAOVUKHOA") || isPdt)
+                {
+                  <form asp-action="AssignLecturer" method="post" class="d-flex gap-1 align-items-center">
+                    <input type="hidden" name="maLHP" value="@s.MaLHP" />
+                    <select name="maGV" class="form-select form-select-sm" style="width:220px;">
+                      @foreach (var g in Model.Lecturers) { <option value="@g.MaGV" selected="@(g.MaGV == s.MaGV)">@g.HoTen (@g.MaGV)</option> }
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-stu-blue py-1 px-2">Phân công</button>
+                  </form>
+                }
+                else { <span class="text-muted small">Chỉ xem</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "under")
+{
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header" style="background:#FFF8F6;">
+      <span class="fw-bold small text-danger"><i class="bi bi-exclamation-octagon-fill me-1"></i>Rà soát Lớp thiếu sĩ số &amp; Lập Tờ trình Hủy lớp / Duyệt Mở đặc thù</span>
+      <span class="badge badge-soft-warn">Thiếu sĩ số: @underEnrolledCount lớp</span>
+    </div>
+    <form asp-action="RequestCancelBatch" method="post" enctype="multipart/form-data">
+      <div class="table-responsive">
+        <table class="table table-stu mb-0">
+          <thead>
+            <tr>
+              @if (isPdt) { <th class="text-center" style="width:42px;">Chọn</th> }
+              <th>Mã LHP</th><th>Học phần</th><th>Giảng viên</th><th class="text-center">Sĩ số hiện tại</th><th class="text-center">Sĩ số tối thiểu</th><th class="text-center">Đánh giá</th><th class="text-center">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var s in Model.Sections.OrderBy(x => x.SiSoHienTai >= x.SiSoToiThieu))
+            {
+              bool under = s.SiSoHienTai < s.SiSoToiThieu;
+              bool selectable = s.TrangThaiLHP != "Đã hủy" && !s.TrangThaiLHP.Contains("Chờ duyệt");
+              <tr class="@(under ? "table-warning bg-opacity-25" : "")">
+                @if (isPdt)
+                {
+                  <td class="text-center">
+                    <input type="checkbox" class="form-check-input" name="maLHPList" value="@s.MaLHP" @(under && selectable ? "checked" : "") @(selectable ? "" : "disabled") />
+                  </td>
+                }
+                <td><strong style="color:var(--stu-navy);">@s.MaLHP</strong></td>
+                <td>@s.TenMonHoc (@s.SoTinChi TC)</td>
+                <td>@s.TenGV</td>
+                <td class="text-center fw-bold @(under ? "text-danger" : "text-success")">@s.SiSoHienTai</td>
+                <td class="text-center">@s.SiSoToiThieu</td>
+                <td class="text-center">
+                  @if (under) { <span class="badge badge-soft-danger">Thiếu @(s.SiSoToiThieu - s.SiSoHienTai) SV</span> }
+                  else { <span class="badge badge-soft-green">Đạt sĩ số mở lớp</span> }
+                </td>
+                <td class="text-center"><span class="badge @(s.TrangThaiLHP=="Mở đăng ký"?"badge-soft-green":s.TrangThaiLHP=="Đã hủy"?"badge-soft-danger":"badge-soft-warn")">@s.TrangThaiLHP</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (isPdt)
+      {
+        <div class="p-3 border-top bg-light small">
+          <div class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label fw-bold mb-1" style="color:var(--stu-navy);">Phương án đề xuất trình phê duyệt *</label>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="loaiDeXuat" id="optHuy" value="HUY_THIEU_SI_SO" checked />
+                <label class="form-check-label" for="optHuy"><strong>Hủy lớp thiếu sĩ số</strong> (Trình Trưởng P.ĐT quyết định)</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="loaiDeXuat" id="optMoDacThu" value="MO_DAC_THU" />
+                <label class="form-check-label" for="optMoDacThu"><strong>Đề xuất Mở đặc thù</strong> dù dưới sĩ số tối thiểu (Trình Trưởng P.ĐT)</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="loaiDeXuat" id="optHuySauChot" value="HUY_SAU_CHOT_SO" />
+                <label class="form-check-label" for="optHuySauChot"><strong>Hủy lớp sau khi chốt sổ công nợ</strong> (Trình Trưởng P.ĐT → BGH &amp; Hoàn tiền)</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold mb-1">Lý do &amp; phương án điều chuyển sinh viên *</label>
+              <textarea name="lyDo" rows="3" class="form-control form-control-sm" required placeholder="VD: Lớp có 12/20 SV sau hết đợt điều chỉnh, đề xuất hủy và chuyển SV sang LHP_01 hoặc mở đặc thù cho SV năm cuối..."></textarea>
+            </div>
+            <div class="col-md-3 d-flex flex-column justify-content-between">
+              <div>
+                <label class="form-label fw-bold mb-1">Tệp minh chứng / Đơn Khoa (.pdf)</label>
+                <input type="file" name="fileMinhChung" accept=".pdf" class="form-control form-control-sm" />
+              </div>
+              <button type="submit" class="btn btn-sm btn-stu-navy w-100 mt-2"><i class="bi bi-send-check me-1"></i>Lập Tờ trình gửi Trưởng P.ĐT</button>
+            </div>
+          </div>
+        </div>
+      }
+    </form>
+  </div>
+}
+else if (activeTab == "makeup")
+{
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header"><span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Phiếu Báo nghỉ – Dạy bù</span></div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Lớp HP / Giảng viên</th><th>Ngày nghỉ → Dạy bù</th><th>Phòng bù</th><th>Lý do</th><th class="text-center">Trạng thái</th><th class="text-center">Xử lý</th></tr></thead>
+        <tbody>
+          @foreach (var m in Model.MakeupRequests)
+          {
+            <tr>
+              <td><strong>@m.MaLHP</strong> – @m.TenMonHoc<div class="small text-muted">@m.TenGV</div></td>
+              <td>@m.BuoiNghi → <strong>@m.NgayDayBu</strong> (@m.TietHoc)</td>
+              <td><span class="badge badge-soft-teal">@m.MaPhongBu</span></td>
+              <td class="small">@m.LyDo @if (!string.IsNullOrWhiteSpace(m.GhiChuDuyet)) { <div class="text-muted fst-italic">Ghi chú P.ĐT: @m.GhiChuDuyet</div> }</td>
+              <td class="text-center"><span class="badge @(m.TrangThai=="Đã duyệt dạy bù"?"badge-soft-green":m.TrangThai=="Từ chối"?"badge-soft-danger":"badge-soft-warn")">@m.TrangThai</span></td>
+              <td class="text-center">
+                @if (m.TrangThai == "Chờ duyệt dạy bù" && isPdt)
+                {
+                  <form asp-action="DecideMakeup" method="post" class="d-inline-flex gap-1 align-items-center">
+                    <input type="hidden" name="maPhieuDayBu" value="@m.MaPhieuDayBu" />
+                    <input name="ghiChu" class="form-control form-control-sm" style="width:150px;" placeholder="Ghi chú / Lý do từ chối..." />
+                    <button type="submit" name="approve" value="true" class="btn btn-sm btn-stu-teal py-1 px-2" style="font-size:11px;">Duyệt</button>
+                    <button type="submit" name="approve" value="false" class="btn btn-sm btn-outline-danger py-1 px-2" style="font-size:11px;">Từ chối</button>
+                  </form>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "phases")
+{
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="stu-card p-4 h-100">
+        <h6 class="fw-bold mb-1" style="color:var(--stu-navy);"><i class="bi bi-clock-history text-primary me-1"></i>Cấu hình Khung giờ 2 Đợt ĐKHP (@Model.CurrentSemester.MaHocKy)</h6>
+        <p class="text-muted small mb-3">Thiết lập thời điểm mở/đóng Đợt đăng ký chính thức (phân luồng theo điểm rèn luyện) và Đợt điều chỉnh bổ sung.</p>
+        <form asp-action="UpdateRegistrationSchedule" method="post" class="small">
+          <input type="hidden" name="maHocKy" value="@Model.CurrentSemester.MaHocKy" />
+          <div class="row g-2 mb-2">
+            <div class="col-6"><label class="form-label fw-semibold">Bắt đầu Đợt chính thức</label><input type="datetime-local" name="dotChinhStart" value="@Model.CurrentSemester.DotChinhStart" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
+            <div class="col-6"><label class="form-label fw-semibold">Kết thúc Đợt chính thức</label><input type="datetime-local" name="dotChinhEnd" value="@Model.CurrentSemester.DotChinhEnd" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6"><label class="form-label fw-semibold">Bắt đầu Đợt điều chỉnh</label><input type="datetime-local" name="dotDieuChinhStart" value="@Model.CurrentSemester.DotDieuChinhStart" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
+            <div class="col-6"><label class="form-label fw-semibold">Kết thúc Đợt điều chỉnh</label><input type="datetime-local" name="dotDieuChinhEnd" value="@Model.CurrentSemester.DotDieuChinhEnd" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
+          </div>
+          @if (isPdt)
+          {
+            <button type="submit" class="btn btn-sm btn-stu-blue"><i class="bi bi-save me-1"></i>Lưu khung thời gian 2 đợt ĐKHP</button>
+          }
+        </form>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="stu-card p-4 h-100">
+        <h6 class="fw-bold mb-1" style="color:var(--stu-navy);"><i class="bi bi-sliders text-teal me-1"></i>Điều phối Trạng thái Đợt ĐKHP &amp; Chốt sổ Công nợ</h6>
+        <p class="text-muted small mb-3">
+          Trạng thái hiện tại: <strong class="text-primary">@Model.CurrentSemester.TrangThaiDotDK</strong><br />
+          Ngày chốt sổ dự kiến: <strong>@Model.CurrentSemester.NgayChotSoDK</strong> • Hạn đóng học phí: <strong>@Model.CurrentSemester.NgayHanChotHocPhi</strong>
+        </p>
+        @if (isPdt)
+        {
+          <form asp-action="UpdateRegistrationPhase" method="post" class="d-flex flex-column gap-2">
+            <input type="hidden" name="maHocKy" value="@Model.CurrentSemester.MaHocKy" />
+            <button type="submit" name="newPhase" value="Mở đăng ký chính thức" class="btn btn-sm btn-outline-primary text-start">1. Mở Đợt đăng ký chính thức (Phân luồng DRL)</button>
+            <button type="submit" name="newPhase" value="Mở điều chỉnh bổ sung" class="btn btn-sm btn-outline-primary text-start">2. Mở Đợt điều chỉnh bổ sung (Thêm / Rút LHP)</button>
+            <button type="submit" name="newPhase" value="Đã khóa sổ đăng ký" class="btn btn-sm btn-stu-navy text-start">3. Chốt sổ đăng ký &amp; Tự động phát sinh Công nợ học phí</button>
+          </form>
+        }
+      </div>
+    </div>
+  </div>
+}

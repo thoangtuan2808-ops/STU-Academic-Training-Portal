@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảng điểm & Phúc khảo – Cổng Đào tạo STU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../assets/css/stu-theme.css" rel="stylesheet">
+</head>
+<body>
+  <div id="stu-header"></div>
+  
+  <main class="container-xl py-4 flex-grow-1">
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3"><div class="stu-card p-3 text-center"><div style="font-size:11px;font-weight:700;color:var(--stu-muted);">GPA HỌC KỲ ĐANG XEM</div><div class="fw-bold fs-4 text-primary" id="gr-gpa-term">—</div></div></div>
+      <div class="col-6 col-md-3"><div class="stu-card p-3 text-center"><div style="font-size:11px;font-weight:700;color:var(--stu-teal);">CPA TOÀN KHÓA (MAX)</div><div class="fw-bold fs-4" style="color:var(--stu-teal);" id="gr-cpa">—</div></div></div>
+      <div class="col-6 col-md-3"><div class="stu-card p-3 text-center"><div style="font-size:11px;font-weight:700;color:var(--stu-navy);">TÍN CHỈ TÍCH LŨY</div><div class="fw-bold fs-4" style="color:var(--stu-navy);" id="gr-tc">—</div></div></div>
+      <div class="col-6 col-md-3"><div class="stu-card p-3 text-center"><div style="font-size:11px;font-weight:700;color:var(--stu-warn);">ĐƠN PHÚC KHẢO ĐÃ GỬI</div><div class="fw-bold fs-4" style="color:var(--stu-warn);" id="gr-appeals">0</div></div></div>
+    </div>
+
+    <div class="stu-card overflow-hidden">
+      <div class="stu-card-header">
+        <div>
+          <span class="fw-bold" style="color:var(--stu-navy);font-size:14.5px;">Bảng điểm Học tập, Quy đổi 5 bậc (A/B/C/D/F) &amp; Phúc khảo 7 ngày</span>
+        </div>
+        <select class="form-select form-select-sm fw-semibold" id="grades-sem-filter" style="width:210px;"></select>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-stu mb-0">
+          <thead>
+            <tr>
+              <th>Học kỳ</th>
+              <th>Mã môn</th>
+              <th>Tên học phần</th>
+              <th class="text-center">TC</th>
+              <th class="text-center">QT</th>
+              <th class="text-center">GK</th>
+              <th class="text-center">CK</th>
+              <th class="text-center">TK (Hệ 10)</th>
+              <th class="text-center">Chữ (Hệ 4)</th>
+              <th class="text-center">Ngày công bố</th>
+              <th class="text-center">Phúc khảo</th>
+            </tr>
+          </thead>
+          <tbody id="grades-tbody"></tbody>
+        </table>
+      </div>
+      <div class="p-3 bg-light border-top" style="font-size:12px;color:var(--stu-muted);">
+        <i class="bi bi-info-circle-fill text-primary me-1"></i>
+        <strong>Quy chế đánh giá &amp; phúc khảo:</strong> Điểm tổng kết hệ 10 làm tròn 1 chữ số thập phân khi chữ số thập phân thứ hai ≥ 5 (4.95→5.0; 4.84→4.8; 4.8/4.9 giữ nguyên). Đơn phúc khảo chỉ gửi tối đa <strong>01 lần/môn</strong> trong vòng <strong>07 ngày</strong> kể từ ngày công bố.
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Gửi Đơn Phúc Khảo -->
+  <div class="modal fade" id="appealModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="form-appeal">
+        <div class="modal-header" style="background:var(--stu-navy);color:#FFF;">
+          <h6 class="modal-title fw-bold"><i class="bi bi-envelope-paper-fill me-2"></i>Gửi Đơn phúc khảo điểm thi cuối kỳ</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" style="font-size:13px;">
+          <input type="hidden" id="ap-madk">
+          <div class="p-2 px-3 rounded-3 mb-3" style="background:#EFF6FF;border:1px solid #BFDBFE;font-size:12.5px;" id="ap-course-info"></div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Lý do đề nghị phúc khảo (5–300 ký tự) <span class="text-danger">*</span></label>
+            <textarea class="form-control" id="ap-reason" rows="3" required placeholder="Mô tả rõ phần bài làm hoặc câu hỏi cần phúc khảo..."></textarea>
+          </div>
+          <div class="text-muted" style="font-size:11.5px;">Lưu ý: Mỗi học phần chỉ được gửi tối đa 01 đơn phúc khảo trong vòng 7 ngày từ ngày công bố.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-sm btn-stu-navy px-3">Gửi đơn phúc khảo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="stu-footer"></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/mockDb.js"></script>
+  <script src="../assets/js/apiClient.js"></script>
+  <script src="../assets/js/authGuard.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/pages/gradesPage.js"></script>
+</body>
+</html>

@@ -1,0 +1,395 @@
+@model GraduationViewModel
+@{
+    ViewData["Title"] = "Quản lý Khóa luận, Chứng chỉ & Xét Tốt nghiệp";
+    ViewData["Subtitle"] = "Xét Công nhận tốt nghiệp 4 điều kiện theo khóa, tổ chức Khóa luận tốt nghiệp (chấm 3 điểm & khóa sổ), cấp phát/hậu kiểm chứng chỉ và xét Học vụ";
+    string activeTab = ViewBag.ActiveTab as string ?? "grad";
+    bool isGvk = User.IsInRole("ROLE_GIAOVUKHOA");
+    bool isPdt = User.IsInRole("ROLE_DAOTAO_CV");
+}
+
+<ul class="nav nav-pills mb-3 gap-2">
+  @if (!isGvk)
+  {
+    <li class="nav-item"><a class="nav-link @(activeTab=="grad"?"active":"")" asp-action="Index" asp-route-tab="grad" asp-route-namXetTN="@Model.NamXetTN" asp-route-maDotXetTN="@Model.MaDotXetTN"><i class="bi bi-mortarboard me-1"></i>Xét Tốt nghiệp (4 điều kiện)</a></li>
+  }
+  <li class="nav-item"><a class="nav-link @(activeTab=="thesis"?"active":"")" asp-action="Index" asp-route-tab="thesis"><i class="bi bi-journal-text me-1"></i>Đợt Khóa luận Tốt nghiệp</a></li>
+  @if (!isGvk)
+  {
+    <li class="nav-item"><a class="nav-link @(activeTab=="evals"?"active":"")" asp-action="Index" asp-route-tab="evals"><i class="bi bi-patch-check me-1"></i>Chứng chỉ &amp; Xét Học vụ</a></li>
+  }
+</ul>
+
+@if (activeTab == "grad" && !isGvk)
+{
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header flex-wrap gap-2" style="background:#F8FAFC;">
+      <span class="fw-bold small" style="color:var(--stu-navy);">Kết quả Xét Công nhận Tốt nghiệp – Năm @Model.NamXetTN • Đợt @Model.MaDotXetTN</span>
+      @if (isPdt)
+      {
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <form asp-action="RunGraduationBatch" method="post" class="d-inline-flex gap-2 align-items-center">
+            <input type="number" name="namXetTN" value="@Model.NamXetTN" min="2024" max="2035" class="form-control form-control-sm text-center fw-bold" style="width:82px;" />
+            <input name="maDotXetTN" value="@Model.MaDotXetTN" class="form-control form-control-sm fw-bold" style="width:155px;" />
+            <button type="submit" class="btn btn-sm btn-stu-navy"><i class="bi bi-play-circle-fill me-1"></i>Chạy xét TN</button>
+          </form>
+          <form asp-action="SubmitGraduationApproval" method="post" class="d-inline">
+            <input type="hidden" name="namXetTN" value="@Model.NamXetTN" />
+            <input type="hidden" name="maDotXetTN" value="@Model.MaDotXetTN" />
+            <button type="submit" class="btn btn-sm btn-stu-teal"><i class="bi bi-send-check me-1"></i>Lập Tờ trình TN (TP.ĐT → BGH)</button>
+          </form>
+        </div>
+      }
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead>
+          <tr>
+            <th>Sinh viên &amp; CT Khung</th><th class="text-center">ĐK1: Tín chỉ</th><th class="text-center">ĐK2: Môn &amp; CPA</th>
+            <th class="text-center">ĐK3: CTXH</th><th class="text-center">ĐK4: Chứng chỉ</th>
+            <th>Kết luận, Xếp loại &amp; Văn bằng</th><th class="text-center">Snapshot</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var g in Model.GradEvals)
+          {
+            <tr style="background:@(g.DuDieuKien ? "#F0FDF4" : "#FEF2F2");">
+              <td><strong>@g.MaSV</strong> – @g.HoTenSV<div class="small" style="color:var(--stu-teal);">@g.MaCTK (Khóa @g.NienKhoa)</div></td>
+              <td class="text-center"><span class="badge @(g.DK1_TinChi?"badge-soft-green":"badge-soft-danger")">@g.DK1_Text</span></td>
+              <td class="text-center"><span class="badge @(g.DK2_MonVaCPA?"badge-soft-green":"badge-soft-danger")">@g.DK2_Text</span></td>
+              <td class="text-center"><span class="badge @(g.DK3_CTXH?"badge-soft-green":"badge-soft-danger")">@g.DK3_Text</span></td>
+              <td class="text-center"><span class="badge @(g.DK4_ChungChi?"badge-soft-green":"badge-soft-danger")">@g.DK4_Text</span></td>
+              <td>
+                <span class="badge @(g.DuDieuKien?"bg-success":"bg-danger")">@g.KetLuan</span>
+                @if (g.DuDieuKien)
+                {
+                  <span class="badge badge-soft-blue ms-1">Xếp loại: @g.XepLoaiTN</span>
+                  @if (!string.IsNullOrWhiteSpace(g.SoHieuVanBang)) { <div class="small text-success fw-semibold mt-1">Số hiệu VB: <code>@g.SoHieuVanBang</code></div> }
+                }
+                else if (!string.IsNullOrEmpty(g.LyDoChuaDat)) { <div class="small text-danger mt-1">@g.LyDoChuaDat</div> }
+                <div class="small text-muted">@g.TrangThaiHoSo</div>
+              </td>
+              <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;"
+                        data-sv="@g.MaSV – @g.HoTenSV" data-json="@g.NguongApDungJSON" onclick="openSnapshotModal(this)">
+                  <i class="bi bi-braces"></i> JSON
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "thesis")
+{
+  <div class="stu-card">
+    <div class="stu-card-header" style="background:#F0FDFA;">
+      <span class="fw-bold small" style="color:var(--stu-navy);">Các Đợt Khóa luận Tốt nghiệp &amp; Danh sách Đề tài – Chấm điểm Bảo vệ</span>
+      <div class="d-flex gap-2">
+        @if (isPdt) { <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#newBatchModal">+ Mở đợt Khóa luận</button> }
+        @if (isGvk || isPdt) { <button class="btn btn-sm btn-stu-teal" data-bs-toggle="modal" data-bs-target="#assignThesisModal">+ Giao đề tài &amp; GVHD</button> }
+      </div>
+    </div>
+    <div class="p-3">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        @foreach (var b in Model.ThesisBatches)
+        {
+          <div class="px-3 py-2 rounded-3 small" style="background:#EFF6FF;border:1px solid #BFDBFE;">
+            <strong style="color:var(--stu-navy);">@b.TenDot</strong> • Mở ĐK: @b.NgayMoDKDeTai • Hạn nộp: @b.HanNopLuanVan • Bảo vệ: @b.NgayBaoVeDuKien
+            <span class="badge badge-soft-green ms-1">@b.TrangThai</span>
+          </div>
+        }
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-stu mb-0">
+          <thead>
+            <tr>
+              <th>Đợt Khóa luận</th><th>Sinh viên</th><th>Đề tài, GVHD / GVPB &amp; Hội đồng</th>
+              <th class="text-center">3 Điểm (HD / PB / HĐ)</th><th class="text-center">Tổng kết</th><th class="text-center">Trạng thái</th>
+              @if (isGvk || isPdt) { <th class="text-center">Chấm điểm</th> }
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var r in Model.ThesisRegs)
+            {
+              bool isLocked = r.TrangThaiKhoaLuan == "Đã khóa điểm bảo vệ";
+              <tr>
+                <td class="fw-semibold" style="color:var(--stu-teal);">@r.TenDot</td>
+                <td><strong>@r.MaSV</strong> – @r.HoTenSV</td>
+                <td>
+                  <strong>@r.TenDeTai</strong>
+                  <div class="small text-muted">HD: @r.GvHuongDan • PB: @r.GvPhanBien • <span class="text-primary">@r.HoiDong</span></div>
+                </td>
+                <td class="text-center small">
+                  @(r.DiemGVHD.HasValue ? r.DiemGVHD.Value.ToString("0.0") : "—") /
+                  @(r.DiemGVPB.HasValue ? r.DiemGVPB.Value.ToString("0.0") : "—") /
+                  @(r.DiemHoiDong.HasValue ? r.DiemHoiDong.Value.ToString("0.0") : "—")
+                </td>
+                <td class="text-center fw-bold">@(r.DiemTongKetKL.HasValue ? $"{r.DiemTongKetKL:F1} ({r.DiemChu})" : "—")</td>
+                <td class="text-center"><span class="badge @(isLocked?"badge-soft-green":"badge-soft-blue")">@r.TrangThaiKhoaLuan</span></td>
+                @if (isGvk || isPdt)
+                {
+                  <td class="text-center">
+                    @if (!isLocked)
+                    {
+                      <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
+                              onclick="openGradeModal(@r.Id,'@r.MaSV – @r.HoTenSV','@(r.DiemGVHD?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "8.5")','@(r.DiemGVPB?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "8.0")','@(r.DiemHoiDong?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "8.5")')">
+                        Nhập 3 điểm &amp; Khóa
+                      </button>
+                    }
+                    else { <span class="text-muted small"><i class="bi bi-lock-fill"></i> Đã khóa</span> }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}
+else if (!isGvk)
+{
+  <div class="stu-card overflow-hidden mb-4">
+    <div class="stu-card-header"><span class="fw-bold small" style="color:var(--stu-navy);">1. Hàng đợi Hậu kiểm Chứng chỉ quốc tế (SV nộp từ Cổng 1)</span></div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Sinh viên</th><th>Chứng chỉ &amp; Số hiệu</th><th>Kết quả / Tệp scan</th><th class="text-center">Trạng thái</th><th class="text-center">Hậu kiểm</th></tr></thead>
+        <tbody>
+          @foreach (var c in Model.PendingCerts)
+          {
+            <tr>
+              <td><strong>@c.MaSV</strong> – @c.HoTenSV</td>
+              <td><strong>@c.TenChungChi</strong><div class="small text-muted">Số hiệu: <code>@c.SoHieu</code></div></td>
+              <td>
+                <strong>@c.KetQua</strong> • <span class="small text-muted">@c.FileScan</span>
+                @if (!string.IsNullOrWhiteSpace(c.LyDoTuChoi)) { <div class="small text-danger">Lý do từ chối: @c.LyDoTuChoi</div> }
+              </td>
+              <td class="text-center"><span class="badge @(c.TrangThaiCC=="Hợp lệ"?"badge-soft-green":c.TrangThaiCC=="Từ chối"?"badge-soft-danger":"badge-soft-warn")">@c.TrangThaiCC</span></td>
+              <td class="text-center">
+                @if (c.TrangThaiCC == "Chờ duyệt" && isPdt)
+                {
+                  <form asp-action="VerifyCertificate" method="post" class="d-inline-flex gap-1 align-items-center">
+                    <input type="hidden" name="maCC" value="@c.MaCC_SV" />
+                    <input name="lyDoTuChoi" class="form-control form-control-sm" style="width:150px;" placeholder="Lý do từ chối..." />
+                    <button type="submit" name="approve" value="true" class="btn btn-sm btn-stu-teal py-1 px-2" style="font-size:11px;">Hợp lệ</button>
+                    <button type="submit" name="approve" value="false" class="btn btn-sm btn-outline-danger py-1 px-2" style="font-size:11px;">Từ chối</button>
+                  </form>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stu-card overflow-hidden mb-4">
+    <div class="stu-card-header" style="background:#F8FAFC;"><span class="fw-bold small" style="color:var(--stu-navy);">2. Sổ cấp phát Chứng chỉ Nội bộ (GDQP-AN, GDTC, Tin học ứng dụng)</span></div>
+    @if (isPdt)
+    {
+      <form asp-action="IssueInternalCert" method="post" class="p-3 border-bottom small">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-2"><label class="form-label fw-semibold mb-1">MSSV *</label><input name="maSV" class="form-control form-control-sm" value="DH52302228" required /></div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold mb-1">Loại Chứng chỉ nội bộ *</label>
+            <select name="maLoaiCC" class="form-select form-select-sm">
+              @if (Model.InternalCertTypes.Any())
+              {
+                foreach (var t in Model.InternalCertTypes) { <option value="@t.MaLoaiCC">@t.MaLoaiCC – @t.TenChungChi</option> }
+              }
+              else
+              {
+                <option value="CC_GDQP_ALL">CC_GDQP_ALL – Giáo dục Quốc phòng – An ninh</option>
+                <option value="CC_GDTC_ALL">CC_GDTC_ALL – Giáo dục Thể chất</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-4"><label class="form-label fw-semibold mb-1">Số hiệu Chứng chỉ cấp phát *</label><input name="soHieuChungChi" class="form-control form-control-sm" placeholder="VD: STU-GDQP-2026-0891" required /></div>
+          <div class="col-md-2"><button type="submit" class="btn btn-sm btn-stu-navy w-100">Ghi sổ cấp phát</button></div>
+        </div>
+      </form>
+    }
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Sinh viên</th><th>Loại chứng chỉ nội bộ</th><th>Số hiệu cấp phát</th><th>Ngày cấp</th><th class="text-center">Trạng thái</th></tr></thead>
+        <tbody>
+          @foreach (var ic in Model.InternalCerts)
+          {
+            <tr>
+              <td><strong>@ic.MaSV</strong> – @ic.HoTenSV</td>
+              <td class="fw-semibold">@ic.TenChungChi <span class="small text-muted">(@ic.MaLoaiCC)</span></td>
+              <td><code>@ic.SoHieuChungChi</code></td>
+              <td>@ic.NgayCap</td>
+              <td class="text-center"><span class="badge badge-soft-green">@ic.TrangThaiCC</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header flex-wrap gap-2">
+      <span class="fw-bold small" style="color:var(--stu-navy);">3. Tiến trình Xét Học vụ (Cảnh báo, Buộc thôi học), Học bổng &amp; Tiền tốt nghiệp</span>
+      <div class="d-flex align-items-center gap-2 small">
+        <label class="fw-semibold text-muted mb-0">Học kỳ xét:</label>
+        <select id="evalSemesterSelect" class="form-select form-select-sm" style="width:170px;" onchange="syncEvalSem(this.value)">
+          @foreach (var sem in Model.Semesters) { <option value="@sem.MaHocKy">@sem.MaHocKy (@sem.LoaiKy)</option> }
+        </select>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Nghiệp vụ xét</th><th>Phạm vi áp dụng</th><th class="text-center">Kết quả gần nhất</th><th>Cấp phê duyệt</th><th class="text-center">Thao tác</th></tr></thead>
+        <tbody>
+          @{ int evalIdx = 0; }
+          @foreach (var e in Model.AcademicEvals)
+          {
+            evalIdx++;
+            <tr>
+              <td>
+                <strong style="color:var(--stu-navy);">@e.LoaiXet</strong>
+                @if (e.PreviewStudents.Any())
+                {
+                  <div>
+                    <a class="small text-decoration-none" data-bs-toggle="collapse" href="#prevEval_@evalIdx"><i class="bi bi-eye me-1"></i>Xem danh sách (@e.PreviewStudents.Count SV mẫu)</a>
+                    <div class="collapse mt-1" id="prevEval_@evalIdx">
+                      <ul class="mb-0 ps-3 small text-muted">
+                        @foreach (var st in e.PreviewStudents) { <li>@st</li> }
+                      </ul>
+                    </div>
+                  </div>
+                }
+              </td>
+              <td class="small">@e.PhamVi</td>
+              <td class="text-center"><strong>@e.SoLuongDat SV</strong><div class="small text-muted">@e.LanChayCuoi</div></td>
+              <td class="small">@e.CapDuyet</td>
+              <td class="text-center">
+                @if (isPdt)
+                {
+                  <form asp-action="RunAcademicEval" method="post" class="d-inline-flex gap-1">
+                    <input type="hidden" name="maLoai" value="@e.MaLoai" />
+                    <input type="hidden" name="maHocKy" class="eval-hk-hidden" value="@(Model.Semesters.FirstOrDefault()?.MaHocKy ?? "HK1_2627")" />
+                    <button type="submit" name="createApproval" value="false" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;">Chạy quét</button>
+                    <button type="submit" name="createApproval" value="true" class="btn btn-sm btn-stu-navy py-0 px-2" style="font-size:11px;">Lập Tờ trình</button>
+                  </form>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<!-- Modal Mở đợt Khóa luận linh hoạt 1..12 -->
+<div class="modal fade" id="newBatchModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="CreateThesisBatch" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Khởi tạo Đợt Khóa luận Tốt nghiệp</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="row g-2 mb-2">
+          <div class="col-4"><label class="form-label fw-semibold">Năm tổ chức</label><input type="number" name="namToChuc" value="2028" class="form-control form-control-sm" required /></div>
+          <div class="col-8">
+            <label class="form-label fw-semibold">Đợt tổ chức (Mặc định Đợt 1 T5 &amp; Đợt 2 T11, tối đa 12 đợt)</label>
+            <select name="dotSo" class="form-select form-select-sm">
+              <option value="1">Đợt 1 – Tháng 5 (Mặc định)</option>
+              <option value="2">Đợt 2 – Tháng 11 (Mặc định)</option>
+              @for (int d = 3; d <= 12; d++) { <option value="@d">Đợt @d – Đợt bổ sung linh hoạt</option> }
+            </select>
+          </div>
+        </div>
+        <div class="row g-2">
+          <div class="col-4"><label class="form-label fw-semibold">Ngày mở ĐK đề tài</label><input name="ngayMoDK" value="01/05/2028" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Hạn nộp luận văn</label><input name="hanNop" value="10/08/2028" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Ngày bảo vệ</label><input name="ngayBaoVe" value="20/08/2028" class="form-control form-control-sm" required /></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Tạo đợt Khóa luận</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Giao Đề tài Khóa luận -->
+<div class="modal fade" id="assignThesisModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="AssignThesis" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-teal);color:#FFF;"><h6 class="modal-title fw-bold">Giao Đề tài, GVHD / GVPB &amp; Hội đồng Bảo vệ</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <div class="mb-2">
+          <label class="form-label fw-semibold">Đợt Khóa luận</label>
+          <select name="maKhoaLuan" class="form-select form-select-sm">@foreach (var b in Model.ThesisBatches) { <option value="@b.MaKhoaLuan">@b.TenDot</option> }</select>
+        </div>
+        <div class="mb-2"><label class="form-label fw-semibold">Mã sinh viên *</label><input name="maSV" class="form-control form-control-sm" value="DH52302228" required /></div>
+        <div class="mb-2"><label class="form-label fw-semibold">Tên đề tài *</label><input name="tenDeTai" class="form-control form-control-sm" required placeholder="Nhập tên đề tài khóa luận..." /></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label fw-semibold">GV Hướng dẫn *</label><input name="gvhd" class="form-control form-control-sm" value="ThS. Nguyễn Minh Tâm" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">GV Phản biện *</label><input name="gvpb" class="form-control form-control-sm" value="TS. Phạm Minh Đức" required /></div>
+        </div>
+        <div><label class="form-label fw-semibold">Hội đồng chấm bảo vệ *</label><input name="hoiDong" class="form-control form-control-sm" value="Hội đồng 01 – CNTT" required /></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-teal">Lưu phân công</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Nhập 3 điểm & Khóa sổ bảo vệ -->
+<div class="modal fade" id="gradeThesisModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form asp-action="GradeAndLockThesis" method="post" class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold" id="gtTitle">Nhập 3 đầu điểm Khóa luận</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <input type="hidden" name="regId" id="gtRegId" />
+        <div class="row g-2 mb-3">
+          <div class="col-4"><label class="form-label fw-semibold">Điểm GVHD (30%)</label><input type="number" step="0.1" min="0" max="10" name="diemGVHD" id="gtHd" class="form-control form-control-sm fw-bold" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Điểm GVPB (30%)</label><input type="number" step="0.1" min="0" max="10" name="diemGVPB" id="gtPb" class="form-control form-control-sm fw-bold" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Điểm Hội đồng (40%)</label><input type="number" step="0.1" min="0" max="10" name="diemHoiDong" id="gtHoiDong" class="form-control form-control-sm fw-bold" required /></div>
+        </div>
+        <div class="form-check p-2 bg-light rounded border">
+          <input class="form-check-input ms-1" type="checkbox" name="lockNow" value="true" id="gtLockNow" />
+          <label class="form-check-label ms-2 fw-semibold text-danger" for="gtLockNow">Khóa sổ điểm bảo vệ &amp; tự động chuyển điểm vào Bảng điểm tích lũy</label>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Lưu điểm Khóa luận</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Snapshot NguongApDungJSON -->
+<div class="modal fade" id="snapshotModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold" id="snTitle">Snapshot Ngưỡng Xét Tốt nghiệp</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small">
+        <pre id="snJson" class="p-3 bg-light border rounded mb-0" style="white-space:pre-wrap;font-size:12px;"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+  function syncEvalSem(val) {
+    document.querySelectorAll('.eval-hk-hidden').forEach(el => el.value = val);
+  }
+  function openGradeModal(id, sv, hd, pb, hdong) {
+    document.getElementById('gtRegId').value = id;
+    document.getElementById('gtTitle').textContent = 'Chấm 3 điểm Khóa luận – ' + sv;
+    document.getElementById('gtHd').value = hd;
+    document.getElementById('gtPb').value = pb;
+    document.getElementById('gtHoiDong').value = hdong;
+    document.getElementById('gtLockNow').checked = false;
+    new bootstrap.Modal(document.getElementById('gradeThesisModal')).show();
+  }
+  function openSnapshotModal(btn) {
+    document.getElementById('snTitle').textContent = 'Snapshot Ngưỡng Xét TN – ' + btn.dataset.sv;
+    var raw = btn.dataset.json || '{}';
+    try { raw = JSON.stringify(JSON.parse(raw), null, 2); } catch (e) {}
+    document.getElementById('snJson').textContent = raw;
+    new bootstrap.Modal(document.getElementById('snapshotModal')).show();
+  }
+</script>
+}

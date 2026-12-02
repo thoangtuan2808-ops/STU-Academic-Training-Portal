@@ -1,0 +1,10 @@
+@{
+    ViewData["Title"] = "Không có quyền truy cập";
+    ViewData["Subtitle"] = "Phân quyền truy cập hệ thống";
+}
+<div class="stu-card p-5 text-center mx-auto" style="max-width:580px;">
+  <i class="bi bi-shield-fill-x text-danger" style="font-size:52px;"></i>
+  <h4 class="fw-bold text-danger mt-2">Bạn không có quyền truy cập chức năng này</h4>
+  <p class="text-muted small">Tài khoản hiện tại không được phân quyền truy cập phân hệ này. Vui lòng liên hệ Trung tâm CNTT nếu cần bổ sung quyền hạn.</p>
+  <a asp-controller="Dashboard" asp-action="Index" class="btn btn-sm btn-stu-navy px-4">Quay về Tổng quan</a>
+</div>

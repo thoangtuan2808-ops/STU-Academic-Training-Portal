@@ -1,0 +1,327 @@
+@model FinanceViewModel
+@{
+    ViewData["Title"] = "Quản lý Tài chính, Công nợ, Đối soát VietQR & Thù lao";
+    ViewData["Subtitle"] = "Đối soát sao kê ngân hàng trong 24 giờ làm việc, giám sát công nợ – khóa cổng học phí, cấu hình biểu phí 5 học vị và quyết toán thù lao";
+    string activeTab = ViewBag.ActiveTab as string ?? "vietqr";
+    string selectedHocKy = ViewBag.SelectedHocKy as string ?? Model.FeeConfig.MaHocKy;
+    string selectedKhoa = ViewBag.SelectedKhoa as string ?? "ALL";
+    bool isKt = User.IsInRole("ROLE_KETOAN");
+    int lockedCount = Model.Debts.Count(d => d.CoKhoaCongHocPhi);
+    int pendingQrCount = Model.VietQrQueue.Count(q => q.TrangThai == "Chờ đối soát");
+}
+
+<ul class="nav nav-pills mb-3 gap-2">
+  <li class="nav-item">
+    <a class="nav-link @(activeTab=="vietqr"?"active":"")" asp-action="Index" asp-route-tab="vietqr">
+      <i class="bi bi-qr-code-scan me-1"></i>Đối soát VietQR (24h LV)
+      @if (pendingQrCount > 0) { <span class="badge bg-warning text-dark ms-1">@pendingQrCount</span> }
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link @(activeTab=="debts"?"active":"")" asp-action="Index" asp-route-tab="debts">
+      <i class="bi bi-wallet2 me-1"></i>Công nợ &amp; SV Khóa cổng HP
+      @if (lockedCount > 0) { <span class="badge bg-danger ms-1">@lockedCount</span> }
+    </a>
+  </li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="fees"?"active":"")" asp-action="Index" asp-route-tab="fees" asp-route-maHocKy="@selectedHocKy"><i class="bi bi-cash-coin me-1"></i>Biểu phí &amp; Định mức 5 Học vị</a></li>
+  <li class="nav-item"><a class="nav-link @(activeTab=="refunds"?"active":"")" asp-action="Index" asp-route-tab="refunds" asp-route-maHocKy="@selectedHocKy" asp-route-maKhoa="@selectedKhoa"><i class="bi bi-receipt-cutoff me-1"></i>Hoàn phí &amp; Quyết toán Giảng viên</a></li>
+</ul>
+
+@if (activeTab == "vietqr")
+{
+  <div class="row g-3">
+    @foreach (var item in Model.VietQrQueue)
+    {
+      var isPending = item.TrangThai == "Chờ đối soát";
+      <div class="col-lg-6">
+        <div class="stu-card h-100" style="@(isPending && item.CoQuaHan24h ? "border:2px solid var(--stu-danger);" : "")">
+          <div class="stu-card-header" style="background:@(isPending && item.CoQuaHan24h ? "#FEF2F2" : "#F8FAFC");">
+            <div>
+              <strong style="color:var(--stu-navy);">@item.MaThamChieuQR</strong>
+              <div class="small text-muted">@item.MaSV • <strong>@item.HoTenSV</strong> (@item.MaLopHC)</div>
+            </div>
+            <div class="text-end">
+              @if (isPending && item.CoQuaHan24h)
+              {
+                <span class="badge bg-danger"><i class="bi bi-alarm-fill me-1"></i>Quá hạn đối soát (@item.ThoiGianChoLV)</span>
+              }
+              else
+              {
+                <span class="badge @(item.TrangThai=="Đã xác nhận"?"badge-soft-green":item.TrangThai=="Từ chối đối soát"?"badge-soft-danger":"badge-soft-warn")">@item.TrangThai</span>
+              }
+            </div>
+          </div>
+          <div class="p-3 small">
+            <div class="d-flex justify-content-between py-1 border-bottom"><span>Công nợ cần thu:</span><strong class="text-danger">@item.CongNoHienTai.ToString("N0") đ</strong></div>
+            <div class="d-flex justify-content-between py-1 border-bottom"><span>Sinh viên khai báo chuyển:</span><strong>@item.SoTienKhaiBao.ToString("N0") đ</strong></div>
+            <div class="d-flex justify-content-between py-1 border-bottom"><span>Thời điểm gửi xác nhận:</span><span>@item.CreatedAt (@(item.NopDungHan ? "Trong hạn" : "Sau hạn"))</span></div>
+            <div class="d-flex justify-content-between py-1 mb-2 align-items-center">
+              <span>Ảnh biên lai đính kèm:</span>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
+                      onclick="openReceipt('@item.MaThamChieuQR','@item.MaSV – @item.HoTenSV','@item.AnhBienLai','@item.SoTienKhaiBao.ToString("N0") đ')">
+                <i class="bi bi-image me-1"></i>@item.AnhBienLai
+              </button>
+            </div>
+
+            @if (isPending && isKt)
+            {
+              <form asp-action="Reconcile" method="post" class="pt-2 border-top">
+                <input type="hidden" name="MaGiaoDichQR" value="@item.MaGiaoDichQR" />
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label class="form-label fw-semibold mb-1">Mã GD Ngân hàng *</label>
+                    <input name="MaGDNganHang" class="form-control form-control-sm fw-bold" value="FT2634999@(item.MaGiaoDichQR)" />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label fw-semibold mb-1">Số tiền thực nhận (VNĐ)</label>
+                    <input type="number" name="SoTienThucNhan" class="form-control form-control-sm fw-bold" value="@item.SoTienKhaiBao" />
+                  </div>
+                </div>
+                <div class="mb-2">
+                  <input name="LyDo" class="form-control form-control-sm" placeholder="Nhập lý do nếu từ chối đối soát..." />
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                  <button type="submit" name="Action" value="CONFIRM_FULL" class="btn btn-sm btn-stu-teal flex-fill">Xác nhận đủ 100%</button>
+                  <button type="submit" name="Action" value="PARTIAL" class="btn btn-sm btn-outline-warning fw-semibold" style="color:#92400E;">TT một phần</button>
+                  <button type="submit" name="Action" value="REJECT" class="btn btn-sm btn-outline-danger fw-semibold">Từ chối</button>
+                </div>
+              </form>
+            }
+            else
+            {
+              <div class="p-2 rounded bg-light border mt-2">
+                @if (!string.IsNullOrEmpty(item.SoBienLai)) { <div class="text-success fw-bold"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Đã phát hành Biên lai: @item.SoBienLai (Mã GD: @item.MaGDNganHang)</div> }
+                @if (!string.IsNullOrEmpty(item.LyDoTuChoi)) { <div class="text-danger">Lý do từ chối: @item.LyDoTuChoi</div> }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+}
+else if (activeTab == "debts")
+{
+  <div class="stu-card overflow-hidden mb-4">
+    <div class="stu-card-header">
+      <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-wallet2 text-primary me-1"></i>Danh sách Công nợ Học kỳ &amp; Sinh viên bị Khóa cổng Học phí</span>
+      <span class="badge badge-soft-danger">Đang khóa cổng học phí: @lockedCount SV</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead>
+          <tr>
+            <th>Sinh viên / Học kỳ</th>
+            <th class="text-end">Học phí TC</th>
+            <th class="text-end">BHYT</th>
+            <th class="text-center">BHTN Tự nguyện</th>
+            <th class="text-end">Miễn giảm (CTSV)</th>
+            <th class="text-end">Đã thanh toán</th>
+            <th class="text-end">Còn nợ</th>
+            <th class="text-center">Trạng thái cổng</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var d in Model.Debts)
+          {
+            <tr class="@(d.CoKhoaCongHocPhi ? "table-danger bg-opacity-10" : "")">
+              <td><strong>@d.MaSV</strong> – @d.HoTenSV <div class="small text-muted">@d.MaLopHC • @d.MaHocKy</div></td>
+              <td class="text-end">@d.HocPhiTC.ToString("N0") đ</td>
+              <td class="text-end">@d.PhiBHYT.ToString("N0") đ</td>
+              <td class="text-center small">
+                @if (d.CoDangKyBHTN) { <span class="badge badge-soft-blue">@d.PhiBHTN.ToString("N0") đ</span> }
+                else { <span class="text-muted">Không ĐK</span> }
+              </td>
+              <td class="text-end text-success fw-semibold">@(d.TienMienGiam > 0 ? $"-{d.TienMienGiam:N0} đ" : "0 đ")</td>
+              <td class="text-end">@d.DaThanhToan.ToString("N0") đ</td>
+              <td class="text-end fw-bold @(d.ConNo > 0 ? "text-danger" : "text-success")">@d.ConNo.ToString("N0") đ</td>
+              <td class="text-center">
+                @if (d.CoKhoaCongHocPhi) { <span class="badge bg-danger"><i class="bi bi-lock-fill me-1"></i>Khóa cổng HP</span> }
+                else { <span class="badge @(d.ConNo == 0 ? "badge-soft-green" : "badge-soft-warn")">@d.TrangThaiCongNo</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header" style="background:#F8FAFC;">
+      <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-shield-check text-teal me-1"></i>Danh sách Miễn giảm Chính sách đã duyệt (Chỉ xem – Đồng bộ từ Phòng CTSV)</span>
+      <span class="badge badge-soft-slate">Phòng CTSV thẩm định &amp; cập nhật</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Sinh viên</th><th>Diện chính sách</th><th class="text-center">Mức miễn giảm</th><th class="text-end">Số tiền giảm trừ</th><th>Căn cứ hồ sơ</th><th>Người duyệt CTSV</th></tr></thead>
+        <tbody>
+          @foreach (var ex in Model.PolicyExemptions)
+          {
+            <tr>
+              <td><strong>@ex.MaSV</strong> – @ex.HoTenSV <span class="small text-muted">(@ex.MaLopHC)</span></td>
+              <td class="fw-semibold">@ex.DienChinhSach</td>
+              <td class="text-center"><span class="badge badge-soft-teal">@ex.PhanTramMienGiam.ToString("0")%</span></td>
+              <td class="text-end fw-bold text-success">-@ex.SoTienGiam.ToString("N0") đ</td>
+              <td class="small">@ex.LyDo</td>
+              <td class="small text-muted"><strong>@ex.NguoiDuyetCTSV</strong> (@ex.NgayDuyet)</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+else if (activeTab == "fees")
+{
+  <div class="stu-card p-4" style="max-width:920px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+      <div>
+        <h6 class="fw-bold mb-0" style="color:var(--stu-navy);">Cấu hình Biểu phí &amp; Định mức thù lao 5 Học vị</h6>
+        <div class="small text-muted">Chọn học kỳ áp dụng cấu hình đơn giá tín chỉ, BHYT, BHTN tự nguyện và định mức thù lao giảng dạy</div>
+      </div>
+      <form method="get" asp-action="Index" class="d-flex align-items-center gap-2">
+        <input type="hidden" name="tab" value="fees" />
+        <select name="maHocKy" class="form-select form-select-sm" style="width:160px;" onchange="this.form.submit()">
+          @foreach (var sem in Model.Semesters) { <option value="@sem.MaHocKy" selected="@(sem.MaHocKy == Model.FeeConfig.MaHocKy)">@sem.MaHocKy</option> }
+        </select>
+        <span class="badge @(Model.FeeConfig.IsLocked?"badge-soft-danger":"badge-soft-green")">@(Model.FeeConfig.IsLocked ? "Đã khóa sau chốt sổ" : "Đang mở cấu hình")</span>
+      </form>
+    </div>
+    <form asp-action="SaveFeeConfig" method="post" class="small">
+      <input type="hidden" name="MaHocKy" value="@Model.FeeConfig.MaHocKy" />
+      <div class="fw-bold text-primary mb-2">1. Biểu phí sinh viên &amp; Đơn giá coi thi</div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-3"><label class="form-label fw-semibold">Đơn giá 01 tín chỉ (VNĐ)</label><input type="number" name="DonGiaTinChi" value="@Model.FeeConfig.DonGiaTinChi" class="form-control form-control-sm fw-bold" disabled="@(!isKt || Model.FeeConfig.IsLocked)" /></div>
+        <div class="col-md-3"><label class="form-label fw-semibold">Mức thu BHYT bắt buộc</label><input type="number" name="PhiBHYT" value="@Model.FeeConfig.PhiBHYT" class="form-control form-control-sm fw-bold" disabled="@(!isKt || Model.FeeConfig.IsLocked)" /></div>
+        <div class="col-md-3"><label class="form-label fw-semibold">Mức thu BHTN tự nguyện</label><input type="number" name="PhiBHTN_TuNguyen" value="@Model.FeeConfig.PhiBHTN_TuNguyen" class="form-control form-control-sm fw-bold" disabled="@(!isKt || Model.FeeConfig.IsLocked)" /><div class="form-text" style="font-size:10.5px;">SV tùy chọn đăng ký.</div></div>
+        <div class="col-md-3"><label class="form-label fw-semibold">Đơn giá 01 ca coi thi</label><input type="number" name="DonGiaCoiThi" value="@Model.FeeConfig.DonGiaCoiThi" class="form-control form-control-sm" disabled="@(!isKt || Model.FeeConfig.IsLocked)" /></div>
+      </div>
+
+      <div class="fw-bold text-primary mb-2">2. Định mức thù lao giảng dạy theo 05 Học vị / Học hàm (VNĐ / tiết chuẩn)</div>
+      <div class="row g-3 mb-3">
+        <div class="col-md"><label class="form-label fw-semibold">Cử nhân / KS</label><input type="number" name="DinhMucCuNhan" value="@Model.FeeConfig.DinhMucCuNhan" class="form-control form-control-sm" disabled="@(!isKt || Model.FeeConfig.IsLocked)" /></div>
+        <div class="col-md"><label class="form-label fw-semibold">Thạc sĩ</label><input type="number" name="DinhMucThacSi" value="@Model.FeeConfig.DinhMucThacSi" class="form-control form-control-sm" disabled="@(!isKt || Model.FeeConfig.IsLocked)" /></div>
+        <div class="col-md"><label class="form-label fw-semibold">Tiến sĩ</label><input type="number" name="DinhMucTienSi" value="@Model.FeeConfig.DinhMucTienSi" class="form-control form-control-sm" disabled="@(!isKt || Model.FeeConfig.IsLocked)" /></div>
+        <div class="col-md"><label class="form-label fw-semibold">Phó Giáo sư</label><input type="number" name="DinhMucPGS" value="@Model.FeeConfig.DinhMucPGS" class="form-control form-control-sm" disabled="@(!isKt || Model.FeeConfig.IsLocked)" /></div>
+        <div class="col-md"><label class="form-label fw-semibold">Giáo sư</label><input type="number" name="DinhMucGS" value="@Model.FeeConfig.DinhMucGS" class="form-control form-control-sm" disabled="@(!isKt || Model.FeeConfig.IsLocked)" /></div>
+      </div>
+      @if (isKt)
+      {
+        <button type="submit" class="btn btn-sm btn-stu-navy px-4" @(Model.FeeConfig.IsLocked ? "disabled" : "")><i class="bi bi-save me-1"></i>Lưu cấu hình biểu phí</button>
+      }
+    </form>
+  </div>
+}
+else if (activeTab == "refunds")
+{
+  <div class="stu-card overflow-hidden mb-4">
+    <div class="stu-card-header"><span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Phiếu Hoàn phí / Chuyển khấu trừ kỳ sau</span></div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Mã phiếu</th><th>Sinh viên</th><th>Lớp HP bị hủy</th><th class="text-end">Số tiền hoàn</th><th class="text-center">Trạng thái</th><th class="text-center">Xử lý chứng từ</th></tr></thead>
+        <tbody>
+          @foreach (var r in Model.Refunds)
+          {
+            <tr>
+              <td><strong>#@r.MaPhieuHoan</strong></td>
+              <td><strong>@r.MaSV</strong> – @r.HoTenSV</td>
+              <td>@r.MaLHPBiHuy</td>
+              <td class="text-end fw-bold text-primary">@r.SoTienHoan.ToString("N0") đ</td>
+              <td class="text-center">
+                <span class="badge @(r.TrangThai.Contains("Chờ")?"badge-soft-warn":"badge-soft-green")">@r.TrangThai</span>
+                @if (!string.IsNullOrWhiteSpace(r.GhiChu)) { <div class="small text-muted">@r.GhiChu</div> }
+              </td>
+              <td class="text-center">
+                @if (r.TrangThai == "Chờ Kế toán xử lý" && isKt)
+                {
+                  <form asp-action="ProcessRefund" method="post" class="d-inline-flex gap-1 align-items-center">
+                    <input type="hidden" name="maPhieuHoan" value="@r.MaPhieuHoan" />
+                    <input name="ghiChu" class="form-control form-control-sm" style="width:165px;" placeholder="Số chứng từ chi / ghi chú..." />
+                    <button type="submit" name="hinhThuc" value="KHAU_TRU" class="btn btn-sm btn-stu-teal py-1 px-2" style="font-size:11px;">Khấu trừ</button>
+                    <button type="submit" name="hinhThuc" value="HOAN_TIEN" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size:11px;">Chi hoàn</button>
+                  </form>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stu-card overflow-hidden">
+    <div class="stu-card-header flex-wrap gap-2">
+      <span class="fw-bold small" style="color:var(--stu-navy);">Bảng tổng hợp Quyết toán thù lao Giảng dạy &amp; Coi thi</span>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <form method="get" asp-action="Index" class="d-flex gap-2 align-items-center">
+          <input type="hidden" name="tab" value="refunds" />
+          <select name="maHocKy" class="form-select form-select-sm" style="width:130px;">
+            <option value="ALL" selected="@(selectedHocKy == "ALL")">Tất cả HK</option>
+            @foreach (var sem in Model.Semesters) { <option value="@sem.MaHocKy" selected="@(sem.MaHocKy == selectedHocKy)">@sem.MaHocKy</option> }
+          </select>
+          <select name="maKhoa" class="form-select form-select-sm" style="width:150px;">
+            <option value="ALL" selected="@(selectedKhoa == "ALL")">Tất cả Khoa</option>
+            @foreach (var f in Model.Faculties) { <option value="@f.MaKhoa" selected="@(f.MaKhoa == selectedKhoa)">@f.MaKhoa – @f.TenKhoa</option> }
+          </select>
+          <button type="submit" class="btn btn-sm btn-outline-secondary">Lọc</button>
+        </form>
+        @if (isKt || User.IsInRole("ROLE_BANGIAMHIEU") || User.IsInRole("ROLE_DAOTAO_TRUONG"))
+        {
+          <a asp-action="ExportPayrollXlsx" asp-route-maHocKy="@selectedHocKy" asp-route-maKhoa="@selectedKhoa" class="btn btn-sm btn-outline-success">
+            <i class="bi bi-file-earmark-excel me-1"></i>Xuất quyết toán (.xlsx)
+          </a>
+        }
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-stu mb-0">
+        <thead><tr><th>Mã GV</th><th>Họ và tên</th><th>Khoa / HK</th><th>Học vị</th><th class="text-center">Tiết thực dạy</th><th class="text-center">Ca coi thi</th><th class="text-end">Đơn giá tiết</th><th class="text-end">Tổng thành tiền</th></tr></thead>
+        <tbody>
+          @foreach (var p in Model.Payrolls)
+          {
+            <tr>
+              <td><strong>@p.MaGV</strong></td>
+              <td class="fw-semibold">@p.HoTen</td>
+              <td class="small text-muted">@p.MaKhoa • @p.MaHocKy</td>
+              <td>@p.HocVi</td>
+              <td class="text-center fw-bold">@p.TongTietThucDay</td>
+              <td class="text-center">@p.TongCaCoiThi</td>
+              <td class="text-end">@p.DonGiaTiet.ToString("N0") đ</td>
+              <td class="text-end fw-bold text-success">@p.ThanhTien.ToString("N0") đ</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<!-- Modal Xem ảnh Biên lai chuyển khoản VietQR -->
+<div class="modal fade" id="receiptModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold" id="rcTitle">Ảnh biên lai chuyển khoản</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body text-center small">
+        <div class="p-4 border rounded bg-light mb-2">
+          <i class="bi bi-receipt-cutoff display-4 text-primary"></i>
+          <div class="fw-bold mt-2" id="rcFile"></div>
+          <div class="text-muted mt-1" id="rcMeta"></div>
+          <div class="fw-bold text-success mt-2" id="rcAmount"></div>
+        </div>
+        <div class="text-muted">Đối chiếu Mã tham chiếu và Số tiền với Sao kê ngân hàng trước khi xác nhận đủ 100%.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+  function openReceipt(refCode, sv, file, amount) {
+    document.getElementById('rcTitle').textContent = 'Biên lai VietQR – ' + refCode;
+    document.getElementById('rcFile').textContent = file;
+    document.getElementById('rcMeta').textContent = 'Sinh viên: ' + sv;
+    document.getElementById('rcAmount').textContent = 'Số tiền SV khai báo: ' + amount;
+    new bootstrap.Modal(document.getElementById('receiptModal')).show();
+  }
+</script>
+}

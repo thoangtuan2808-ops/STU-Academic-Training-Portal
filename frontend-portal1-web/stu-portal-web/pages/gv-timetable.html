@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TKB & Báo nghỉ Dạy bù – Cổng Đào tạo STU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../assets/css/stu-theme.css" rel="stylesheet">
+</head>
+<body>
+  <div id="stu-header"></div>
+  
+  <main class="container-xl py-4 flex-grow-1">
+    <div class="row g-3 mb-3">
+      <!-- Teaching Timetable -->
+      <div class="col-lg-8">
+        <div class="stu-card overflow-hidden h-100">
+          <div class="stu-card-header">
+            <div>
+              <span class="fw-bold" style="color:var(--stu-navy);font-size:14.5px;">Thời khóa biểu Giảng dạy HK1_2627</span>
+            </div>
+            <span class="badge badge-soft-teal">Tính quyết toán Tiết thực dạy</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-stu mb-0">
+              <thead>
+                <tr>
+                  <th>Mã LHP</th>
+                  <th>Học phần</th>
+                  <th>Lịch dạy</th>
+                  <th class="text-center">Phòng</th>
+                  <th class="text-center">Sĩ số</th>
+                  <th class="text-center">Trạng thái</th>
+                  <th class="text-center">Tác nghiệp</th>
+                </tr>
+              </thead>
+              <tbody id="gv-teaching-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Proctoring Schedule -->
+      <div class="col-lg-4">
+        <div class="stu-card h-100">
+          <div class="stu-card-header" style="background:#FFFBEB;">
+            <span class="fw-bold" style="color:#92400E;font-size:14px;"><i class="bi bi-calendar-check-fill me-2"></i>Lịch Coi thi được phân công</span>
+            <span class="badge badge-soft-warn">Học kỳ hiện tại</span>
+          </div>
+          <div class="p-3" id="gv-proctoring-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Makeup Class Form + History -->
+    <div class="row g-3">
+      <div class="col-lg-5">
+        <div class="stu-card h-100">
+          <div class="stu-card-header" style="background:var(--stu-navy);color:#FFF;">
+            <span class="fw-bold" style="font-size:14px;"><i class="bi bi-calendar-plus-fill me-2"></i>Lập Phiếu Báo nghỉ – Dạy bù</span>
+            <span style="font-size:11px;color:#BFDBFE;">Tự động kiểm tra phòng trống</span>
+          </div>
+          <form class="p-3" id="form-makeup" style="font-size:13px;">
+            <div class="mb-2">
+              <label class="form-label fw-semibold mb-1">Lớp học phần (Chỉ lớp Đang học) <span class="text-danger">*</span></label>
+              <select class="form-select form-select-sm" id="mk-lhp" required></select>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label fw-semibold mb-1">Ngày buổi nghỉ <span class="text-danger">*</span></label>
+                <input type="date" class="form-control form-control-sm" id="mk-buoi-nghi" value="2026-12-07" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-semibold mb-1">Ngày dạy bù đề xuất <span class="text-danger">*</span></label>
+                <input type="date" class="form-control form-control-sm" id="mk-ngay-bu" value="2026-12-12" required>
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-4">
+                <label class="form-label fw-semibold mb-1">Tiết BĐ <span class="text-danger">*</span></label>
+                <input type="number" class="form-control form-control-sm" id="mk-tiet-bd" min="1" max="15" value="1" required>
+              </div>
+              <div class="col-4">
+                <label class="form-label fw-semibold mb-1">Số tiết <span class="text-danger">*</span></label>
+                <input type="number" class="form-control form-control-sm" id="mk-so-tiet" min="1" max="5" value="4" required>
+              </div>
+              
+            </div>
+            <div class="mb-2">
+              <label class="form-label fw-semibold mb-1">Phòng dạy bù đề xuất (Kiểm tra sức chứa) <span class="text-danger">*</span></label>
+              <select class="form-select form-select-sm" id="mk-room" required></select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold mb-1">Lý do báo nghỉ – dạy bù <span class="text-danger">*</span></label>
+              <textarea class="form-control form-control-sm" id="mk-lydo" rows="2" placeholder="Nhập lý do (VD: Đi công tác chấm thi Olympic Tin học)..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-stu-navy w-100 py-2"><i class="bi bi-send-check me-1"></i>Gửi Phòng Đào tạo phê duyệt</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="stu-card overflow-hidden h-100">
+          <div class="stu-card-header">
+            <span class="fw-bold" style="color:var(--stu-navy);font-size:14px;"><i class="bi bi-list-check me-2 text-primary"></i>Danh sách Phiếu Báo nghỉ – Dạy bù đã lập</span>
+            <span class="badge badge-soft-slate">Chỉ lên TKB SV sau khi P.ĐT duyệt</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-stu mb-0">
+              <thead>
+                <tr>
+                  <th>Mã</th>
+                  <th>Lớp HP</th>
+                  <th>Ngày nghỉ</th>
+                  <th>Lịch dạy bù &amp; Phòng</th>
+                  <th>Lý do</th>
+                  <th class="text-center">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="gv-makeup-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="stu-footer"></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/mockDb.js"></script>
+  <script src="../assets/js/apiClient.js"></script>
+  <script src="../assets/js/authGuard.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/pages/gvTimetablePage.js"></script>
+</body>
+</html>

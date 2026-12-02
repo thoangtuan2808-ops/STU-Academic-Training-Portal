@@ -1,0 +1,180 @@
+/* STU Academic Training Portal - Cổng Quản trị */
+:root {
+  --stu-navy: #1E3A8A;
+  --stu-navy-dark: #172554;
+  --stu-blue: #2563EB;
+  --stu-blue-soft: #EFF6FF;
+  --stu-teal: #0F766E;
+  --stu-teal-soft: #F0FDFA;
+  --stu-slate-bg: #F8FAFC;
+  --stu-border: #CBD5E1;
+  --stu-text: #1E293B;
+  --stu-muted: #475569;
+  --stu-danger: #DC2626;
+  --stu-warn: #D97706;
+  --stu-success: #16A34A;
+}
+
+body {
+  font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--stu-slate-bg);
+  color: var(--stu-text);
+  margin: 0;
+}
+
+.admin-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+.admin-sidebar {
+  width: 262px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, var(--stu-navy-dark) 0%, #0F172A 100%);
+  color: #CBD5E1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px;
+}
+
+.admin-sidebar .brand-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  margin-bottom: 8px;
+}
+
+.stu-logo-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: rgba(37, 99, 235, 0.35);
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  color: #FFFFFF;
+}
+
+.admin-sidebar .nav-section {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #64748B;
+  padding: 12px 10px 5px;
+}
+
+.admin-sidebar .side-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8.5px 12px;
+  border-radius: 8px;
+  color: #CBD5E1;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 2px;
+  transition: all 0.14s ease;
+}
+.admin-sidebar .side-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+.admin-sidebar .side-link.active {
+  background: var(--stu-blue);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.admin-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-topbar {
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--stu-border);
+  padding: 13px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.stu-card {
+  background: #FFFFFF;
+  border: 1px solid var(--stu-border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.stu-card-header {
+  padding: 13px 18px;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-stu-navy { background: var(--stu-navy); color: #FFF; border: none; font-weight: 600; }
+.btn-stu-navy:hover { background: var(--stu-navy-dark); color: #FFF; }
+.btn-stu-blue { background: var(--stu-blue); color: #FFF; border: none; font-weight: 600; }
+.btn-stu-blue:hover { background: #1D4ED8; color: #FFF; }
+.btn-stu-teal { background: var(--stu-teal); color: #FFF; border: none; font-weight: 600; }
+.btn-stu-teal:hover { background: #115E59; color: #FFF; }
+
+.badge-soft-blue   { background: #EFF6FF; color: #1E3A8A; border: 1px solid #BFDBFE; }
+.badge-soft-teal   { background: #F0FDFA; color: #0F766E; border: 1px solid #99F6E4; }
+.badge-soft-green  { background: #F0FDF4; color: #15803D; border: 1px solid #BBF7D0; }
+.badge-soft-warn   { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+.badge-soft-danger { background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; }
+.badge-soft-slate  { background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; }
+
+.table-stu thead th {
+  background: #F1F5F9;
+  color: var(--stu-navy);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  border-bottom: 2px solid var(--stu-border);
+  padding: 10px 12px;
+  white-space: nowrap;
+}
+.table-stu tbody td {
+  font-size: 12.8px;
+  vertical-align: middle;
+  padding: 9px 12px;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.kpi-tile {
+  background: #FFFFFF;
+  border: 1px solid var(--stu-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.nav-pills .nav-link {
+  color: var(--stu-navy);
+  background: #FFFFFF;
+  border: 1px solid var(--stu-border);
+  font-size: 13px;
+  font-weight: 600;
+}
+.nav-pills .nav-link.active {
+  background: var(--stu-navy);
+  border-color: var(--stu-navy);
+  color: #FFFFFF;
+}

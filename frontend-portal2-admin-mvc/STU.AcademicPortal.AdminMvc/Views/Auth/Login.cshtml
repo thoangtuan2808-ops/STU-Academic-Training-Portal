@@ -1,0 +1,100 @@
+@model AdminLoginRequest
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập Cổng Quản trị – Trường ĐH Công nghệ Sài Gòn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="~/css/admin-theme.css" rel="stylesheet" />
+</head>
+<body class="d-flex flex-column min-vh-100" style="background:linear-gradient(135deg,#0F172A 0%,#1E3A8A 100%);">
+  <div class="container my-auto py-4" style="max-width:960px;">
+    <div class="stu-card overflow-hidden">
+      <div class="row g-0">
+        <div class="col-lg-5 p-4 p-md-5 text-white d-flex flex-column justify-content-between" style="background:linear-gradient(160deg,#172554 0%,#1E3A8A 100%);">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-4">
+              <span class="stu-logo-badge">STU</span>
+              <div>
+                <div class="fw-bold" style="font-size:14px;">ĐẠI HỌC CÔNG NGHỆ SÀI GÒN</div>
+                <div style="font-size:11px;color:#BFDBFE;">Saigon Technology University</div>
+              </div>
+            </div>
+            <h4 class="fw-bold mb-2">Cổng Quản trị &amp; Điều hành Đào tạo</h4>
+            <p class="small" style="color:#CBD5E1;line-height:1.6;">Hệ thống nghiệp vụ tập trung dành cho Ban Giám hiệu, Phòng Đào tạo, Phòng Kế toán, Phòng Công tác Sinh viên, Giáo vụ Khoa và Trung tâm CNTT.</p>
+          </div>
+          <div class="mt-4 pt-3 border-top border-light border-opacity-25" style="font-size:11.5px;color:#BFDBFE;">
+            <div class="mb-1"><i class="bi bi-shield-lock-fill me-2"></i>Khu vực quản trị nội bộ dành cho Cán bộ nhân viên</div>
+            <div><i class="bi bi-geo-alt-fill me-2"></i>180 Cao Lỗ, Phường 4, Quận 8, TP. Hồ Chí Minh</div>
+          </div>
+        </div>
+
+        <div class="col-lg-7 p-4 p-md-5 bg-white d-flex flex-column justify-content-center">
+          <div class="mb-4">
+            <h4 class="fw-bold mb-1" style="color:var(--stu-navy);">Đăng nhập Hệ thống Quản trị</h4>
+            <div class="text-muted small">Vui lòng sử dụng mã tài khoản cán bộ nhân viên do Trung tâm CNTT cấp.</div>
+          </div>
+
+          @if (TempData["Success"] is string okMsg)
+          {
+            <div class="alert alert-success py-2 px-3 small"><i class="bi bi-check-circle-fill me-1"></i>@okMsg</div>
+          }
+          @if (ViewBag.ErrorMessage != null)
+          {
+            <div class="alert alert-danger py-2 px-3 small">
+              <i class="bi bi-exclamation-octagon-fill me-1"></i>@ViewBag.ErrorMessage
+            </div>
+          }
+
+          <form asp-controller="Auth" asp-action="Login" method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div class="mb-3">
+              <label asp-for="Username" class="form-label fw-semibold small">Mã tài khoản CBNV <span class="text-danger">*</span></label>
+              <input asp-for="Username" id="inpUser" class="form-control fw-semibold" placeholder="Nhập mã cán bộ nhân viên" />
+              <span asp-validation-for="Username" class="text-danger small"></span>
+            </div>
+            <div class="mb-2">
+              <label asp-for="Password" class="form-label fw-semibold small">Mật khẩu <span class="text-danger">*</span></label>
+              <input asp-for="Password" id="inpPwd" class="form-control" placeholder="Nhập mật khẩu" />
+              <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+            <div class="d-flex justify-content-end mb-3">
+              <a asp-controller="Auth" asp-action="ForgotPassword" class="small text-decoration-none fw-semibold" style="color:var(--stu-blue);">
+                <i class="bi bi-envelope-exclamation me-1"></i>Quên mật khẩu? Khôi phục bằng OTP Email trường
+              </a>
+            </div>
+            <button type="submit" class="btn btn-stu-navy w-100 py-2 mb-3">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Đăng nhập
+            </button>
+          </form>
+
+          <details class="mt-2 small">
+            <summary class="text-muted" style="cursor:pointer;">Chọn nhanh tài khoản phòng ban dùng thử</summary>
+            <div class="d-grid gap-1 mt-2 p-2 rounded-3 bg-light border">
+              <button type="button" class="btn btn-sm btn-white border text-start py-1" onclick="fillDemo('CV_MINHNV')"><strong>CV_MINHNV</strong> <span class="badge badge-soft-blue float-end">Chuyên viên P.ĐT</span></button>
+              <button type="button" class="btn btn-sm btn-white border text-start py-1" onclick="fillDemo('TP_HAINQ')"><strong>TP_HAINQ</strong> <span class="badge badge-soft-warn float-end">Trưởng P.ĐT</span></button>
+              <button type="button" class="btn btn-sm btn-white border text-start py-1" onclick="fillDemo('KT_HUONGTT')"><strong>KT_HUONGTT</strong> <span class="badge badge-soft-green float-end">Phòng Kế toán</span></button>
+              <button type="button" class="btn btn-sm btn-white border text-start py-1" onclick="fillDemo('CTSV_LANNT')"><strong>CTSV_LANNT</strong> <span class="badge badge-soft-teal float-end">Phòng CTSV</span></button>
+              <button type="button" class="btn btn-sm btn-white border text-start py-1" onclick="fillDemo('GVK_CNTT')"><strong>GVK_CNTT</strong> <span class="badge badge-soft-slate float-end">Giáo vụ Khoa CNTT</span></button>
+              <button type="button" class="btn btn-sm btn-white border text-start py-1" onclick="fillDemo('BGH_HIEUTRUONG')"><strong>BGH_HIEUTRUONG</strong> <span class="badge badge-soft-blue float-end">Ban Giám hiệu</span></button>
+              <button type="button" class="btn btn-sm btn-white border text-start py-1" onclick="fillDemo('IT_ADMIN')"><strong>IT_ADMIN</strong> <span class="badge badge-soft-danger float-end">Trung tâm CNTT</span></button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function fillDemo(u) {
+      document.getElementById('inpUser').value = u;
+      document.getElementById('inpPwd').value = 'Stu@2026';
+    }
+  </script>
+</body>
+</html>
