@@ -29,6 +29,7 @@ public class FileStorageService {
         SYLLABUS_PDF("syllabi", 10 * MB, 0, Set.of(".pdf")),
         STUDENT_AVATAR("avatars", 2 * MB, 0, Set.of(".jpg", ".jpeg", ".png")),
         VIETQR_RECEIPT("sensitive", 5 * MB, 0, Set.of(".jpg", ".jpeg", ".png")),
+        FINANCE_RECEIPT_PDF("sensitive", 10 * MB, 0, Set.of(".pdf")),
         CERTIFICATE_SCAN("sensitive", 5 * MB, 0, Set.of(".jpg", ".jpeg", ".png", ".pdf")),
         BHYT_CARD("sensitive", 5 * MB, 0, Set.of(".jpg", ".jpeg", ".png")),
         VNEID_RESIDENCE("sensitive", 5 * MB, 0, Set.of(".jpg", ".jpeg", ".png")),
@@ -216,6 +217,36 @@ public class FileStorageService {
 
     public String getGeneratedReportOwner(String guidFileName) {
         return generatedReportOwners.get(guidFileName);
+    }
+
+    /**
+     * Stores a system-generated electronic tuition receipt PDF (BM-FIN-01) in sensitive/ Private Storage.
+     */
+    public StoredFile storeGeneratedReceiptPdf(byte[] pdfBytes, String requestedFileName) {
+        if (pdfBytes == null || pdfBytes.length == 0 || !ValidationUtil.hasPdfMagicBytes(pdfBytes)) {
+            throw AppException.of(ErrorCodes.ERR_FILE_001, "Tệp Biên lai điện tử PDF không hợp lệ (%PDF-).");
+        }
+        String fileName;
+        if (requestedFileName != null && !requestedFileName.isBlank()) {
+            validateSafeGuidFileName(requestedFileName);
+            fileName = requestedFileName.toLowerCase(Locale.ROOT).endsWith(".pdf")
+                    ? requestedFileName.trim() : requestedFileName.trim() + ".pdf";
+        } else {
+            fileName = "receipt-" + UUID.randomUUID().toString().substring(0, 8) + "-bm-fin-01.pdf";
+        }
+        Path targetDir = baseDir.resolve("sensitive").normalize();
+        Path targetPath = targetDir.resolve(fileName).normalize();
+        if (!targetPath.startsWith(baseDir)) {
+            throw AppException.of(ErrorCodes.ERR_FILE_001, "Đường dẫn lưu trữ biên lai PDF không hợp lệ.");
+        }
+        try {
+            Files.createDirectories(targetDir);
+            Files.write(targetPath, pdfBytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+        } catch (IOException e) {
+            LOG.error("Failed to store generated receipt PDF at {}", targetPath, e);
+            throw new AppException(500, "ERR-SYS-500", "Không thể lưu Biên lai điện tử PDF vào kho lưu trữ bảo mật.");
+        }
+        return new StoredFile(fileName, fileName, pdfBytes.length, contentTypeForExtension(".pdf"), targetPath);
     }
 
     /**

@@ -94,6 +94,66 @@ public class ApprovalDao {
         }
     }
 
+    public void updateTpdtDecision(Connection conn, int maToTrinh, String nguoiDuyetTpdt, String nextTrangThai)
+            throws SQLException {
+        String sql = "UPDATE dbo.TO_TRINH_PHE_DUYET "
+                + "SET NguoiDuyet_TPDT = ?, NgayDuyet_TPDT = ?, TrangThai = ? "
+                + "WHERE MaToTrinh = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nguoiDuyetTpdt);
+            ps.setTimestamp(2, TimeUtil.nowTimestamp());
+            ps.setNString(3, nextTrangThai);
+            ps.setInt(4, maToTrinh);
+            ps.executeUpdate();
+        }
+    }
+
+    public void updateBghDecision(Connection conn, int maToTrinh, String nguoiDuyetBgh,
+                                  String soQuyetDinh, String nextTrangThai) throws SQLException {
+        String sql = "UPDATE dbo.TO_TRINH_PHE_DUYET "
+                + "SET NguoiDuyet_BGH = ?, NgayDuyet_BGH = ?, "
+                + "    SoQuyetDinh = COALESCE(?, SoQuyetDinh), TrangThai = ? "
+                + "WHERE MaToTrinh = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nguoiDuyetBgh);
+            ps.setTimestamp(2, TimeUtil.nowTimestamp());
+            setNullableString(ps, 3, truncate(soQuyetDinh, 50));
+            ps.setNString(4, nextTrangThai);
+            ps.setInt(5, maToTrinh);
+            ps.executeUpdate();
+        }
+    }
+
+    public List<Map<String, Object>> listByCreatorAndTypes(Connection conn, String nguoiLap, List<String> loaiList)
+            throws SQLException {
+        StringBuilder sql = new StringBuilder(
+                "SELECT MaToTrinh, NguoiLap, NguoiDuyet_TPDT, NguoiDuyet_BGH, LoaiToTrinh, MaThamChieu, "
+                        + "TieuDe, ChiTietCu, ChiTietDeXuat, LyDo, FileMinhChung, SoQuyetDinh, "
+                        + "NgayLap, NgayDuyet_TPDT, NgayDuyet_BGH, TrangThai "
+                        + "FROM dbo.TO_TRINH_PHE_DUYET WHERE NguoiLap = ? ");
+        if (loaiList != null && !loaiList.isEmpty()) {
+            sql.append(" AND LoaiToTrinh IN (");
+            for (int i = 0; i < loaiList.size(); i++) {
+                if (i > 0) sql.append(',');
+                sql.append('?');
+            }
+            sql.append(") ");
+        }
+        sql.append(" ORDER BY NgayLap DESC, MaToTrinh DESC");
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            int idx = 1;
+            ps.setString(idx++, nguoiLap);
+            if (loaiList != null) {
+                for (String t : loaiList) ps.setNString(idx++, t);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) out.add(mapRow(rs));
+            }
+        }
+        return out;
+    }
+
     public ApprovalPage listProposals(String typeFilter, String stageFilter, String keyword,
                                       Integer offset, Integer pageSize, String sortDir) throws SQLException {
         StringBuilder where = new StringBuilder(" WHERE 1=1 ");
@@ -103,8 +163,12 @@ public class ApprovalDao {
             String t = typeFilter.trim().toUpperCase(Locale.ROOT);
             if ("STATUS_CHANGE".equals(t) || "DOI_TRANG_THAI_SV".equals(t)) {
                 where.append(" AND LoaiToTrinh = N'DOI_TRANG_THAI_SV' ");
-            } else if ("LHP_CANCEL".equals(t) || "CANCEL_SECTION".equals(t)) {
-                where.append(" AND LoaiToTrinh IN (N'Hủy lớp học phần', N'Mở lớp đặc thù', N'Hủy lớp sau chốt sổ', N'HUY_THIEU_SI_SO', N'MO_DAC_THU', N'HUY_SAU_CHOT_SO') ");
+            } else if ("LHP_CANCEL".equals(t) || "CANCEL_SECTION".equals(t) || "HUY_LOP".equals(t)) {
+                where.append(" AND LoaiToTrinh IN (N'Hủy lớp học phần', N'Mở lớp đặc thù', N'Hủy lớp sau chốt sổ', N'HUY_LOP', N'HUY_THIEU_SI_SO', N'MO_DAC_THU', N'HUY_SAU_CHOT_SO') ");
+            } else if ("SUA_DIEM".equals(t) || "GRADE_UNLOCK".equals(t)) {
+                where.append(" AND LoaiToTrinh IN (N'SUA_DIEM', N'Điều chỉnh điểm') ");
+            } else if ("TOT_NGHIEP".equals(t) || "GRADUATION".equals(t)) {
+                where.append(" AND LoaiToTrinh IN (N'TOT_NGHIEP', N'Quyết định Tốt nghiệp') ");
             } else {
                 where.append(" AND LoaiToTrinh = ? ");
                 params.add(typeFilter.trim());

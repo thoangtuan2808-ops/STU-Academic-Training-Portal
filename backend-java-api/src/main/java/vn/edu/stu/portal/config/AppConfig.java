@@ -247,4 +247,26 @@ public final class AppConfig {
     public long getMailRetryBackoffMs() {
         return getLong("mail.retryBackoffMs", "STU_MAIL_RETRY_BACKOFF_MS", 3000L);
     }
+
+    // ---- VietQR EMVCo Napas247 ----
+    public String getVietQrBankBin() {
+        return get("vietqr.bankBin", "STU_VIETQR_BANK_BIN", "970436");
+    }
+
+    public String getVietQrBankName() {
+        return get("vietqr.bankName", "STU_VIETQR_BANK_NAME", "Vietcombank");
+    }
+
+    public String getVietQrAccountNo() {
+        return get("vietqr.accountNo", "STU_VIETQR_ACCOUNT_NO", "0071001234567");
+    }
+
+    public String getVietQrAccountName() {
+        return get("vietqr.accountName", "STU_VIETQR_ACCOUNT_NAME", "TRUONG DAI HOC CONG NGHE SAI GON");
+    }
+
+    // ---- Background Scheduler ----
+    public boolean isSchedulerEnabled() {
+        return getBoolean("scheduler.enabled", "STU_SCHEDULER_ENABLED", true);
+    }
 }

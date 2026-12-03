@@ -53,9 +53,14 @@ import java.util.Map;
 public class PlanningServlet extends BaseApiServlet {
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
         String sp = req.getServletPath();
         List<String> segs = getPathSegments(req);
+
+        if (isAttendanceOrMidtermRoute(sp, segs)) {
+            req.getServletContext().getNamedDispatcher("AttendanceAndMidtermServlet").forward(req, resp);
+            return;
+        }
 
         try {
             if ("/api/v1/planning".equals(sp)) {
@@ -125,6 +130,11 @@ public class PlanningServlet extends BaseApiServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
         String sp = req.getServletPath();
         List<String> segs = getPathSegments(req);
+
+        if (isAttendanceOrMidtermRoute(sp, segs)) {
+            req.getServletContext().getNamedDispatcher("AttendanceAndMidtermServlet").forward(req, resp);
+            return;
+        }
 
         try {
             if ("/api/v1/course-sections".equals(sp)) {
@@ -225,9 +235,14 @@ public class PlanningServlet extends BaseApiServlet {
     }
 
     @Override
-    protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
         String sp = req.getServletPath();
         List<String> segs = getPathSegments(req);
+
+        if (isAttendanceOrMidtermRoute(sp, segs)) {
+            req.getServletContext().getNamedDispatcher("AttendanceAndMidtermServlet").forward(req, resp);
+            return;
+        }
 
         try {
             if ("/api/v1/course-sections".equals(sp)) {
@@ -287,6 +302,16 @@ public class PlanningServlet extends BaseApiServlet {
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) {
         // BR-22: Strictly forbid hard deletion of course sections or makeup classes
         throw AppException.of(ErrorCodes.ERR_DATA_002);
+    }
+
+    private static boolean isAttendanceOrMidtermRoute(String sp, List<String> segs) {
+        if (!"/api/v1/course-sections".equals(sp) || segs.size() < 2) {
+            return false;
+        }
+        if ("attendance".equalsIgnoreCase(segs.get(1))) {
+            return true;
+        }
+        return segs.size() >= 3 && "grades".equalsIgnoreCase(segs.get(1)) && "midterm".equalsIgnoreCase(segs.get(2));
     }
 
     private static int parseIntId(String raw) {

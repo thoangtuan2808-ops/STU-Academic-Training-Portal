@@ -19,19 +19,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Student Academic Status Requests & Approval Listing Servlet (UC-11 | API-029, API-030):
+ * Student Academic Status Requests Servlet (UC-11 | API-029):
  * - POST /api/v1/student-status-requests         (API-029: DOI_TRANG_THAI_SV requiring soQuyetDinh & lyDo)
  * - GET  /api/v1/student-status-requests         (convenience alias filtered to STATUS_CHANGE)
- * - GET  /api/v1/approvals?type=STATUS_CHANGE    (API-030: list approval proposals)
- * - GET  /api/v1/approvals/{maToTrinh}           (API-030: single proposal detail)
+ * (Note: /api/v1/approvals & /api/v1/approvals/* including API-030 & API-077 are owned by AppealAndApprovalServlet.)
  */
 @WebServlet(
         name = "StudentStatusServlet",
         urlPatterns = {
                 "/api/v1/student-status-requests",
-                "/api/v1/student-status-requests/*",
-                "/api/v1/approvals",
-                "/api/v1/approvals/*"
+                "/api/v1/student-status-requests/*"
         }
 )
 @MultipartConfig(
