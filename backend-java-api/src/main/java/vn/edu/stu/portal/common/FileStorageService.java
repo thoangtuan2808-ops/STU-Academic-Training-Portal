@@ -220,6 +220,50 @@ public class FileStorageService {
     }
 
     /**
+     * Stores an internal proposal batch manifest JSON (for large API-098 / API-099 approval proposals up to 5,000 rows)
+     * in reports/ Private Storage without requiring schema changes to TO_TRINH_PHE_DUYET.MaThamChieu (VARCHAR(50)).
+     */
+    public String storeProposalManifestJson(String prefix, String jsonContent) {
+        String safePrefix = (prefix == null ? "manifest" : prefix.replaceAll("[^A-Za-z0-9_-]", ""));
+        String fileName = safePrefix + "_" + UUID.randomUUID() + ".json";
+        Path targetDir = baseDir.resolve("reports").normalize();
+        Path targetPath = targetDir.resolve(fileName).normalize();
+        if (!targetPath.startsWith(baseDir)) {
+            throw AppException.of(ErrorCodes.ERR_FILE_001, "Đường dẫn lưu manifest tờ trình không hợp lệ.");
+        }
+        try {
+            Files.createDirectories(targetDir);
+            Files.writeString(targetPath, jsonContent == null ? "{}" : jsonContent,
+                    java.nio.charset.StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        } catch (IOException e) {
+            LOG.error("Failed to store proposal manifest JSON at {}", targetPath, e);
+            throw new AppException(500, "ERR-SYS-500", "Không thể lưu tệp danh sách đối tượng của tờ trình.");
+        }
+        return fileName;
+    }
+
+    /**
+     * Reads a previously stored proposal manifest JSON from reports/ Private Storage.
+     */
+    public String readProposalManifestJson(String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            return null;
+        }
+        validateSafeGuidFileName(fileName);
+        Path candidate = baseDir.resolve("reports").resolve(fileName.trim()).normalize();
+        if (!candidate.startsWith(baseDir) || !Files.isRegularFile(candidate)) {
+            return null;
+        }
+        try {
+            return Files.readString(candidate, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOG.warn("Unable to read proposal manifest JSON {}: {}", fileName, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Stores a system-generated electronic tuition receipt PDF (BM-FIN-01) in sensitive/ Private Storage.
      */
     public StoredFile storeGeneratedReceiptPdf(byte[] pdfBytes, String requestedFileName) {

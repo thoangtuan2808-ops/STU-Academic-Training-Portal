@@ -544,11 +544,32 @@ public class ExamDao {
             }
         }
 
-        // Include locked thesis grades (CS499)
+        // Include locked thesis grades dynamically resolved from student's CTK (fallback CS499 / 10 TC)
+        String thesisCourseCode = "CS499";
         int thesisCredits = 10;
-        try (PreparedStatement ps = conn.prepareStatement("SELECT TOP (1) SoTinChi FROM dbo.MON_HOC WHERE MaMonHoc = 'CS499'");
-             ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) thesisCredits = rs.getInt(1);
+        String thesisLookupSql = "SELECT TOP (1) mh.MaMonHoc, mh.SoTinChi "
+                + "FROM dbo.SINH_VIEN sv "
+                + "INNER JOIN dbo.CT_CHUONG_TRINH_KHUNG ct ON ct.MaCTK = sv.MaCTK "
+                + "INNER JOIN dbo.MON_HOC mh ON mh.MaMonHoc = ct.MaMonHoc "
+                + "WHERE sv.MaSV = ? AND (mh.MaMonHoc LIKE '%499' OR mh.TenMonHoc LIKE N'%Khóa luận%') "
+                + "ORDER BY CASE WHEN mh.MaMonHoc LIKE '%499' THEN 0 ELSE 1 END, mh.SoTinChi DESC";
+        try (PreparedStatement ps = conn.prepareStatement(thesisLookupSql)) {
+            ps.setString(1, maSV);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    thesisCourseCode = rs.getString("MaMonHoc");
+                    thesisCredits = rs.getInt("SoTinChi");
+                } else {
+                    try (PreparedStatement fb = conn.prepareStatement(
+                            "SELECT TOP (1) MaMonHoc, SoTinChi FROM dbo.MON_HOC WHERE MaMonHoc = 'CS499'");
+                         ResultSet fbRs = fb.executeQuery()) {
+                        if (fbRs.next()) {
+                            thesisCourseCode = fbRs.getString("MaMonHoc");
+                            thesisCredits = fbRs.getInt("SoTinChi");
+                        }
+                    }
+                }
+            }
         }
         String sqlThesis = "SELECT DiemHe4 FROM dbo.DANG_KY_KHOA_LUAN "
                 + "WHERE MaSV = ? AND TrangThaiKhoaLuan = N'Đã khóa điểm bảo vệ' AND DiemHe4 IS NOT NULL";
@@ -556,14 +577,16 @@ public class ExamDao {
             ps.setString(1, maSV);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    attempts.add(new GradeCalculationUtil.CourseAttempt("CS499", thesisCredits, rs.getBigDecimal("DiemHe4")));
+                    attempts.add(new GradeCalculationUtil.CourseAttempt(
+                            thesisCourseCode, thesisCredits, rs.getBigDecimal("DiemHe4")));
                 }
             }
         }
 
         GradeCalculationUtil.CpaSummary summary = GradeCalculationUtil.computeCumulativeCpaAndCredits(attempts);
 
-        String updSv = "UPDATE dbo.SINH_VIEN SET TinChiTichLuy = ?, CPA_ToanKhoa = ? WHERE MaSV = ?";
+        String updSv = "UPDATE dbo.SINH_VIEN SET TinChiTichLuy = ?, CPA_ToanKhoa = ? "
+                + "WHERE MaSV = ? AND TrangThaiHocVu <> N'Đã tốt nghiệp'";
         try (PreparedStatement ps = conn.prepareStatement(updSv)) {
             ps.setInt(1, summary.getTinChiTichLuy());
             ps.setBigDecimal(2, summary.getCpaToanKhoa());

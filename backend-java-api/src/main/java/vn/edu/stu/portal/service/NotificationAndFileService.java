@@ -267,9 +267,15 @@ public class NotificationAndFileService {
                         || principal.hasAnyPermission("FIN_VIETQR_RECONCILE", "FIN_REFUND_PROCESS", "AUDIT_VIEW");
 
             case "PHIEU_DIEM_REN_LUYEN":
-                // VNeID & BHYT sensitive images: ONLY owner student or CTSV staff
+                // VNeID & BHYT sensitive images: ONLY owner student or CTSV staff (BR-17 / NFR-02 / AC-26)
                 return me.equalsIgnoreCase(owner.ownerMaSV)
                         || principal.hasAnyPermission("BHYT_EXEMPT_APPROVE", "CTSV_DISCIPLINE_MANAGE", "DRL_CTSV_LOCK");
+
+            case "PHIEU_DIEM_REN_LUYEN_M5":
+                // Optional DRL Section 5 achievement evidence: owner SV, assigned CVHT, or CTSV
+                return me.equalsIgnoreCase(owner.ownerMaSV)
+                        || (owner.nguoiLap != null && me.equalsIgnoreCase(owner.nguoiLap))
+                        || principal.hasAnyPermission("CTSV_DISCIPLINE_MANAGE", "DRL_CTSV_LOCK");
 
             case "CHUNG_CHI_SINH_VIEN":
                 return me.equalsIgnoreCase(owner.ownerMaSV)

@@ -252,12 +252,66 @@ public class AppealAndApprovalDao {
         }
     }
 
+    public int applyAcademicWarningBatch(Connection conn, List<String> maSVs) throws SQLException {
+        if (maSVs == null || maSVs.isEmpty()) return 0;
+        String sql = "UPDATE dbo.SINH_VIEN "
+                + "SET TrangThaiHocVu = N'Cảnh báo học vụ', "
+                + "    SoLanCanhBaoLuyKe = SoLanCanhBaoLuyKe + 1, "
+                + "    CoCanhBaoKyTruoc = 1 "
+                + "WHERE MaSV = ? AND TrangThaiHocVu <> N'Đã tốt nghiệp'";
+        return executeStudentBatch(conn, sql, maSVs);
+    }
+
+    public int liftAcademicWarningBatch(Connection conn, List<String> maSVs) throws SQLException {
+        if (maSVs == null || maSVs.isEmpty()) return 0;
+        String sql = "UPDATE dbo.SINH_VIEN "
+                + "SET TrangThaiHocVu = N'Đang học', CoCanhBaoKyTruoc = 0 "
+                + "WHERE MaSV = ? AND TrangThaiHocVu = N'Cảnh báo học vụ'";
+        return executeStudentBatch(conn, sql, maSVs);
+    }
+
     public void markPreGraduationEligible(Connection conn, String maSV) throws SQLException {
         String sql = "UPDATE dbo.SINH_VIEN SET CoDatTienTN = 1 WHERE MaSV = ? AND TrangThaiHocVu <> N'Đã tốt nghiệp'";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, maSV);
             ps.executeUpdate();
         }
+    }
+
+    public int markPreGraduationEligibleBatch(Connection conn, List<String> maSVs) throws SQLException {
+        if (maSVs == null || maSVs.isEmpty()) return 0;
+        String sql = "UPDATE dbo.SINH_VIEN SET CoDatTienTN = 1 WHERE MaSV = ? AND TrangThaiHocVu <> N'Đã tốt nghiệp'";
+        return executeStudentBatch(conn, sql, maSVs);
+    }
+
+    public int dismissStudentsBatch(Connection conn, List<String> maSVs) throws SQLException {
+        if (maSVs == null || maSVs.isEmpty()) return 0;
+        String sql = "UPDATE dbo.SINH_VIEN SET TrangThaiHocVu = N'Thôi học' "
+                + "WHERE MaSV = ? AND TrangThaiHocVu <> N'Đã tốt nghiệp'";
+        return executeStudentBatch(conn, sql, maSVs);
+    }
+
+    private int executeStudentBatch(Connection conn, String sql, List<String> maSVs) throws SQLException {
+        int total = 0;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            int count = 0;
+            for (String maSV : maSVs) {
+                if (maSV == null || maSV.isBlank()) continue;
+                ps.setString(1, maSV.trim());
+                ps.addBatch();
+                if (++count % 500 == 0) {
+                    for (int r : ps.executeBatch()) {
+                        if (r > 0) total += r;
+                    }
+                }
+            }
+            if (count % 500 != 0) {
+                for (int r : ps.executeBatch()) {
+                    if (r > 0) total += r;
+                }
+            }
+        }
+        return total;
     }
 
     /**
@@ -380,6 +434,66 @@ public class AppealAndApprovalDao {
         return updated;
     }
 
+    public int issueInternalCertificatesByIds(Connection conn, List<Integer> certIds, String approver)
+            throws SQLException {
+        if (certIds == null || certIds.isEmpty()) return 0;
+        String sql = "UPDATE dbo.CHUNG_CHI_SINH_VIEN "
+                + "SET TrangThaiCC = N'Đã cấp phát', NguoiDuyet = COALESCE(NguoiDuyet, ?) "
+                + "WHERE MaCC_SV = ?";
+        int total = 0;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            int count = 0;
+            for (Integer id : certIds) {
+                if (id == null || id <= 0) continue;
+                ps.setString(1, approver);
+                ps.setInt(2, id);
+                ps.addBatch();
+                if (++count % 500 == 0) {
+                    for (int r : ps.executeBatch()) {
+                        if (r > 0) total += r;
+                    }
+                }
+            }
+            if (count % 500 != 0) {
+                for (int r : ps.executeBatch()) {
+                    if (r > 0) total += r;
+                }
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Stage 1 TP.ĐT Graduation Approval (UC-43 / BR-21):
+     * transitions eligible students in the proposal to SINH_VIEN.TrangThaiHocVu = N'Đủ điều kiện tốt nghiệp'
+     * and HO_SO_XET_TOT_NGHIEP.KetQuaXet = N'Đủ ĐK – Trình TP.ĐT' before forwarding to BGH.
+     */
+    public int markGraduationStage1TpdtApproved(Connection conn, int maToTrinh, String maDotXetTN) throws SQLException {
+        String updSv = "UPDATE sv SET sv.TrangThaiHocVu = N'Đủ điều kiện tốt nghiệp' "
+                + "FROM dbo.SINH_VIEN sv "
+                + "INNER JOIN dbo.HO_SO_XET_TOT_NGHIEP hs ON hs.MaSV = sv.MaSV "
+                + "WHERE (hs.MaToTrinh = ? OR (hs.MaToTrinh IS NULL AND hs.MaDotXetTN = ?)) "
+                + "  AND hs.KetQuaXet IN (N'Đủ điều kiện', N'Đủ ĐK – Trình TP.ĐT') "
+                + "  AND sv.TrangThaiHocVu <> N'Đã tốt nghiệp'";
+        int updatedStudents;
+        try (PreparedStatement ps = conn.prepareStatement(updSv)) {
+            ps.setInt(1, maToTrinh);
+            ps.setString(2, maDotXetTN);
+            updatedStudents = ps.executeUpdate();
+        }
+        String updHs = "UPDATE dbo.HO_SO_XET_TOT_NGHIEP "
+                + "SET MaToTrinh = ?, KetQuaXet = N'Đủ ĐK – Trình TP.ĐT' "
+                + "WHERE (MaToTrinh = ? OR (MaToTrinh IS NULL AND MaDotXetTN = ?)) "
+                + "  AND KetQuaXet = N'Đủ điều kiện'";
+        try (PreparedStatement ps = conn.prepareStatement(updHs)) {
+            ps.setInt(1, maToTrinh);
+            ps.setInt(2, maToTrinh);
+            ps.setString(3, maDotXetTN);
+            ps.executeUpdate();
+        }
+        return updatedStudents;
+    }
+
     /**
      * BGH finalizes Graduation Decision (UC-43 / BR-21):
      * marks eligible HO_SO_XET_TOT_NGHIEP as 'Đã tốt nghiệp', assigns unique SoHieuVanBang,
@@ -411,25 +525,34 @@ public class AppealAndApprovalDao {
                 + "SET MaToTrinh = ?, KetQuaXet = N'Đã tốt nghiệp', SoHieuVanBang = ? WHERE MaHoSoTN = ?";
         String freezeSv = "UPDATE dbo.SINH_VIEN SET TrangThaiHocVu = N'Đã tốt nghiệp' WHERE MaSV = ?";
 
-        for (Object[] row : targets) {
-            int maHoSoTN = (Integer) row[0];
-            String maSV = (String) row[1];
-            int nam = (Integer) row[2];
-            String existingVb = (String) row[3];
-            String soHieu = (existingVb != null && !existingVb.isBlank())
-                    ? existingVb : ("VB-" + nam + "-" + maSV);
+        try (PreparedStatement psHs = conn.prepareStatement(updHs);
+             PreparedStatement psSv = conn.prepareStatement(freezeSv)) {
+            for (Object[] row : targets) {
+                int maHoSoTN = (Integer) row[0];
+                String maSV = (String) row[1];
+                int nam = (Integer) row[2];
+                String existingVb = (String) row[3];
+                String soHieu = (existingVb != null && !existingVb.isBlank())
+                        ? existingVb : ("VB-" + nam + "-" + maSV);
 
-            try (PreparedStatement ps = conn.prepareStatement(updHs)) {
-                ps.setInt(1, maToTrinh);
-                ps.setString(2, soHieu);
-                ps.setInt(3, maHoSoTN);
-                ps.executeUpdate();
+                psHs.setInt(1, maToTrinh);
+                psHs.setString(2, soHieu);
+                psHs.setInt(3, maHoSoTN);
+                psHs.addBatch();
+
+                psSv.setString(1, maSV);
+                psSv.addBatch();
+
+                graduated++;
+                if (graduated % 500 == 0) {
+                    psHs.executeBatch();
+                    psSv.executeBatch();
+                }
             }
-            try (PreparedStatement ps = conn.prepareStatement(freezeSv)) {
-                ps.setString(1, maSV);
-                ps.executeUpdate();
+            if (graduated % 500 != 0) {
+                psHs.executeBatch();
+                psSv.executeBatch();
             }
-            graduated++;
         }
         return graduated;
     }

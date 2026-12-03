@@ -169,6 +169,16 @@ public class ApprovalDao {
                 where.append(" AND LoaiToTrinh IN (N'SUA_DIEM', N'Điều chỉnh điểm') ");
             } else if ("TOT_NGHIEP".equals(t) || "GRADUATION".equals(t)) {
                 where.append(" AND LoaiToTrinh IN (N'TOT_NGHIEP', N'Quyết định Tốt nghiệp') ");
+            } else if ("CHUNG_CHI_NOI_BO".equals(t) || "INTERNAL_CERT".equals(t)) {
+                where.append(" AND LoaiToTrinh IN (N'CHUNG_CHI_NOI_BO', N'Cấp chứng chỉ nội bộ') ");
+            } else if ("CANH_BAO_HOC_VU".equals(t) || "ACADEMIC_WARNING".equals(t)) {
+                where.append(" AND LoaiToTrinh IN (N'CANH_BAO_HOC_VU', N'Cảnh báo học vụ') ");
+            } else if ("BUOC_THOI_HOC".equals(t) || "DISMISSAL".equals(t)) {
+                where.append(" AND LoaiToTrinh IN (N'BUOC_THOI_HOC', N'Buộc thôi học') ");
+            } else if ("HOC_BONG".equals(t) || "SCHOLARSHIP".equals(t)) {
+                where.append(" AND LoaiToTrinh IN (N'HOC_BONG', N'Học bổng KKHT') ");
+            } else if ("TIEN_TOT_NGHIEP".equals(t) || "PRE_GRADUATION".equals(t)) {
+                where.append(" AND LoaiToTrinh IN (N'TIEN_TOT_NGHIEP', N'Xét Tiền tốt nghiệp') ");
             } else {
                 where.append(" AND LoaiToTrinh = ? ");
                 params.add(typeFilter.trim());

@@ -268,7 +268,7 @@ public class NotificationAndFileDao {
                 }
             }
 
-            // 6. PHIEU_DIEM_REN_LUYEN (AnhVNeID & AnhTheBHYT - highly sensitive)
+            // 6. PHIEU_DIEM_REN_LUYEN (AnhVNeID & AnhTheBHYT - highly sensitive: owner SV or CTSV only)
             try (PreparedStatement ps = conn.prepareStatement(
                     "SELECT MaSV, AnhTheBHYT FROM dbo.PHIEU_DIEM_REN_LUYEN WHERE AnhVNeID = ? OR AnhTheBHYT = ?")) {
                 ps.setString(1, guidFileName);
@@ -280,6 +280,22 @@ public class NotificationAndFileDao {
                         rec.ownerMaSV = rs.getString("MaSV");
                         rec.displayFileName = guidFileName;
                         rec.financeRelated = guidFileName.equals(rs.getString("AnhTheBHYT"));
+                        return rec;
+                    }
+                }
+            }
+
+            // 6b. PHIEU_DIEM_REN_LUYEN Mục 5 optional evidence stored inside ChiTietDiemJSON (SV owner, assigned CVHT, or CTSV)
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT TOP (1) MaSV, MaCVHT FROM dbo.PHIEU_DIEM_REN_LUYEN WHERE ChiTietDiemJSON LIKE ?")) {
+                ps.setNString(1, "%" + guidFileName + "%");
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        FileOwnershipRecord rec = new FileOwnershipRecord();
+                        rec.sourceTable = "PHIEU_DIEM_REN_LUYEN_M5";
+                        rec.ownerMaSV = rs.getString("MaSV");
+                        rec.nguoiLap = rs.getString("MaCVHT");
+                        rec.displayFileName = guidFileName;
                         return rec;
                     }
                 }

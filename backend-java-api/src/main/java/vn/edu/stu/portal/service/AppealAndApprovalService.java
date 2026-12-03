@@ -587,24 +587,37 @@ public class AppealAndApprovalService {
             throws SQLException {
         int maToTrinh = ((Number) proposal.get("maToTrinh")).intValue();
         String nguoiLap = String.valueOf(proposal.get("nguoiLap"));
-        List<String> studentIds = extractStudentCodes(proposal);
+        Map<String, Object> manifest = loadProposalManifest(proposal);
 
-        for (String maSV : studentIds) {
-            if (kind == ProposalKind.CANH_BAO_HOC_VU) {
-                AppealAndApprovalDao.getInstance().applyAcademicWarningToStudent(conn, maSV);
-            } else {
-                AppealAndApprovalDao.getInstance().markPreGraduationEligible(conn, maSV);
+        int affected;
+        int liftedCount = 0;
+        if (kind == ProposalKind.CANH_BAO_HOC_VU) {
+            List<String> warnList = extractManifestStringList(manifest, "warnStudents");
+            List<String> liftList = extractManifestStringList(manifest, "liftWarningStudents");
+            if (warnList.isEmpty() && liftList.isEmpty()) {
+                warnList = extractStudentCodes(proposal);
             }
+            int warned = AppealAndApprovalDao.getInstance().applyAcademicWarningBatch(conn, warnList);
+            liftedCount = AppealAndApprovalDao.getInstance().liftAcademicWarningBatch(conn, liftList);
+            affected = warned + liftedCount;
+        } else {
+            List<String> studentIds = extractManifestStringList(manifest, "students");
+            if (studentIds.isEmpty()) {
+                studentIds = extractStudentCodes(proposal);
+            }
+            affected = AppealAndApprovalDao.getInstance().markPreGraduationEligibleBatch(conn, studentIds);
         }
+
         ApprovalDao.getInstance().updateTpdtDecision(conn, maToTrinh, approver.getMaTaiKhoan(), "Trưởng P.ĐT đã duyệt");
         long logId = AuditLogDao.getInstance().insert(conn, nguoiLap, approver.getMaTaiKhoan(),
                 "Phê duyệt xét " + proposal.get("loaiToTrinh"), "TO_TRINH_PHE_DUYET", String.valueOf(maToTrinh),
                 Map.of("trangThai", String.valueOf(proposal.get("trangThai"))),
-                Map.of("trangThai", "Trưởng P.ĐT đã duyệt", "affectedStudents", studentIds.size()),
+                Map.of("trangThai", "Trưởng P.ĐT đã duyệt", "affectedStudents", affected, "liftedWarnings", liftedCount),
                 ghiChu.isEmpty() ? String.valueOf(proposal.get("lyDo")) : ghiChu);
 
         Map<String, Object> out = ApprovalDao.getInstance().findById(conn, maToTrinh);
-        out.put("affectedStudents", studentIds.size());
+        out.put("affectedStudents", affected);
+        out.put("liftedWarnings", liftedCount);
         out.put("auditLogId", logId);
         return out;
     }
@@ -618,14 +631,21 @@ public class AppealAndApprovalService {
         String maThamChieu = String.valueOf(proposal.get("maThamChieu"));
 
         if (isStage1Tpdt) {
+            int stage1Affected = 0;
+            if (kind == ProposalKind.TOT_NGHIEP) {
+                // UC-43 / BR-21: TP.ĐT Stage 1 approval moves eligible students to 'Đủ điều kiện tốt nghiệp'
+                stage1Affected = AppealAndApprovalDao.getInstance()
+                        .markGraduationStage1TpdtApproved(conn, maToTrinh, maThamChieu);
+            }
             ApprovalDao.getInstance().updateTpdtDecision(conn, maToTrinh, approver.getMaTaiKhoan(), "Chờ Ban Giám hiệu phê duyệt");
             long logId = AuditLogDao.getInstance().insert(conn, nguoiLap, approver.getMaTaiKhoan(),
                     "Thẩm định TP.ĐT trình BGH (" + proposal.get("loaiToTrinh") + ")",
                     "TO_TRINH_PHE_DUYET", String.valueOf(maToTrinh),
                     Map.of("trangThai", "Chờ Trưởng P.ĐT duyệt"),
-                    Map.of("trangThai", "Chờ Ban Giám hiệu phê duyệt"),
+                    Map.of("trangThai", "Chờ Ban Giám hiệu phê duyệt", "stage1UpdatedStudents", stage1Affected),
                     ghiChu.isEmpty() ? "Trưởng P.ĐT đã thẩm định, trình Ban Giám hiệu ký ban hành QĐ." : ghiChu);
             Map<String, Object> out = ApprovalDao.getInstance().findById(conn, maToTrinh);
+            out.put("stage1UpdatedStudents", stage1Affected);
             out.put("auditLogId", logId);
             return out;
         }
@@ -637,14 +657,26 @@ public class AppealAndApprovalService {
                 ? String.valueOf(proposal.get("soQuyetDinh"))
                 : ("QD-" + TimeUtil.today().getYear() + "-TT" + maToTrinh));
 
+        Map<String, Object> manifest = loadProposalManifest(proposal);
         int affected = 0;
         if (kind == ProposalKind.CHUNG_CHI_NOI_BO) {
-            affected = AppealAndApprovalDao.getInstance().issueInternalCertificatesForProposal(conn, maThamChieu, approver.getMaTaiKhoan());
-        } else if (kind == ProposalKind.BUOC_THOI_HOC) {
-            for (String maSV : extractStudentCodes(proposal)) {
-                AppealAndApprovalDao.getInstance().updateStudentAcademicStatus(conn, maSV, "Thôi học");
-                affected++;
+            List<Integer> certIds = extractManifestIntList(manifest, "certificateIds");
+            if (!certIds.isEmpty()) {
+                affected = AppealAndApprovalDao.getInstance()
+                        .issueInternalCertificatesByIds(conn, certIds, approver.getMaTaiKhoan());
+            } else {
+                affected = AppealAndApprovalDao.getInstance()
+                        .issueInternalCertificatesForProposal(conn, maThamChieu, approver.getMaTaiKhoan());
             }
+        } else if (kind == ProposalKind.BUOC_THOI_HOC) {
+            List<String> studentIds = extractManifestStringList(manifest, "students");
+            if (studentIds.isEmpty()) {
+                studentIds = extractStudentCodes(proposal);
+            }
+            affected = AppealAndApprovalDao.getInstance().dismissStudentsBatch(conn, studentIds);
+        } else if (kind == ProposalKind.HOC_BONG) {
+            List<String> studentIds = extractManifestStringList(manifest, "students");
+            affected = !studentIds.isEmpty() ? studentIds.size() : extractStudentCodes(proposal).size();
         } else if (kind == ProposalKind.TOT_NGHIEP) {
             affected = AppealAndApprovalDao.getInstance().finalizeGraduationDecision(conn, maToTrinh, maThamChieu);
         }
@@ -797,6 +829,66 @@ public class AppealAndApprovalService {
             String t = token.trim().toUpperCase(Locale.ROOT);
             if (ValidationUtil.isValidMaSVFormat(t)) {
                 out.add(t);
+            }
+        }
+        return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> loadProposalManifest(Map<String, Object> proposal) {
+        Object filesObj = proposal.get("minhChungFiles");
+        List<String> candidates = new ArrayList<>();
+        if (filesObj instanceof List<?>) {
+            for (Object o : (List<?>) filesObj) {
+                if (o != null) candidates.add(String.valueOf(o).trim());
+            }
+        }
+        Object rawFile = proposal.get("fileMinhChung");
+        if (rawFile != null) {
+            String s = String.valueOf(rawFile).trim();
+            if (!s.isEmpty() && !s.startsWith("[")) {
+                candidates.add(s);
+            }
+        }
+        for (String fn : candidates) {
+            if (fn.endsWith(".json")) {
+                String json = FileStorageService.getInstance().readProposalManifestJson(fn);
+                if (json != null && !json.isBlank()) {
+                    try {
+                        Map<String, Object> parsed = JsonUtil.mapper().readValue(json, Map.class);
+                        if (parsed != null) return parsed;
+                    } catch (Exception ignored) {
+                        // ignore malformed manifest
+                    }
+                }
+            }
+        }
+        return Map.of();
+    }
+
+    private static List<String> extractManifestStringList(Map<String, Object> manifest, String key) {
+        if (manifest == null || manifest.isEmpty()) return List.of();
+        Object obj = manifest.get(key);
+        if (!(obj instanceof List<?>)) return List.of();
+        List<String> out = new ArrayList<>();
+        for (Object item : (List<?>) obj) {
+            if (item != null && !String.valueOf(item).isBlank()) {
+                out.add(String.valueOf(item).trim().toUpperCase(Locale.ROOT));
+            }
+        }
+        return out;
+    }
+
+    private static List<Integer> extractManifestIntList(Map<String, Object> manifest, String key) {
+        if (manifest == null || manifest.isEmpty()) return List.of();
+        Object obj = manifest.get(key);
+        if (!(obj instanceof List<?>)) return List.of();
+        List<Integer> out = new ArrayList<>();
+        for (Object item : (List<?>) obj) {
+            if (item instanceof Number) {
+                out.add(((Number) item).intValue());
+            } else if (item != null && String.valueOf(item).trim().matches("^\\d+$")) {
+                out.add(Integer.parseInt(String.valueOf(item).trim()));
             }
         }
         return out;
