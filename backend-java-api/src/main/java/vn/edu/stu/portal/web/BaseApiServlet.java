@@ -17,10 +17,12 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.Part;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -255,6 +257,105 @@ public abstract class BaseApiServlet extends HttpServlet {
             }
         }
         return null;
+    }
+
+    protected static Integer nullableIntVal(Map<String, Object> map, String... keys) {
+        if (map == null) {
+            return null;
+        }
+        for (String k : keys) {
+            Object v = map.get(k);
+            if (v == null) {
+                continue;
+            }
+            if (v instanceof Number) {
+                return ((Number) v).intValue();
+            }
+            String s = String.valueOf(v).trim();
+            if (s.isEmpty()) {
+                continue;
+            }
+            try {
+                return Integer.parseInt(s);
+            } catch (NumberFormatException ex) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001, "Trường [" + k + "] phải là số nguyên hợp lệ.");
+            }
+        }
+        return null;
+    }
+
+    protected static int intVal(Map<String, Object> map, int defaultVal, String... keys) {
+        Integer v = nullableIntVal(map, keys);
+        return v != null ? v : defaultVal;
+    }
+
+    protected static Long nullableLongVal(Map<String, Object> map, String... keys) {
+        if (map == null) {
+            return null;
+        }
+        for (String k : keys) {
+            Object v = map.get(k);
+            if (v == null) {
+                continue;
+            }
+            if (v instanceof Number) {
+                return ((Number) v).longValue();
+            }
+            String s = String.valueOf(v).trim();
+            if (s.isEmpty()) {
+                continue;
+            }
+            try {
+                return Long.parseLong(s);
+            } catch (NumberFormatException ex) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001, "Trường [" + k + "] phải là số nguyên hợp lệ.");
+            }
+        }
+        return null;
+    }
+
+    protected static BigDecimal decimalVal(Map<String, Object> map, String... keys) {
+        if (map == null) {
+            return null;
+        }
+        for (String k : keys) {
+            Object v = map.get(k);
+            if (v == null) {
+                continue;
+            }
+            if (v instanceof BigDecimal) {
+                return (BigDecimal) v;
+            }
+            if (v instanceof Number) {
+                return new BigDecimal(String.valueOf(v));
+            }
+            String s = String.valueOf(v).trim();
+            if (s.isEmpty()) {
+                continue;
+            }
+            try {
+                return new BigDecimal(s.replace(',', '.'));
+            } catch (NumberFormatException ex) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001, "Trường [" + k + "] phải là số thập phân hợp lệ.");
+            }
+        }
+        return null;
+    }
+
+    protected static byte[] decodeBase64File(String base64Raw, String fieldLabel) {
+        if (base64Raw == null || base64Raw.isBlank()) {
+            return null;
+        }
+        String clean = base64Raw.trim();
+        int commaIdx = clean.indexOf(',');
+        if (clean.startsWith("data:") && commaIdx >= 0) {
+            clean = clean.substring(commaIdx + 1);
+        }
+        try {
+            return Base64.getDecoder().decode(clean);
+        } catch (IllegalArgumentException ex) {
+            throw AppException.of(ErrorCodes.ERR_FILE_001, "Dữ liệu Base64 của tệp [" + fieldLabel + "] không hợp lệ.");
+        }
     }
 
     // ==================== Response Writing Helpers ====================

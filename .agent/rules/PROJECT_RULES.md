@@ -43,4 +43,7 @@
 \- Sau mỗi pha, bắt buộc chạy build kiểm tra biên dịch (`mvn clean package` / `dotnet build`) và tự sửa hết lỗi compile trước khi báo xong.
 
 \- Không sinh dữ liệu giả trong code Java; mọi API phải đọc/ghi thật trên SQL Server.
-
+### Quy ước phân loại đơn giá tín chỉ (dùng HeSoHocPhi)
+- `NAM_HOC_HOC_KY.DonGiaTinChi` là đơn giá chuẩn cho 1 tín chỉ Lý thuyết (`HeSoHocPhi = 1.00`).
+- Các loại tín chỉ khác quy đổi qua `MON_HOC.HeSoHocPhi` (Lý thuyết `1.00`, Thực hành `1.25`, Thực tập/Đồ án `1.35`, Khóa luận `1.50`; môn lai nhập hệ số quy đổi `>= 1.00`).
+- Mọi tính toán học phí, công nợ và hoàn phí bắt buộc áp dụng công thức: `SoTinChi * DonGiaTinChi * HeSoHocPhi` (tuyệt đối không bỏ qua `HeSoHocPhi`).
