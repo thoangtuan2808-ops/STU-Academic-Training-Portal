@@ -1,0 +1,19 @@
+﻿# Visual Studio / ASP.NET Core MVC
+.vs/
+**/bin/
+**/obj/
+*.suo
+*.user
+*.vsidx
+
+# Java / Maven
+backend-java-api/target/
+*.war
+*.log
+
+# Private Storage (ảnh thẻ, PDF, biên lai VietQR, backup CSDL)
+private-storage/
+
+# OS / Editor
+Thumbs.db
+.DS_Store

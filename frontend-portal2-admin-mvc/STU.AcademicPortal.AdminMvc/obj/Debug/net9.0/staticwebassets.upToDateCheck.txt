@@ -1,2 +1,0 @@
-wwwroot\css\admin-theme.css
-D:\STU-Academic-Training-Portal\frontend-portal2-admin-mvc\STU.AcademicPortal.AdminMvc\wwwroot\css\admin-theme.css

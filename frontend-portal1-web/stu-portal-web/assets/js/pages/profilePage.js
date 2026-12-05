@@ -63,4 +63,48 @@ document.addEventListener("DOMContentLoaded", async () => {
         <div class="readonly-field-val" ${hi ? 'style="color:var(--stu-teal);"' : ""}>${U.escapeHtml(val)}</div>
       </div>
     </div>`).join("");
+
+  // Tải ảnh thẻ sinh viên bảo mật bằng Bearer JWT (sau khi đã render toàn bộ thông tin văn bản)
+  const avatarGuid = (sv.anhTheGuid || "").trim();
+  const CFG = window.STU.CONFIG;
+  const session = API.getSession();
+  if (avatarGuid && !CFG.USE_MOCK && session?.token) {
+    const imgEl = document.getElementById("pf-avatar-img");
+    const placeholderEl = document.getElementById("pf-avatar-placeholder");
+    if (imgEl && placeholderEl) {
+      let avatarBlobUrl = null;
+      const revokeAvatarUrl = () => {
+        if (avatarBlobUrl) {
+          URL.revokeObjectURL(avatarBlobUrl);
+          avatarBlobUrl = null;
+        }
+      };
+      try {
+        const imgRes = await fetch(`${CFG.API_BASE_URL}/files/${encodeURIComponent(avatarGuid)}`, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${session.token}` }
+        });
+        if (imgRes.ok) {
+          const blob = await imgRes.blob();
+          if (blob.type && blob.type.startsWith("image/")) {
+            avatarBlobUrl = URL.createObjectURL(blob);
+            imgEl.onerror = () => {
+              imgEl.classList.add("d-none");
+              placeholderEl.classList.remove("d-none");
+              placeholderEl.classList.add("d-flex");
+              revokeAvatarUrl();
+            };
+            imgEl.alt = `Ảnh thẻ ${sv.hoTen || sv.maSV || "sinh viên"}`.trim();
+            imgEl.src = avatarBlobUrl;
+            imgEl.classList.remove("d-none");
+            placeholderEl.classList.remove("d-flex");
+            placeholderEl.classList.add("d-none");
+            window.addEventListener("pagehide", revokeAvatarUrl, { once: true });
+          }
+        }
+      } catch {
+        // Giữ khung ảnh thẻ mặc định nếu ảnh chưa tồn tại hoặc lỗi mạng
+      }
+    }
+  }
 });

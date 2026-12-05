@@ -91,8 +91,31 @@
       <tbody>
         @foreach (var sv in Model)
         {
+          var avatarUrl = !string.IsNullOrWhiteSpace(sv.AnhTheGuid)
+              ? Url.Action("Get", "Files", new { guid = sv.AnhTheGuid })
+              : null;
           <tr>
-            <td><strong style="color:var(--stu-navy);">@sv.MaSV</strong><div class="small text-muted">@sv.SoCCCD</div></td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                @if (!string.IsNullOrWhiteSpace(avatarUrl))
+                {
+                  <a href="@avatarUrl" target="_blank" rel="noopener" class="d-block flex-shrink-0 rounded-2 overflow-hidden border text-decoration-none" style="width:38px;height:48px;background:#EFF6FF;">
+                    <img src="@avatarUrl" alt="Xem ảnh thẻ @sv.HoTen (@sv.MaSV)" width="38" height="48" loading="lazy" style="width:38px;height:48px;object-fit:cover;display:block;" onerror="this.classList.add('d-none');this.nextElementSibling.classList.remove('d-none');this.nextElementSibling.classList.add('d-flex');" />
+                    <span class="d-none align-items-center justify-content-center text-muted" style="width:38px;height:48px;" aria-hidden="true"><i class="bi bi-person-fill fs-5"></i></span>
+                  </a>
+                }
+                else
+                {
+                  <div class="d-flex align-items-center justify-content-center text-muted flex-shrink-0 rounded-2" style="width:38px;height:48px;border:1px dashed #CBD5E1;background:#F8FAFC;" aria-hidden="true">
+                    <i class="bi bi-person-fill fs-5"></i>
+                  </div>
+                }
+                <div>
+                  <strong style="color:var(--stu-navy);">@sv.MaSV</strong>
+                  <div class="small text-muted">@sv.SoCCCD</div>
+                </div>
+              </div>
+            </td>
             <td><strong>@sv.HoTen</strong> (@sv.GioiTinh)<div class="small text-muted">@sv.EmailTruong • @sv.NgaySinh</div></td>
             <td><strong>@sv.MaLopHC</strong><div class="small" style="color:var(--stu-teal);">@sv.MaCTK</div></td>
             <td class="text-center small"><strong>@sv.TinChiTichLuy TC</strong> • CPA @sv.CpaToanKhoa.ToString("F2") • @sv.TongNgayCTXH.ToString("F1") ngày</td>
@@ -106,10 +129,22 @@
             <td class="text-center text-nowrap">
               @if (User.IsInRole("ROLE_DAOTAO_CV") && sv.TrangThaiHocVu != "Đã tốt nghiệp")
               {
-                <button class="btn btn-sm btn-outline-primary py-0 px-2 me-1" style="font-size:11.5px;"
-                        onclick="openEditSvModal('@sv.MaSV','@sv.HoTen.Replace("'","\\'")','@sv.NgaySinh','@sv.GioiTinh','@sv.SoDienThoai','@sv.MaLopHC','@sv.NoiSinh.Replace("'","\\'")','@sv.DiaChiThuongTru.Replace("'","\\'")')">Sửa</button>
-                <button class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size:11.5px;color:#92400E;"
-                        onclick="openStatusModal('@sv.MaSV','@sv.HoTen.Replace("'","\\'")','@sv.TrangThaiHocVu')">Đổi trạng thái</button>
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" style="font-size:11.5px;"
+                        data-masv="@sv.MaSV"
+                        data-hoten="@sv.HoTen"
+                        data-ngaysinh="@sv.NgaySinh"
+                        data-gioitinh="@sv.GioiTinh"
+                        data-sdt="@sv.SoDienThoai"
+                        data-lophc="@sv.MaLopHC"
+                        data-noisinh="@sv.NoiSinh"
+                        data-dc="@sv.DiaChiThuongTru"
+                        data-avatar-url="@(avatarUrl ?? "")"
+                        onclick="openEditSvModal(this)">Sửa</button>
+                <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size:11.5px;color:#92400E;"
+                        data-masv="@sv.MaSV"
+                        data-hoten="@sv.HoTen"
+                        data-status="@sv.TrangThaiHocVu"
+                        onclick="openStatusModal(this)">Đổi trạng thái</button>
               }
               else if (sv.TrangThaiHocVu == "Đã tốt nghiệp")
               {
@@ -126,12 +161,27 @@
 <!-- Modal Thêm SV mới -->
 <div class="modal fade" id="createSvModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
-    <form asp-action="Create" method="post" class="modal-content">
+    <form asp-action="Create" method="post" enctype="multipart/form-data" class="modal-content">
       <div class="modal-header" style="background:var(--stu-navy);color:#FFF;">
         <h6 class="modal-title fw-bold">Thêm hồ sơ Sinh viên mới (Kiểm tra VAL-17)</h6>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body small">
+        <div class="d-flex align-items-start gap-3 p-2 mb-3 rounded-3 bg-light border">
+          <div class="rounded-2 overflow-hidden flex-shrink-0 d-flex flex-column align-items-center justify-content-center" style="width:60px;height:80px;background:linear-gradient(135deg,#DBEAFE,#BFDBFE);border:1.5px solid var(--stu-navy);color:var(--stu-navy);">
+            <img id="cAvatarPreview" class="d-none" width="60" height="80" fetchpriority="low" alt="Xem trước ảnh thẻ sinh viên mới" style="width:60px;height:80px;object-fit:cover;display:block;" />
+            <div id="cAvatarPlaceholder" class="d-flex flex-column align-items-center justify-content-center" aria-hidden="true">
+              <i class="bi bi-person-fill fs-4 lh-1"></i>
+              <span style="font-size:8px;font-weight:700;">3×4</span>
+            </div>
+          </div>
+          <div class="flex-grow-1">
+            <label for="cAnhThe" class="form-label fw-semibold mb-1">Ảnh thẻ sinh viên (Tùy chọn)</label>
+            <div id="cAnhTheHint" class="text-muted mb-1" style="font-size:11.5px;">Định dạng .jpg, .jpeg, .png • Tối đa 2MB • Khuyến nghị ảnh 3×4.</div>
+            <input type="file" id="cAnhThe" name="anhTheFile" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="form-control form-control-sm" aria-describedby="cAnhTheHint" />
+            <div id="cAnhTheErr" class="text-danger mt-1 d-none" role="alert" style="font-size:11.5px;"></div>
+          </div>
+        </div>
         <div class="row g-2 mb-2">
           <div class="col-6"><label class="form-label fw-semibold">Mã sinh viên *</label><input name="MaSV" class="form-control form-control-sm" value="DH52600501" required /></div>
           <div class="col-6"><label class="form-label fw-semibold">Lớp hành chính *</label><input name="MaLopHC" class="form-control form-control-sm" value="D26_TH01" required /></div>
@@ -161,12 +211,27 @@
 <!-- Modal Sửa hồ sơ SV (Miễn trừ VAL-17 khi chuyển lớp bảo lưu/chuyển ngành) -->
 <div class="modal fade" id="editSvModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
-    <form asp-action="Update" method="post" class="modal-content">
+    <form asp-action="Update" method="post" enctype="multipart/form-data" class="modal-content">
       <div class="modal-header" style="background:var(--stu-blue);color:#FFF;">
         <h6 class="modal-title fw-bold">Cập nhật Hồ sơ gốc Sinh viên</h6>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body small">
+        <div class="d-flex align-items-start gap-3 p-2 mb-3 rounded-3 bg-light border">
+          <div class="rounded-2 overflow-hidden flex-shrink-0 d-flex flex-column align-items-center justify-content-center" style="width:60px;height:80px;background:linear-gradient(135deg,#DBEAFE,#BFDBFE);border:1.5px solid var(--stu-navy);color:var(--stu-navy);">
+            <img id="eAvatarPreview" class="d-none" width="60" height="80" fetchpriority="low" alt="Ảnh thẻ hiện tại của sinh viên" style="width:60px;height:80px;object-fit:cover;display:block;" />
+            <div id="eAvatarPlaceholder" class="d-flex flex-column align-items-center justify-content-center" aria-hidden="true">
+              <i class="bi bi-person-fill fs-4 lh-1"></i>
+              <span style="font-size:8px;font-weight:700;">3×4</span>
+            </div>
+          </div>
+          <div class="flex-grow-1">
+            <label for="eAnhThe" class="form-label fw-semibold mb-1">Cập nhật ảnh thẻ sinh viên</label>
+            <div id="eAnhTheHint" class="text-muted mb-1" style="font-size:11.5px;">Định dạng .jpg, .jpeg, .png • Tối đa 2MB. Để trống nếu giữ nguyên ảnh thẻ hiện tại.</div>
+            <input type="file" id="eAnhThe" name="anhTheFile" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="form-control form-control-sm" aria-describedby="eAnhTheHint" />
+            <div id="eAnhTheErr" class="text-danger mt-1 d-none" role="alert" style="font-size:11.5px;"></div>
+          </div>
+        </div>
         <div class="row g-2 mb-2">
           <div class="col-6"><label class="form-label fw-semibold">Mã SV (Khóa không đổi)</label><input name="MaSV" id="eMaSv" class="form-control form-control-sm bg-light fw-bold" readonly /></div>
           <div class="col-6"><label class="form-label fw-semibold">Lớp HC (Chuyển lớp miễn VAL-17)</label><input name="MaLopHC" id="eLop" class="form-control form-control-sm fw-semibold" required /></div>
@@ -221,21 +286,153 @@
 
 @section Scripts {
   <script>
-    function openEditSvModal(ma, ten, ns, gt, sdt, lop, noisinh, dc) {
-      document.getElementById('eMaSv').value = ma;
-      document.getElementById('eTen').value = ten;
-      document.getElementById('eNs').value = ns;
-      document.getElementById('eGt').value = gt;
-      document.getElementById('eSdt').value = sdt;
-      document.getElementById('eLop').value = lop;
-      document.getElementById('eNoiSinh').value = noisinh;
-      document.getElementById('eDc').value = dc;
-      new bootstrap.Modal(document.getElementById('editSvModal')).show();
+    const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+    const ALLOWED_AVATAR_EXT = /\.(jpe?g|png)$/i;
+    const previewObjectUrls = {};
+    let currentEditAvatarUrl = '';
+
+    function showAvatarPreview(previewId, placeholderId, url) {
+      const img = document.getElementById(previewId);
+      const ph = document.getElementById(placeholderId);
+      if (!img || !ph) return;
+      if (url) {
+        img.onerror = function () {
+          img.classList.add('d-none');
+          img.removeAttribute('src');
+          ph.classList.remove('d-none');
+          ph.classList.add('d-flex');
+        };
+        img.src = url;
+        img.classList.remove('d-none');
+        ph.classList.remove('d-flex');
+        ph.classList.add('d-none');
+      } else {
+        img.classList.add('d-none');
+        img.removeAttribute('src');
+        ph.classList.remove('d-none');
+        ph.classList.add('d-flex');
+      }
     }
-    function openStatusModal(ma, ten, oldSt) {
-      document.getElementById('stMaSv').value = ma;
-      document.getElementById('stSvInfo').innerHTML = `Sinh viên: <strong>${ma} – ${ten}</strong> • Hiện tại: <strong>${oldSt}</strong>`;
-      new bootstrap.Modal(document.getElementById('statusModal')).show();
+
+    function revokePreviewUrl(key) {
+      if (previewObjectUrls[key]) {
+        URL.revokeObjectURL(previewObjectUrls[key]);
+        delete previewObjectUrls[key];
+      }
+    }
+
+    function clearAvatarError(inputId, hintId, errId) {
+      const input = document.getElementById(inputId);
+      const errEl = document.getElementById(errId);
+      if (input) {
+        input.removeAttribute('aria-invalid');
+        input.setAttribute('aria-describedby', hintId);
+      }
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('d-none');
+      }
+    }
+
+    function setAvatarError(input, hintId, errEl, message) {
+      input.value = '';
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', `${errEl.id} ${hintId}`);
+      errEl.textContent = message;
+      errEl.classList.remove('d-none');
+    }
+
+    function bindAvatarInput(inputId, hintId, previewId, placeholderId, errId, getFallbackUrl) {
+      const input = document.getElementById(inputId);
+      const errEl = document.getElementById(errId);
+      if (!input || !errEl) return;
+
+      input.addEventListener('change', function () {
+        revokePreviewUrl(inputId);
+        clearAvatarError(inputId, hintId, errId);
+
+        const file = input.files && input.files[0];
+        if (!file) {
+          showAvatarPreview(previewId, placeholderId, getFallbackUrl());
+          return;
+        }
+        if (!ALLOWED_AVATAR_EXT.test(file.name)) {
+          setAvatarError(input, hintId, errEl, 'Ảnh thẻ chỉ chấp nhận định dạng .jpg, .jpeg hoặc .png.');
+          showAvatarPreview(previewId, placeholderId, getFallbackUrl());
+          return;
+        }
+        if (file.size > MAX_AVATAR_BYTES) {
+          setAvatarError(input, hintId, errEl, 'Ảnh thẻ vượt quá dung lượng tối đa 2MB. Vui lòng chọn ảnh nhỏ hơn.');
+          showAvatarPreview(previewId, placeholderId, getFallbackUrl());
+          return;
+        }
+        const objUrl = URL.createObjectURL(file);
+        previewObjectUrls[inputId] = objUrl;
+        showAvatarPreview(previewId, placeholderId, objUrl);
+      });
+    }
+
+    bindAvatarInput('cAnhThe', 'cAnhTheHint', 'cAvatarPreview', 'cAvatarPlaceholder', 'cAnhTheErr', () => '');
+    bindAvatarInput('eAnhThe', 'eAnhTheHint', 'eAvatarPreview', 'eAvatarPlaceholder', 'eAnhTheErr', () => currentEditAvatarUrl);
+
+    const createModalEl = document.getElementById('createSvModal');
+    if (createModalEl) {
+      createModalEl.addEventListener('hidden.bs.modal', function () {
+        revokePreviewUrl('cAnhThe');
+        const inp = document.getElementById('cAnhThe');
+        if (inp) inp.value = '';
+        clearAvatarError('cAnhThe', 'cAnhTheHint', 'cAnhTheErr');
+        showAvatarPreview('cAvatarPreview', 'cAvatarPlaceholder', '');
+      });
+    }
+
+    const editModalEl = document.getElementById('editSvModal');
+    if (editModalEl) {
+      editModalEl.addEventListener('hidden.bs.modal', function () {
+        revokePreviewUrl('eAnhThe');
+        const inp = document.getElementById('eAnhThe');
+        if (inp) inp.value = '';
+        clearAvatarError('eAnhThe', 'eAnhTheHint', 'eAnhTheErr');
+      });
+    }
+
+    function openEditSvModal(btn) {
+      const d = btn.dataset;
+      document.getElementById('eMaSv').value = d.masv || '';
+      document.getElementById('eTen').value = d.hoten || '';
+      document.getElementById('eNs').value = d.ngaysinh || '';
+      document.getElementById('eGt').value = d.gioitinh || 'Nam';
+      document.getElementById('eSdt').value = d.sdt || '';
+      document.getElementById('eLop').value = d.lophc || '';
+      document.getElementById('eNoiSinh').value = d.noisinh || '';
+      document.getElementById('eDc').value = d.dc || '';
+
+      revokePreviewUrl('eAnhThe');
+      const inp = document.getElementById('eAnhThe');
+      if (inp) inp.value = '';
+      clearAvatarError('eAnhThe', 'eAnhTheHint', 'eAnhTheErr');
+
+      currentEditAvatarUrl = d.avatarUrl || '';
+      const img = document.getElementById('eAvatarPreview');
+      if (img) img.alt = `Ảnh thẻ ${d.hoten || ''} (${d.masv || ''})`.trim();
+      showAvatarPreview('eAvatarPreview', 'eAvatarPlaceholder', currentEditAvatarUrl);
+
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('editSvModal')).show();
+    }
+
+    function openStatusModal(btn) {
+      const d = btn.dataset;
+      document.getElementById('stMaSv').value = d.masv || '';
+      const infoEl = document.getElementById('stSvInfo');
+      infoEl.textContent = '';
+      infoEl.append('Sinh viên: ');
+      const b1 = document.createElement('strong');
+      b1.textContent = `${d.masv || ''} – ${d.hoten || ''}`;
+      infoEl.append(b1, ' • Hiện tại: ');
+      const b2 = document.createElement('strong');
+      b2.textContent = d.status || '';
+      infoEl.append(b2);
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('statusModal')).show();
     }
   </script>
 }

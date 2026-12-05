@@ -169,6 +169,8 @@ public class StudentRecordDto
     public string SoCCCD { get; set; } = string.Empty;
     public string NoiSinh { get; set; } = "TP. Hồ Chí Minh";
     public string DiaChiThuongTru { get; set; } = "180 Cao Lỗ, P.4, Q.8, TP.HCM";
+    public string? AnhTheGuid { get; set; }
+    public string? AnhTheUrl { get; set; }
     public string MaLopHC { get; set; } = string.Empty;
     public string MaNganh { get; set; } = string.Empty;
     public string MaKhoa { get; set; } = string.Empty;
@@ -195,6 +197,8 @@ public class CreateStudentRequest
     public string SoDienThoai { get; set; } = string.Empty;
     public string NoiSinh { get; set; } = "TP. Hồ Chí Minh";
     public string DiaChiThuongTru { get; set; } = string.Empty;
+    public string? AnhTheBase64 { get; set; }
+    public string? AnhTheFileName { get; set; }
 }
 
 public class UpdateStudentRequest
@@ -207,6 +211,8 @@ public class UpdateStudentRequest
     [Required] public string MaLopHC { get; set; } = string.Empty;
     public string NoiSinh { get; set; } = string.Empty;
     public string DiaChiThuongTru { get; set; } = string.Empty;
+    public string? AnhTheBase64 { get; set; }
+    public string? AnhTheFileName { get; set; }
 }
 
 public class ImportErrorRowDto

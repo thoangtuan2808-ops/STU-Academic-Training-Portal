@@ -28,17 +28,70 @@ public class StudentsController : Controller
         return View(list);
     }
 
-    [HttpPost, Authorize(Roles = "ROLE_DAOTAO_CV")]
-    public async Task<IActionResult> Create(CreateStudentRequest request)
+    private const long MaxAvatarBytes = 2L * 1024 * 1024;
+    private static readonly HashSet<string> AllowedAvatarExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
+        ".jpg", ".jpeg", ".png"
+    };
+
+    private static async Task<(bool Ok, string? Error, string? Base64, string? FileName)> TryReadAvatarAsync(IFormFile? anhTheFile)
+    {
+        if (anhTheFile == null || anhTheFile.Length == 0)
+            return (true, null, null, null);
+
+        var ext = Path.GetExtension(anhTheFile.FileName ?? string.Empty);
+        if (!AllowedAvatarExtensions.Contains(ext))
+            return (false, "ERR-FILE-001: Ảnh thẻ sinh viên chỉ chấp nhận định dạng ảnh .jpg, .jpeg hoặc .png.", null, null);
+
+        if (anhTheFile.Length > MaxAvatarBytes)
+            return (false, "ERR-FILE-002: Ảnh thẻ sinh viên vượt quá dung lượng tối đa 2MB.", null, null);
+
+        var payload = await UploadFilePayload.FromFormFileAsync(anhTheFile);
+        if (payload == null || payload.Bytes.Length < 4)
+            return (false, "ERR-FILE-001: Tệp ảnh thẻ sinh viên không hợp lệ hoặc bị rỗng.", null, null);
+
+        var b = payload.Bytes;
+        bool isJpeg = b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
+        bool isPng = b.Length >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47
+                     && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A;
+        if ((ext.Equals(".png", StringComparison.OrdinalIgnoreCase) && !isPng)
+            || (!ext.Equals(".png", StringComparison.OrdinalIgnoreCase) && !isJpeg))
+        {
+            return (false, "ERR-FILE-001: Tệp ảnh thẻ không đúng định dạng JPEG/PNG thật (sai chữ ký Magic Bytes).", null, null);
+        }
+
+        return (true, null, Convert.ToBase64String(payload.Bytes), Path.GetFileName(payload.FileName));
+    }
+
+    [HttpPost, Authorize(Roles = "ROLE_DAOTAO_CV")]
+    public async Task<IActionResult> Create(CreateStudentRequest request, IFormFile? anhTheFile)
+    {
+        var avatar = await TryReadAvatarAsync(anhTheFile);
+        if (!avatar.Ok)
+        {
+            TempData["Error"] = avatar.Error;
+            return RedirectToAction("Index");
+        }
+        request.AnhTheBase64 = avatar.Base64;
+        request.AnhTheFileName = avatar.FileName;
+
         var res = await _api.CreateStudentAsync(User.Identity?.Name ?? "", request);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index");
     }
 
     [HttpPost, Authorize(Roles = "ROLE_DAOTAO_CV")]
-    public async Task<IActionResult> Update(UpdateStudentRequest request)
+    public async Task<IActionResult> Update(UpdateStudentRequest request, IFormFile? anhTheFile)
     {
+        var avatar = await TryReadAvatarAsync(anhTheFile);
+        if (!avatar.Ok)
+        {
+            TempData["Error"] = avatar.Error;
+            return RedirectToAction("Index");
+        }
+        request.AnhTheBase64 = avatar.Base64;
+        request.AnhTheFileName = avatar.FileName;
+
         var res = await _api.UpdateStudentAsync(User.Identity?.Name ?? "", request);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index");
