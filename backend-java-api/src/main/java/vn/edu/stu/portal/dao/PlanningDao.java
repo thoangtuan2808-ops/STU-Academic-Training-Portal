@@ -478,15 +478,26 @@ public class PlanningDao {
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         ScheduleConflictUtil.PeriodRange pr = ScheduleConflictUtil.parseExamShift(rs.getString("CaThi"));
+                        Date ngayThiSql = rs.getDate("NgayThi");
+                        int thuThi = ngayThiSql != null ? ScheduleConflictUtil.toThu(ngayThiSql.toLocalDate()) : 2;
+                        String phongThi = rs.getString("MaPhongThi");
+                        String cb1 = rs.getNString("CanBoCoiThi1");
+                        String cb2 = rs.getNString("CanBoCoiThi2");
+                        String vaiTro = (tenGV != null && !tenGV.isEmpty() && (tenGV.equalsIgnoreCase(cb1) || tenGV.equalsIgnoreCase(cb2)))
+                                || maGV.equalsIgnoreCase(cb1) || maGV.equalsIgnoreCase(cb2)
+                                ? "Cán bộ coi thi" : "Giảng viên chấm thi";
                         Map<String, Object> p = new LinkedHashMap<>();
                         p.put("maCaThi", rs.getString("MaTuiBaiThi"));
                         p.put("maLHP", rs.getString("MaLHP"));
                         p.put("tenMonThi", rs.getNString("TenMonHoc"));
-                        p.put("maPhongThi", rs.getString("MaPhongThi"));
-                        p.put("ngayThi", TimeUtil.formatDate(rs.getDate("NgayThi")));
+                        p.put("maPhongThi", phongThi);
+                        p.put("maPhong", phongThi);
+                        p.put("ngayThi", TimeUtil.formatDate(ngayThiSql));
+                        p.put("thu", thuThi);
                         p.put("caThi", rs.getString("CaThi"));
                         p.put("tietBD", pr.getTietBD());
                         p.put("soTiet", pr.getSoTiet());
+                        p.put("vaiTro", vaiTro);
                         proctoring.add(p);
                     }
                 }

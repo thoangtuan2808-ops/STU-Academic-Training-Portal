@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const convertedSessions = Math.floor(totalLate / 2); // 02 trễ = 01 vắng KP
     const currentAbsentTiet = row.currentStatus === "Vắng không phép" ? cls.soTietBuoi : 0;
     const totalAbsentTiet = row.priorAbsentUnexcusedTiet + currentAbsentTiet + (convertedSessions * cls.soTietBuoi);
-    const pct = (totalAbsentTiet / cls.tongSoTiet) * 100;
+    const pct = (totalAbsentTiet / Math.max(1, cls.tongSoTiet || 45)) * 100;
     return { totalLate, convertedSessions, totalAbsentTiet, pct, isBanWarning: pct > 20.0 };
   }
 
@@ -143,9 +143,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("btn-att-lock").addEventListener("click", async () => {
     if (!confirm(`Xác nhận KHÓA ĐIỂM DANH BUỔI CUỐI lớp ${currentClass.maLHP}? Sau khi khóa, lớp sẽ tự động chuyển sang trạng thái "Chờ điểm thi" và không thể sửa điểm danh.`)) return;
-    // Save current choices first then lock
+    // Save current choices first; abort lock if saving attendance fails
     const items = currentClass.roster.map((r) => ({ maDK_KQHT: r.maDK_KQHT, trangThaiChuyenCan: r.currentStatus }));
-    await API.post(`/course-sections/${currentClass.maLHP}/attendance`, { items });
+    const saveRes = await API.post(`/course-sections/${currentClass.maLHP}/attendance`, { items });
+    if (!saveRes.success) { U.showToast(saveRes.message, "danger"); return; }
     const res = await API.post(`/course-sections/${currentClass.maLHP}/attendance/lock`);
     if (!res.success) { U.showToast(res.message, "danger"); return; }
     U.showToast(res.message, "success", "Đã khóa điểm danh");

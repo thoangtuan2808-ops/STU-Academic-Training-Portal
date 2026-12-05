@@ -51,6 +51,7 @@ public class GraduationDao {
         public int tinChiTichLuy;
         public BigDecimal cpaToanKhoa;
         public BigDecimal tongNgayCTXH;
+        public boolean coDatTienTN;
         public String trangThaiHocVu;
     }
 
@@ -76,7 +77,7 @@ public class GraduationDao {
                 "SELECT sv.MaSV, sv.HoTen, sv.MaLopHC, lhc.NienKhoa AS NienKhoaLop, "
                         + "sv.MaCTK, ctk.MaNganh, ctk.NienKhoaApDung, ctk.TongTinChiChuan, "
                         + "ctk.CPA_ToiThieuTN, ctk.SoNgayCTXH_ToiThieu, "
-                        + "sv.TinChiTichLuy, sv.CPA_ToanKhoa, sv.TongNgayCTXH, sv.TrangThaiHocVu "
+                        + "sv.TinChiTichLuy, sv.CPA_ToanKhoa, sv.TongNgayCTXH, sv.CoDatTienTN, sv.TrangThaiHocVu "
                         + "FROM dbo.SINH_VIEN sv "
                         + "INNER JOIN dbo.LOP_HANH_CHINH lhc ON lhc.MaLopHC = sv.MaLopHC "
                         + "INNER JOIN dbo.CHUONG_TRINH_KHUNG ctk ON ctk.MaCTK = sv.MaCTK ");
@@ -108,6 +109,7 @@ public class GraduationDao {
                     c.tinChiTichLuy = rs.getInt("TinChiTichLuy");
                     c.cpaToanKhoa = rs.getBigDecimal("CPA_ToanKhoa");
                     c.tongNgayCTXH = rs.getBigDecimal("TongNgayCTXH");
+                    c.coDatTienTN = rs.getBoolean("CoDatTienTN");
                     c.trangThaiHocVu = rs.getNString("TrangThaiHocVu");
                     list.add(c);
                 }

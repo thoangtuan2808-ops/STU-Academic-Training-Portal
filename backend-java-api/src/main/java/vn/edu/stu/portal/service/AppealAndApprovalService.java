@@ -342,6 +342,12 @@ public class AppealAndApprovalService {
             String nguoiLap = String.valueOf(proposal.get("nguoiLap"));
             GradeCalculationUtil.assertNotSelfApproval(approver.getMaTaiKhoan(), nguoiLap);
 
+            if (!approver.hasAnyPermission("SV_STATUS_APPROVE", "LHP_CANCEL_APPROVE", "GRADE_UNLOCK_APPROVE",
+                    "ACAD_EVAL_TPDT_APPROVE", "ACAD_EVAL_BGH_DECIDE")) {
+                throw AppException.of(ErrorCodes.ERR_RBAC_001,
+                        "Bạn không có quyền phê duyệt tờ trình này.");
+            }
+
             String currentStage = String.valueOf(proposal.get("trangThai"));
             String loaiRaw = String.valueOf(proposal.get("loaiToTrinh"));
             ProposalKind kind = classifyProposalKind(loaiRaw);

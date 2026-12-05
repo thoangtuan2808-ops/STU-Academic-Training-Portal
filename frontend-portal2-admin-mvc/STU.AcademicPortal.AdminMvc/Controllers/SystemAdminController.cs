@@ -88,31 +88,8 @@ public class SystemAdminController : Controller
             return RedirectToAction("Index", new { tab = "staff" });
         }
 
-        using var ms = new MemoryStream();
-        await xlsxFile.CopyToAsync(ms);
-        List<string[]> rawRows;
-        try
-        {
-            rawRows = SimpleXlsxHelper.ReadFirstSheetRows(ms.ToArray(), skipHeader: true);
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = ex.Message;
-            return RedirectToAction("Index", new { tab = "staff" });
-        }
-
-        var items = rawRows.Select(c => new StaffAccountDto
-        {
-            MaCBNV = c.ElementAtOrDefault(0)?.Trim() ?? "",
-            HoTen = c.ElementAtOrDefault(1)?.Trim() ?? "",
-            EmailTruong = c.ElementAtOrDefault(2)?.Trim() ?? "",
-            PhongBan = c.ElementAtOrDefault(3)?.Trim() ?? "Phòng Đào tạo",
-            ChucDanh = c.ElementAtOrDefault(4)?.Trim() ?? "Chuyên viên",
-            Roles = new List<string> { string.IsNullOrWhiteSpace(c.ElementAtOrDefault(5)) ? "ROLE_DAOTAO_CV" : c[5].Trim() },
-            MaKhoa = string.IsNullOrWhiteSpace(c.ElementAtOrDefault(6)) ? null : c[6].Trim()
-        }).Where(x => !string.IsNullOrWhiteSpace(x.MaCBNV)).ToList();
-
-        var res = await _api.ImportStaffPartialCommitAsync(User.Identity?.Name ?? "", xlsxFile.FileName, items);
+        var payload = await UploadFilePayload.FromFormFileAsync(xlsxFile);
+        var res = await _api.ImportStaffPartialCommitAsync(User.Identity?.Name ?? "", payload!);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index", new { tab = "staff" });
     }
@@ -194,21 +171,8 @@ public class SystemAdminController : Controller
             return RedirectToAction("Index", new { tab = "migration" });
         }
 
-        using var ms = new MemoryStream();
-        await xlsxFile.CopyToAsync(ms);
-        int rowCount;
-        try
-        {
-            var rows = SimpleXlsxHelper.ReadFirstSheetRows(ms.ToArray(), skipHeader: true);
-            rowCount = rows.Count;
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = ex.Message;
-            return RedirectToAction("Index", new { tab = "migration" });
-        }
-
-        var res = await _api.ImportMigrationStepAsync(User.Identity?.Name ?? "", stepNumber, nienKhoa, xlsxFile.FileName, rowCount);
+        var payload = await UploadFilePayload.FromFormFileAsync(xlsxFile);
+        var res = await _api.ImportMigrationStepAsync(User.Identity?.Name ?? "", stepNumber, nienKhoa, payload!);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index", new { tab = "migration" });
     }

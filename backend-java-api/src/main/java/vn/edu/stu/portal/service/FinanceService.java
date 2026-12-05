@@ -369,6 +369,29 @@ public class FinanceService {
                         && ("Chờ thanh toán".equals(status) || "Tạm tính".equals(status));
                 d.put("canToggleBHTN", canToggleBhtn);
                 d.put("courseItems", FinanceDao.getInstance().listCourseTuitionBreakdown(conn, maSV, maHK, donGia));
+                Map<String, Object> lastConfirmed = FinanceDao.getInstance().findLatestConfirmedVietQrForDebt(conn, maCongNo);
+                if (lastConfirmed != null) {
+                    d.put("ngayThu", lastConfirmed.get("thoiGianDoiSoat"));
+                    d.put("maGDNganHang", lastConfirmed.get("maGDNganHang"));
+                    d.put("nguoiDoiSoat", lastConfirmed.get("nguoiDoiSoat"));
+                }
+            }
+
+            AppConfig cfg = AppConfig.getInstance();
+            for (Map<String, Object> tx : txs) {
+                if ("Khởi tạo mã QR".equals(tx.get("trangThai"))) {
+                    BigDecimal amt = tx.get("soTien") instanceof BigDecimal ? (BigDecimal) tx.get("soTien") : BigDecimal.ZERO;
+                    String ref = String.valueOf(tx.get("maThamChieuQR"));
+                    tx.put("vietQrPayload", VietQrEmvCoUtil.buildEmvCoNapas247Payload(
+                            cfg.getVietQrBankBin(), cfg.getVietQrAccountNo(), amt, ref));
+                    tx.put("emvCoMethod", "12");
+                    tx.put("vietQrImageUrl", VietQrEmvCoUtil.buildQuickLinkImageUrl(
+                            cfg.getVietQrBankBin(), cfg.getVietQrAccountNo(), cfg.getVietQrAccountName(), amt, ref));
+                    tx.put("bankBin", cfg.getVietQrBankBin());
+                    tx.put("bankName", cfg.getVietQrBankName());
+                    tx.put("accountNo", cfg.getVietQrAccountNo());
+                    tx.put("accountName", cfg.getVietQrAccountName());
+                }
             }
 
             Map<String, Object> out = new LinkedHashMap<>();
@@ -543,10 +566,14 @@ public class FinanceService {
                                                String actionRaw, String maGDNganHangRaw,
                                                BigDecimal soTienThucNhan, String lyDoTuChoiRaw) throws Exception {
         String action = req(actionRaw, "action").toUpperCase(Locale.ROOT);
+        if ("PARTIAL".equals(action)) {
+            action = "CONFIRM_PARTIAL";
+        }
         if (!"CONFIRM_FULL".equals(action) && !"CONFIRM_PARTIAL".equals(action) && !"REJECT".equals(action)) {
             throw AppException.of(ErrorCodes.ERR_VAL_001,
                     "Hành động đối soát chỉ chấp nhận CONFIRM_FULL, CONFIRM_PARTIAL hoặc REJECT.");
         }
+        final String effectiveAction = action;
 
         return DataSourceProvider.inTransaction(conn -> {
             Map<String, Object> tx = FinanceDao.getInstance().findVietQrById(conn, maGiaoDichQR);
@@ -565,7 +592,7 @@ public class FinanceService {
             BigDecimal tongPhaiThu = (BigDecimal) debt.get("tongPhaiThu");
             BigDecimal daTT = (BigDecimal) debt.get("daThanhToan");
 
-            if ("REJECT".equals(action)) {
+            if ("REJECT".equals(effectiveAction)) {
                 String lyDo = req(lyDoTuChoiRaw, "lyDoTuChoi");
                 if (lyDo.length() > 300) {
                     throw AppException.of(ErrorCodes.ERR_VAL_001, "Lý do từ chối tối đa 300 ký tự.");
@@ -609,12 +636,12 @@ public class FinanceService {
                     || soTienThucNhan.compareTo(BigDecimal.ZERO) <= 0) {
                 throw AppException.of(ErrorCodes.ERR_VAL_001, "Số tiền thực nhận (soTienThucNhan) phải > 0 VNĐ (VAL-08).");
             }
-            if ("CONFIRM_FULL".equals(action) && soTienThucNhan.compareTo(conNo) != 0) {
+            if ("CONFIRM_FULL".equals(effectiveAction) && soTienThucNhan.compareTo(conNo) != 0) {
                 throw AppException.of(ErrorCodes.ERR_VAL_001,
                         "Đối soát CONFIRM_FULL yêu cầu soTienThucNhan (" + soTienThucNhan
                                 + ") phải bằng đúng số còn nợ (" + conNo + " VNĐ).");
             }
-            if ("CONFIRM_PARTIAL".equals(action) && soTienThucNhan.compareTo(conNo) >= 0) {
+            if ("CONFIRM_PARTIAL".equals(effectiveAction) && soTienThucNhan.compareTo(conNo) >= 0) {
                 throw AppException.of(ErrorCodes.ERR_VAL_001,
                         "Đối soát CONFIRM_PARTIAL yêu cầu soTienThucNhan phải nhỏ hơn số còn nợ (" + conNo + " VNĐ).");
             }
@@ -752,10 +779,16 @@ public class FinanceService {
     public Map<String, Object> processRefund(AuthPrincipal actor, int maPhieuHoan,
                                              String hinhThucRaw, String ghiChuRaw) throws Exception {
         String hinhThuc = req(hinhThucRaw, "hinhThucXuLy").toUpperCase(Locale.ROOT);
+        if ("KHAU_TRU".equals(hinhThuc)) {
+            hinhThuc = "KHAU_TRU_KY_SAU";
+        } else if ("HOAN_TIEN".equals(hinhThuc)) {
+            hinhThuc = "CHI_HOAN_TIEN";
+        }
         if (!"KHAU_TRU_KY_SAU".equals(hinhThuc) && !"CHI_HOAN_TIEN".equals(hinhThuc)) {
             throw AppException.of(ErrorCodes.ERR_VAL_001,
                     "Hình thức xử lý hoàn phí chỉ chấp nhận KHAU_TRU_KY_SAU hoặc CHI_HOAN_TIEN.");
         }
+        final String effectiveHinhThuc = hinhThuc;
         String ghiChu = req(ghiChuRaw, "ghiChuChungTu");
         if (ghiChu.length() > 300) {
             throw AppException.of(ErrorCodes.ERR_VAL_001, "Ghi chú chứng từ hoàn phí tối đa 300 ký tự.");
@@ -772,11 +805,11 @@ public class FinanceService {
                         "Phiếu hoàn phí #" + maPhieuHoan + " đã được chốt xử lý trước đó (" + curStatus + ").");
             }
 
-            String nextStatus = "KHAU_TRU_KY_SAU".equals(hinhThuc) ? "Đã khấu trừ kỳ sau" : "Đã chi hoàn tiền";
+            String nextStatus = "KHAU_TRU_KY_SAU".equals(effectiveHinhThuc) ? "Đã khấu trừ kỳ sau" : "Đã chi hoàn tiền";
             FinanceDao.getInstance().updateRefundProcessed(conn, maPhieuHoan, actor.getMaTaiKhoan(), nextStatus, ghiChu);
 
             String appliedNextSemester = null;
-            if ("KHAU_TRU_KY_SAU".equals(hinhThuc)) {
+            if ("KHAU_TRU_KY_SAU".equals(effectiveHinhThuc)) {
                 appliedNextSemester = FinanceDao.getInstance().applyCarryOverToNextSemesterDebt(
                         conn,
                         String.valueOf(old.get("maSV")),
@@ -801,7 +834,7 @@ public class FinanceService {
             AuditLogDao.getInstance().insert(conn, actor.getMaTaiKhoan(), actor.getMaTaiKhoan(),
                     "Xử lý Phiếu Hoàn phí", "PHIEU_HOAN_PHI", String.valueOf(maPhieuHoan),
                     Map.of("trangThai", curStatus),
-                    Map.of("trangThai", nextStatus, "hinhThuc", hinhThuc,
+                    Map.of("trangThai", nextStatus, "hinhThuc", effectiveHinhThuc,
                             "soTienHoan", old.get("soTienHoan"), "appliedNextSemester", String.valueOf(appliedNextSemester)),
                     ghiChu);
             return updated;

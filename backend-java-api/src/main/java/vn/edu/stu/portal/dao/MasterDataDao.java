@@ -810,6 +810,9 @@ public class MasterDataDao {
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> courses = (List<Map<String, Object>>) ctk.get("courses");
             for (Map<String, Object> c : courses) {
+                // Portal 1 friendly aliases alongside FRS keys
+                c.put("tyTrong", c.get("tyTrongQT_GK_CK"));
+                c.put("fileDeCuong", c.get("fileDeCuongPDF"));
                 String mon = String.valueOf(c.get("maMonHoc"));
                 Map<String, Object> g = bestGrades.get(mon);
                 if ("CS499".equalsIgnoreCase(mon) && bestThesis != null) {

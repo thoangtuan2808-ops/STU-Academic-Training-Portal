@@ -2813,4 +2813,114 @@ public class MockJavaCoreApiClient : IJavaCoreApiClient
             return Task.FromResult(ApiEnvelope<string>.Ok(bk.TenBanSaoLuu, $"Đã kiểm tra toàn vẹn & kích hoạt phục hồi CSDL từ bản sao lưu {bk.TenBanSaoLuu} (ước tính RTO ~18 phút)."));
         }
     }
+
+    // ==================== Phase 6 Live-Contract Adapters for Mock Fallback ====================
+    public Task<ApiEnvelope<object>> LogoutAsync()
+        => Task.FromResult(ApiEnvelope<object>.Ok(null, "Đã đăng xuất thành công."));
+
+    public Task<ApiBinaryResult> DownloadFileByGuidAsync(string guid)
+        => Task.FromResult(ApiBinaryResult.Fail(404, "ERR-NOTFOUND-001", $"Mock mode không lưu tệp nhị phân [{guid}]. Vui lòng bật UseMockMode=false để kết nối Java Core API."));
+
+    public Task<ApiBinaryResult> DownloadReceiptPdfAsync(long maCongNo)
+        => Task.FromResult(ApiBinaryResult.Fail(404, "ERR-NOTFOUND-001", $"Mock mode không sinh BM-FIN-01.pdf cho công nợ #{maCongNo}. Vui lòng kết nối Java Core API."));
+
+    public Task<ApiBinaryResult> DownloadStudentImportTemplateAsync()
+    {
+        var bytes = SimpleXlsxHelper.CreateXlsxBytes("TanSinhVien",
+            new[] { "MaSV", "HoTen", "NgaySinh", "GioiTinh", "SoCCCD", "EmailTruong", "MaLopHC" },
+            new[] { new[] { "DH52600201", "Nguyễn Văn An", "2008-05-10", "Nam", "079208009901", "dh52600201@stu.edu.vn", "D26_TH01" } });
+        return Task.FromResult(ApiBinaryResult.Ok(bytes, SimpleXlsxHelper.ContentType, "MauImport_TanSinhVien_STU.xlsx", false));
+    }
+
+    public Task<ApiBinaryResult> DownloadPayrollXlsxAsync(string? maHocKy, string? maKhoa)
+    {
+        var headers = new[] { "MaGV", "HoTen", "MaKhoa", "MaHocKy", "HocVi", "TongTietThucDay", "TongCaCoiThi", "DonGiaTiet", "ThanhTien" };
+        var rows = _payrolls.Select(p => new[] { p.MaGV, p.HoTen, p.MaKhoa, p.MaHocKy, p.HocVi, p.TongTietThucDay.ToString(), p.TongCaCoiThi.ToString(), p.DonGiaTiet.ToString("0"), p.ThanhTien.ToString("0") });
+        return Task.FromResult(ApiBinaryResult.Ok(SimpleXlsxHelper.CreateXlsxBytes("QuyetToanThuLao", headers, rows), SimpleXlsxHelper.ContentType, "BangQuyetToanThuLao.xlsx", false));
+    }
+
+    public Task<ApiBinaryResult> DownloadExamRoomListXlsxAsync(string maTui)
+        => Task.FromResult(ApiBinaryResult.Fail(404, "ERR-NOTFOUND-001", "Vui lòng bật UseMockMode=false để xuất BM-EXAM-01.xlsx từ Java Core API."));
+
+    public Task<ApiBinaryResult> DownloadBlindBagGradesXlsxAsync(string maTui)
+        => Task.FromResult(ApiBinaryResult.Fail(404, "ERR-NOTFOUND-001", "Vui lòng bật UseMockMode=false để xuất BM-EXAM-02.xlsx từ Java Core API."));
+
+    public Task<ApiBinaryResult> DownloadDrlExportXlsxAsync(string maHocKy)
+    {
+        var headers = new[] { "MaPhieuDRL", "MaSV", "HoTen", "MaLopHC", "DiemC1", "DiemC2", "DiemC3", "XepLoai", "TrangThai" };
+        var rows = _drlQueue.Select(d => new[] { d.MaPhieuDRL.ToString(), d.MaSV, d.HoTenSV, d.MaLopHC, d.DiemC1.ToString(), d.DiemC2?.ToString() ?? "", d.DiemC3?.ToString() ?? "", d.XepLoai, d.TrangThaiDRL });
+        return Task.FromResult(ApiBinaryResult.Ok(SimpleXlsxHelper.CreateXlsxBytes("BM-CTSV-01", headers, rows), SimpleXlsxHelper.ContentType, $"BM-CTSV-01_{maHocKy}.xlsx", false));
+    }
+
+    public Task<ApiEnvelope<NotificationItemDto>> CreateNotificationAsync(string actor, string capThongBao, string? maKhoa, string tieuDe, bool coGhimTin, UploadFilePayload pdfFile)
+        => CreateNotificationAsync(actor, capThongBao, maKhoa, tieuDe, coGhimTin, pdfFile.FileName, pdfFile.Bytes.Length, pdfFile.Bytes.Take(5).ToArray());
+
+    public Task<ApiEnvelope<NotificationItemDto>> UpdateNotificationAsync(string actor, int maThongBao, string tieuDe, bool coGhimTin, UploadFilePayload? pdfFile)
+        => UpdateNotificationAsync(actor, maThongBao, tieuDe, coGhimTin, pdfFile?.FileName, pdfFile?.Bytes.Length ?? 0, pdfFile?.Bytes.Take(5).ToArray());
+
+    public Task<ApiEnvelope<ImportPartialResultDto>> ImportStudentsPartialCommitAsync(string actor, UploadFilePayload excelFile)
+    {
+        var parsed = SimpleXlsxHelper.ReadFirstSheetRows(excelFile.Bytes, skipHeader: true);
+        var rows = parsed.Where(c => c.Length >= 6).Select(c => new CreateStudentRequest { MaSV = c[0], HoTen = c[1], EmailTruong = c[2], NgaySinh = c[3], SoCCCD = c[4], MaLopHC = c[5] }).ToList();
+        return ImportStudentsPartialCommitAsync(actor, excelFile.FileName, rows);
+    }
+
+    public Task<ApiEnvelope<ApprovalRequestDto>> RequestStudentStatusChangeAsync(string actor, string maSV, string newStatus, string soQuyetDinh, string lyDo, UploadFilePayload? fileMinhChung)
+        => RequestStudentStatusChangeAsync(actor, maSV, newStatus, soQuyetDinh, lyDo, fileMinhChung?.FileName);
+
+    public Task<ApiEnvelope<ImportPartialResultDto>> ImportLecturersPartialCommitAsync(string actor, UploadFilePayload excelFile)
+    {
+        var parsed = SimpleXlsxHelper.ReadFirstSheetRows(excelFile.Bytes, skipHeader: true);
+        var rows = parsed.Where(c => c.Length >= 5).Select(c => new LecturerRecordDto { MaGV = c[0], HoTen = c[1], EmailTruong = c[2], MaKhoa = c[3], HocVi = c[4] }).ToList();
+        return ImportLecturersPartialCommitAsync(actor, excelFile.FileName, rows);
+    }
+
+    public Task<ApiEnvelope<CourseDto>> UpdateCourseSyllabusAsync(string actor, string maMonHoc, int qt, int gk, int ck, UploadFilePayload? syllabusFile)
+        => UpdateCourseSyllabusAsync(actor, maMonHoc, qt, gk, ck, syllabusFile?.FileName);
+
+    public Task<ApiEnvelope<bool>> DeleteHolidayAsync(string actor, string maHocKy, string maKyNghi)
+        => DeleteHolidayAsync(actor, maKyNghi);
+
+    public Task<ApiEnvelope<ApprovalRequestDto>> RequestCancelSectionsAsync(string actor, List<string> maLHPList, string loaiDeXuat, string lyDo, UploadFilePayload? fileMinhChung)
+        => RequestCancelSectionsAsync(actor, maLHPList, loaiDeXuat, lyDo, fileMinhChung?.FileName);
+
+    public Task<ApiEnvelope<ApprovalRequestDto>> CreateGradeUnlockRequestAsync(string actor, CreateGradeUnlockRequest request, List<UploadFilePayload>? files)
+    {
+        request.FileNames = files?.Select(f => f.FileName).ToList() ?? new List<string>();
+        return CreateGradeUnlockRequestAsync(actor, request);
+    }
+
+    public Task<ApiEnvelope<ImportPartialResultDto>> ImportDisciplineResultsAsync(string actor, string maHocKy, UploadFilePayload excelFile)
+    {
+        var parsed = SimpleXlsxHelper.ReadFirstSheetRows(excelFile.Bytes, skipHeader: true);
+        var rows = parsed.Where(c => !string.IsNullOrWhiteSpace(c.ElementAtOrDefault(0)))
+            .Select(c => (c[0].Trim(), (c.ElementAtOrDefault(1) ?? "Dat").Trim().ToLowerInvariant() is "dat" or "đạt" or "1" or "true", (c.ElementAtOrDefault(2) ?? "Dat").Trim().ToLowerInvariant() is "dat" or "đạt" or "1" or "true")).ToList();
+        return ImportDisciplineResultsAsync(actor, excelFile.FileName, rows);
+    }
+
+    public Task<ApiEnvelope<ImportPartialResultDto>> ImportActivityParticipantsAsync(string actor, string maHoatDong, UploadFilePayload excelFile)
+    {
+        var parsed = SimpleXlsxHelper.ReadFirstSheetRows(excelFile.Bytes, skipHeader: true);
+        var maSvList = parsed.Select(c => c.ElementAtOrDefault(0)?.Trim() ?? "").Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+        return ImportActivityParticipantsAsync(actor, maHoatDong, excelFile.FileName, maSvList);
+    }
+
+    public Task<ApiEnvelope<ImportPartialResultDto>> ImportStaffPartialCommitAsync(string actor, UploadFilePayload excelFile)
+    {
+        var parsed = SimpleXlsxHelper.ReadFirstSheetRows(excelFile.Bytes, skipHeader: true);
+        var rows = parsed.Where(c => !string.IsNullOrWhiteSpace(c.ElementAtOrDefault(0))).Select(c => new StaffAccountDto
+        {
+            MaCBNV = c[0].Trim(), HoTen = c.ElementAtOrDefault(1)?.Trim() ?? "", EmailTruong = c.ElementAtOrDefault(2)?.Trim() ?? "",
+            PhongBan = c.ElementAtOrDefault(3)?.Trim() ?? "Phòng Đào tạo", ChucDanh = c.ElementAtOrDefault(4)?.Trim() ?? "Chuyên viên",
+            Roles = new List<string> { string.IsNullOrWhiteSpace(c.ElementAtOrDefault(5)) ? "ROLE_DAOTAO_CV" : c[5].Trim() },
+            MaKhoa = string.IsNullOrWhiteSpace(c.ElementAtOrDefault(6)) ? null : c[6].Trim()
+        }).ToList();
+        return ImportStaffPartialCommitAsync(actor, excelFile.FileName, rows);
+    }
+
+    public Task<ApiEnvelope<MigrationStepStatusDto>> ImportMigrationStepAsync(string actor, int stepNumber, string nienKhoa, UploadFilePayload excelFile)
+    {
+        var parsed = SimpleXlsxHelper.ReadFirstSheetRows(excelFile.Bytes, skipHeader: true);
+        return ImportMigrationStepAsync(actor, stepNumber, nienKhoa, excelFile.FileName, parsed.Count);
+    }
 }

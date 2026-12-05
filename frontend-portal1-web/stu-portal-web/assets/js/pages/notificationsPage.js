@@ -24,7 +24,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const kw = (document.getElementById("noti-search").value || "").trim().toLowerCase();
     const filtered = allNotifications.filter((n) => {
       if (n.capThongBao !== currentTab) return false;
-      if (kw && !n.tieuDe.toLowerCase().includes(kw) && !n.fileName.toLowerCase().includes(kw)) return false;
+      const title = (n.tieuDe || "").toLowerCase();
+      const fname = (n.fileName || n.filePdfName || "").toLowerCase();
+      if (kw && !title.includes(kw) && !fname.includes(kw)) return false;
       return true;
     });
 
@@ -54,13 +56,18 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>`).join("");
 
     container.querySelectorAll("[data-view-pdf]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const noti = allNotifications.find((x) => x.id === Number(btn.dataset.viewPdf));
+      btn.addEventListener("click", async () => {
+        const noti = allNotifications.find((x) => Number(x.id ?? x.maThongBao) === Number(btn.dataset.viewPdf));
         if (!noti) return;
-        document.getElementById("pdf-modal-title").textContent = noti.fileName;
-        document.getElementById("pdf-doc-heading").textContent = noti.tieuDe;
-        document.getElementById("pdf-doc-meta").textContent = `Đơn vị ban hành: ${noti.nguoiDang}  •  Ngày đăng: ${U.formatDateTimeVn(noti.ngayDang)} (+07:00)  •  Dung lượng: ${noti.fileSize}`;
-        document.getElementById("pdf-doc-body").textContent = noti.summary;
+        const guid = noti.filePdfGuid || noti.fileName || noti.filePdfName;
+        if (!window.STU.CONFIG.USE_MOCK && guid) {
+          await API.downloadFile(`/files/${encodeURIComponent(guid)}`, noti.fileName || noti.filePdfName || "thongbao.pdf", true);
+          return;
+        }
+        document.getElementById("pdf-modal-title").textContent = noti.fileName || noti.filePdfName || "";
+        document.getElementById("pdf-doc-heading").textContent = noti.tieuDe || "";
+        document.getElementById("pdf-doc-meta").textContent = `Đơn vị ban hành: ${noti.nguoiDang}  •  Ngày đăng: ${U.formatDateTimeVn(noti.ngayDang)} (+07:00)  •  Dung lượng: ${noti.fileSize || noti.fileSizeText || ""}`;
+        document.getElementById("pdf-doc-body").textContent = noti.summary || noti.tomTat || "";
         new bootstrap.Modal(document.getElementById("pdfViewerModal")).show();
       });
     });

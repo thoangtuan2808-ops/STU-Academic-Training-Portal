@@ -92,6 +92,41 @@
 </div>
 
 <!-- Khối Biểu đồ BI theo phạm vi phân quyền -->
+@{
+    var stDist = Model.Kpi1Academic?.StudentStatusDistribution ?? new Dictionary<string, int>();
+    int stDangHoc = stDist.GetValueOrDefault("Đang học");
+    int stCanhBao = stDist.GetValueOrDefault("Cảnh báo học vụ");
+    int stDuDkTn = stDist.GetValueOrDefault("Đủ điều kiện tốt nghiệp");
+    int stBaoLuu = stDist.GetValueOrDefault("Bảo lưu");
+    int stThoiHoc = stDist.GetValueOrDefault("Thôi học");
+    int stDaTn = stDist.GetValueOrDefault("Đã tốt nghiệp");
+    int stMax = Math.Max(1, new[] { stDangHoc, stCanhBao, stDuDkTn, stBaoLuu, stThoiHoc, stDaTn }.Max());
+    int BarW(int v) => v <= 0 ? 4 : Math.Max(8, (int)Math.Round(v * 160.0 / stMax));
+
+    var gDist = Model.Kpi1Academic?.LockedGradeDistribution ?? new Dictionary<string, int>();
+    int gTotal = Math.Max(1, Model.Kpi1Academic?.TotalLockedGrades ?? gDist.Values.Sum());
+    int gA = gDist.GetValueOrDefault("A"), gB = gDist.GetValueOrDefault("B"), gC = gDist.GetValueOrDefault("C"), gD = gDist.GetValueOrDefault("D"), gF = gDist.GetValueOrDefault("F");
+    int Pct(int n, int tot) => tot <= 0 ? 0 : (int)Math.Round(n * 100.0 / tot);
+    int gPctA = Pct(gA, gTotal), gPctB = Pct(gB, gTotal), gPctC = Pct(gC, gTotal), gPctD = Pct(gD, gTotal), gPctF = Pct(gF, gTotal);
+    int ColH(int p) => p <= 0 ? 4 : Math.Max(8, (int)Math.Round(p * 1.2));
+
+    var finTotalRec = Model.Kpi2Finance?.TotalReceivableVnd ?? 0m;
+    var finRemaining = Model.Kpi2Finance?.TotalRemainingDebtVnd ?? 0m;
+    var finConfirmedVnd = Model.Kpi2Finance?.ConfirmedRevenueVnd ?? 0m;
+    double circ = 351.86;
+    double pctVal = Math.Clamp((double)Model.CollectionPercent, 0, 100);
+    double dashPaid = Math.Round(circ * pctVal / 100.0, 1);
+    double dashRem = Math.Round(circ - dashPaid, 1);
+
+    var drlDist = Model.Kpi3Ctsv?.Drl6LevelDistribution ?? new Dictionary<string, int>();
+    int drlTotal = Model.Kpi3Ctsv?.TotalLockedDrl ?? drlDist.Values.Sum();
+    int drlXs = drlDist.GetValueOrDefault("Xuất sắc");
+    int drlTot = drlDist.GetValueOrDefault("Tốt");
+    int drlKha = drlDist.GetValueOrDefault("Khá");
+    int drlTb = drlDist.GetValueOrDefault("Trung bình");
+    int drlYeu = drlDist.GetValueOrDefault("Yếu");
+    int drlKem = drlDist.GetValueOrDefault("Kém");
+}
 <div class="row g-3 mb-4">
   @if (Model.ShowAcademicBlock)
   {
@@ -101,30 +136,30 @@
         <svg viewBox="0 0 300 180" width="100%" height="180">
           <line x1="92" y1="8" x2="92" y2="170" stroke="#CBD5E1"/>
           <text x="86" y="25" text-anchor="end" font-size="10.5" fill="#1E293B">Đang học</text>
-          <rect x="94" y="13" width="160" height="16" rx="4" fill="#16A34A"/><text x="258" y="25" font-size="10" fill="#15803D" font-weight="700">16.180</text>
+          <rect x="94" y="13" width="@BarW(stDangHoc)" height="16" rx="4" fill="#16A34A"/><text x="@(98 + BarW(stDangHoc))" y="25" font-size="10" fill="#15803D" font-weight="700">@stDangHoc.ToString("N0")</text>
           <text x="86" y="53" text-anchor="end" font-size="10.5" fill="#1E293B">Cảnh báo HV</text>
-          <rect x="94" y="41" width="52" height="16" rx="4" fill="#D97706"/><text x="150" y="53" font-size="10" fill="#B45309" font-weight="700">1.056</text>
+          <rect x="94" y="41" width="@BarW(stCanhBao)" height="16" rx="4" fill="#D97706"/><text x="@(98 + BarW(stCanhBao))" y="53" font-size="10" fill="#B45309" font-weight="700">@stCanhBao.ToString("N0")</text>
           <text x="86" y="81" text-anchor="end" font-size="10.5" fill="#1E293B">Đủ ĐK TN</text>
-          <rect x="94" y="69" width="58" height="16" rx="4" fill="#0F766E"/><text x="156" y="81" font-size="10" fill="#0F766E" font-weight="700">1.184</text>
+          <rect x="94" y="69" width="@BarW(stDuDkTn)" height="16" rx="4" fill="#0F766E"/><text x="@(98 + BarW(stDuDkTn))" y="81" font-size="10" fill="#0F766E" font-weight="700">@stDuDkTn.ToString("N0")</text>
           <text x="86" y="109" text-anchor="end" font-size="10.5" fill="#1E293B">Bảo lưu</text>
-          <rect x="94" y="97" width="24" height="16" rx="4" fill="#64748B"/><text x="122" y="109" font-size="10" fill="#475569" font-weight="700">340</text>
+          <rect x="94" y="97" width="@BarW(stBaoLuu)" height="16" rx="4" fill="#64748B"/><text x="@(98 + BarW(stBaoLuu))" y="109" font-size="10" fill="#475569" font-weight="700">@stBaoLuu.ToString("N0")</text>
           <text x="86" y="137" text-anchor="end" font-size="10.5" fill="#1E293B">Thôi học</text>
-          <rect x="94" y="125" width="16" height="16" rx="4" fill="#DC2626"/><text x="114" y="137" font-size="10" fill="#DC2626" font-weight="700">195</text>
+          <rect x="94" y="125" width="@BarW(stThoiHoc)" height="16" rx="4" fill="#DC2626"/><text x="@(98 + BarW(stThoiHoc))" y="137" font-size="10" fill="#DC2626" font-weight="700">@stThoiHoc.ToString("N0")</text>
           <text x="86" y="165" text-anchor="end" font-size="10.5" fill="#1E293B">Đã tốt nghiệp</text>
-          <rect x="94" y="153" width="124" height="16" rx="4" fill="#1E3A8A"/><text x="222" y="165" font-size="10" fill="#1E3A8A" font-weight="700">29.850</text>
+          <rect x="94" y="153" width="@BarW(stDaTn)" height="16" rx="4" fill="#1E3A8A"/><text x="@(98 + BarW(stDaTn))" y="165" font-size="10" fill="#1E3A8A" font-weight="700">@stDaTn.ToString("N0")</text>
         </svg>
       </div>
     </div>
     <div class="col-lg-4">
       <div class="stu-card p-3 h-100">
-        <div class="fw-bold small mb-2" style="color:var(--stu-navy);">Phân bố Điểm chữ A–F (Chỉ tính điểm đã khóa sổ)</div>
+        <div class="fw-bold small mb-2" style="color:var(--stu-navy);">Phân bố Điểm chữ A–F (Chỉ tính điểm đã khóa sổ: @(Model.Kpi1Academic?.TotalLockedGrades ?? 0))</div>
         <svg viewBox="0 0 280 175" width="100%" height="175">
           <line x1="20" y1="145" x2="265" y2="145" stroke="#CBD5E1" stroke-width="1.5"/>
-          <rect x="30" y="69" width="34" height="76" rx="4" fill="#16A34A"/><text x="47" y="63" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803D">24%</text><text x="47" y="162" text-anchor="middle" font-size="11.5" font-weight="700">A</text>
-          <rect x="78" y="31" width="34" height="114" rx="4" fill="#2563EB"/><text x="95" y="25" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E3A8A">36%</text><text x="95" y="162" text-anchor="middle" font-size="11.5" font-weight="700">B</text>
-          <rect x="126" y="72" width="34" height="73" rx="4" fill="#0F766E"/><text x="143" y="66" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F766E">23%</text><text x="143" y="162" text-anchor="middle" font-size="11.5" font-weight="700">C</text>
-          <rect x="174" y="110" width="34" height="35" rx="4" fill="#D97706"/><text x="191" y="104" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B45309">11%</text><text x="191" y="162" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
-          <rect x="222" y="126" width="34" height="19" rx="4" fill="#DC2626"/><text x="239" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#DC2626">6%</text><text x="239" y="162" text-anchor="middle" font-size="11.5" font-weight="700">F</text>
+          <rect x="30" y="@(145 - ColH(gPctA))" width="34" height="@ColH(gPctA)" rx="4" fill="#16A34A"/><text x="47" y="@(139 - ColH(gPctA))" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803D">@gPctA% (@gA)</text><text x="47" y="162" text-anchor="middle" font-size="11.5" font-weight="700">A</text>
+          <rect x="78" y="@(145 - ColH(gPctB))" width="34" height="@ColH(gPctB)" rx="4" fill="#2563EB"/><text x="95" y="@(139 - ColH(gPctB))" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E3A8A">@gPctB% (@gB)</text><text x="95" y="162" text-anchor="middle" font-size="11.5" font-weight="700">B</text>
+          <rect x="126" y="@(145 - ColH(gPctC))" width="34" height="@ColH(gPctC)" rx="4" fill="#0F766E"/><text x="143" y="@(139 - ColH(gPctC))" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F766E">@gPctC% (@gC)</text><text x="143" y="162" text-anchor="middle" font-size="11.5" font-weight="700">C</text>
+          <rect x="174" y="@(145 - ColH(gPctD))" width="34" height="@ColH(gPctD)" rx="4" fill="#D97706"/><text x="191" y="@(139 - ColH(gPctD))" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B45309">@gPctD% (@gD)</text><text x="191" y="162" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+          <rect x="222" y="@(145 - ColH(gPctF))" width="34" height="@ColH(gPctF)" rx="4" fill="#DC2626"/><text x="239" y="@(139 - ColH(gPctF))" text-anchor="middle" font-size="10.5" font-weight="700" fill="#DC2626">@gPctF% (@gF)</text><text x="239" y="162" text-anchor="middle" font-size="11.5" font-weight="700">F</text>
         </svg>
       </div>
     </div>
@@ -138,16 +173,15 @@
         <div class="d-flex align-items-center justify-content-around pt-2">
           <svg viewBox="0 0 160 160" width="144" height="144">
             <circle cx="80" cy="80" r="56" fill="none" stroke="#E2E8F0" stroke-width="20"/>
-            <circle cx="80" cy="80" r="56" fill="none" stroke="#0F766E" stroke-width="20" stroke-dasharray="307.5 352" transform="rotate(-90 80 80)"/>
-            <circle cx="80" cy="80" r="56" fill="none" stroke="#D97706" stroke-width="20" stroke-dasharray="22 352" stroke-dashoffset="-307.5" transform="rotate(-90 80 80)"/>
-            <circle cx="80" cy="80" r="56" fill="none" stroke="#DC2626" stroke-width="20" stroke-dasharray="22.5 352" stroke-dashoffset="-329.5" transform="rotate(-90 80 80)"/>
-            <text x="80" y="76" text-anchor="middle" font-size="18" font-weight="800" fill="#0F766E">87.4%</text>
+            <circle cx="80" cy="80" r="56" fill="none" stroke="#0F766E" stroke-width="20" stroke-dasharray="@dashPaid.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) 352" transform="rotate(-90 80 80)"/>
+            <circle cx="80" cy="80" r="56" fill="none" stroke="#DC2626" stroke-width="20" stroke-dasharray="@dashRem.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) 352" stroke-dashoffset="-@dashPaid.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" transform="rotate(-90 80 80)"/>
+            <text x="80" y="76" text-anchor="middle" font-size="18" font-weight="800" fill="#0F766E">@Model.CollectionPercent.ToString("0.0")%</text>
             <text x="80" y="92" text-anchor="middle" font-size="9.5" fill="#64748B">Đã gạch nợ</text>
           </svg>
           <div class="small">
-            <div><span class="badge" style="background:#0F766E;">&nbsp;</span> Đã thu đủ: <strong>@Model.ConfirmedRevenueBillion Tỷ</strong></div>
-            <div class="mt-1"><span class="badge" style="background:#D97706;">&nbsp;</span> TT 1 phần: <strong>11,7 Tỷ</strong></div>
-            <div class="mt-1"><span class="badge" style="background:#DC2626;">&nbsp;</span> Còn nợ: <strong>12,1 Tỷ</strong></div>
+            <div><span class="badge" style="background:#0F766E;">&nbsp;</span> Đã thu: <strong>@finConfirmedVnd.ToString("N0") đ</strong></div>
+            <div class="mt-1"><span class="badge" style="background:#64748B;">&nbsp;</span> Phải thu: <strong>@finTotalRec.ToString("N0") đ</strong></div>
+            <div class="mt-1"><span class="badge" style="background:#DC2626;">&nbsp;</span> Còn nợ: <strong>@finRemaining.ToString("N0") đ</strong></div>
           </div>
         </div>
       </div>
@@ -159,16 +193,16 @@
     <div class="@(Model.ShowAcademicBlock && Model.ShowFinanceBlock ? "col-12" : "col-lg-6")">
       <div class="stu-card p-3 h-100">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="fw-bold small" style="color:var(--stu-navy);">Phân bố Xếp loại Điểm rèn luyện 6 mức (Đã chốt Cấp Trường)</span>
+          <span class="fw-bold small" style="color:var(--stu-navy);">Phân bố Xếp loại Điểm rèn luyện 6 mức (Đã chốt Cấp Trường: @drlTotal phiếu)</span>
           <span class="badge badge-soft-teal">BHYT miễn thu: @Model.BhytApprovedCount.ToString("N0") • Miễn giảm CS: @Model.PolicyExemptionCount</span>
         </div>
         <div class="row g-2 small text-center">
-          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-success fs-5">18%</div><div>Xuất sắc (90–100)</div></div></div>
-          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-primary fs-5">34%</div><div>Tốt (80–89)</div></div></div>
-          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold" style="color:var(--stu-teal);font-size:1.25rem;">31%</div><div>Khá (65–79)</div></div></div>
-          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-warning fs-5">12%</div><div>Trung bình (50–64)</div></div></div>
-          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-danger fs-5">4%</div><div>Yếu (35–49)</div></div></div>
-          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-secondary fs-5">1%</div><div>Kém (&lt; 35)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-success fs-5">@Pct(drlXs, drlTotal)%</div><div>Xuất sắc (@drlXs)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-primary fs-5">@Pct(drlTot, drlTotal)%</div><div>Tốt (@drlTot)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold" style="color:var(--stu-teal);font-size:1.25rem;">@Pct(drlKha, drlTotal)%</div><div>Khá (@drlKha)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-warning fs-5">@Pct(drlTb, drlTotal)%</div><div>Trung bình (@drlTb)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-danger fs-5">@Pct(drlYeu, drlTotal)%</div><div>Yếu (@drlYeu)</div></div></div>
+          <div class="col-4 col-md-2"><div class="p-2 rounded bg-light border"><div class="fw-bold text-secondary fs-5">@Pct(drlKem, drlTotal)%</div><div>Kém (@drlKem)</div></div></div>
         </div>
       </div>
     </div>

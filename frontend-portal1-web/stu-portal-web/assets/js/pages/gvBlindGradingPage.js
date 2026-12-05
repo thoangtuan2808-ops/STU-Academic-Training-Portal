@@ -128,10 +128,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const tbody = document.getElementById("blind-tbody");
     return activeBag.items.map((it) => {
       const phach = it.soPhachAnDanh;
-      const scoreVal = tbody.querySelector(`.blind-score[data-phach="${phach}"]`)?.value ?? "";
+      const rawVal = (tbody.querySelector(`.blind-score[data-phach="${phach}"]`)?.value ?? "").trim();
       const vangThi = !!tbody.querySelector(`.blind-absent[data-phach="${phach}"]`)?.checked;
       const ghiChuBaiThi = tbody.querySelector(`.blind-note[data-phach="${phach}"]`)?.value ?? "";
-      return { soPhachAnDanh: phach, diemThiPhach: scoreVal, vangThi, ghiChuBaiThi };
+      const diemThiPhach = vangThi ? 0 : (rawVal === "" ? null : Number(rawVal));
+      return { soPhachAnDanh: phach, diemThiPhach, vangThi, ghiChuBaiThi };
     });
   }
 
@@ -158,9 +159,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadBags(activeBag.maTuiBaiThi);
   });
 
-  // Export anonymous CSV template
-  document.getElementById("btn-export-bm02").addEventListener("click", () => {
+  // Export real BM-EXAM-02.xlsx (5 anonymous columns) via Java Core API
+  document.getElementById("btn-export-bm02").addEventListener("click", async () => {
     if (!activeBag) return;
+    if (!window.STU.CONFIG.USE_MOCK) {
+      await API.downloadFile(
+        `/exams/bags/${encodeURIComponent(activeBag.maTuiBaiThi)}/grades/export`,
+        `BM-EXAM-02_${activeBag.maTuiBaiThi}.xlsx`,
+        false
+      );
+      return;
+    }
     const header = "STT,MaTuiBaiThi,SoPhachAnDanh,DiemThiPhach,GhiChuBaiThi\n";
     const body = activeBag.items.map((it) => `${it.stt},${it.maTuiBaiThi},${it.soPhachAnDanh},${it.vangThi ? "VANG" : (it.diemThiPhach ?? "")},"${(it.ghiChuBaiThi || "").replace(/"/g, '""')}"`).join("\n");
     const blob = new Blob(["\uFEFF" + header + body], { type: "text/csv;charset=utf-8;" });

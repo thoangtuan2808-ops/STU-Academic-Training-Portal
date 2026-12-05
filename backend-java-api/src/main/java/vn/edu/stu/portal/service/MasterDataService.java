@@ -481,6 +481,43 @@ public class MasterDataService {
         });
     }
 
+    public Map<String, Object> toggleRoomStatus(AuthPrincipal actor, String maPhongRaw, String requestedStatus) throws Exception {
+        String maPhong = req(maPhongRaw, "maPhong").toUpperCase(Locale.ROOT);
+        return DataSourceProvider.inTransaction(conn -> {
+            Map<String, Object> old = MasterDataDao.getInstance().findRoomById(conn, maPhong);
+            if (old == null) {
+                throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy phòng học [" + maPhong + "].");
+            }
+            String cur = asStr(old.get("trangThai"));
+            String next = (requestedStatus != null && !requestedStatus.isBlank())
+                    ? requestedStatus.trim()
+                    : ("Đang sử dụng".equals(cur) ? "Ngừng áp dụng" : "Đang sử dụng");
+            if (!ROOM_STATUSES.contains(next)) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001,
+                        "Trạng thái phòng chỉ chấp nhận: Đang sử dụng, Bảo trì hoặc Ngừng áp dụng.");
+            }
+            MasterDataDao.getInstance().updateRoom(conn, maPhong, asStr(old.get("tenPhong")),
+                    ((Number) old.get("sucChuaToiDa")).intValue(), asStr(old.get("loaiPhong")), next);
+            Map<String, Object> updated = MasterDataDao.getInstance().findRoomById(conn, maPhong);
+            AuditLogDao.getInstance().insert(conn, actor.getMaTaiKhoan(), null,
+                    "Đổi trạng thái Phòng học (BR-22)", "PHONG_HOC", maPhong,
+                    Map.of("trangThai", cur), Map.of("trangThai", next), "UC-15 / API-038.");
+            return updated;
+        });
+    }
+
+    public void assertCurriculumNotLockedByStudents(String maCTKRaw) throws Exception {
+        String maCTK = req(maCTKRaw, "maCTK").toUpperCase(Locale.ROOT);
+        try (java.sql.Connection conn = DataSourceProvider.getConnection()) {
+            if (MasterDataDao.getInstance().findCurriculumById(conn, maCTK) == null) {
+                throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy Chương trình khung [" + maCTK + "].");
+            }
+            if (MasterDataDao.getInstance().countStudentsUsingCurriculum(conn, maCTK) > 0) {
+                throw AppException.of(ErrorCodes.ERR_PLAN_003);
+            }
+        }
+    }
+
     public List<Map<String, Object>> getSemesterHolidays(String maHocKyRaw) throws Exception {
         String maHK = req(maHocKyRaw, "maHocKy").toUpperCase(Locale.ROOT);
         Map<String, Object> sem = MasterDataDao.getInstance().findSemesterById(maHK);
@@ -522,9 +559,15 @@ public class MasterDataService {
                 }
                 returnObj = Boolean.TRUE;
             } else {
-                // Single holiday add/update mode
+                // Single holiday add/update mode (upsert by maKyNghi)
                 List<Map<String, Object>> single = normalizeHolidayMaps(List.of(body), maHK);
-                nextList = new ArrayList<>(existingList);
+                String newKey = asStr(single.get(0).get("maKyNghi"));
+                nextList = new ArrayList<>();
+                for (Map<String, Object> h : existingList) {
+                    if (newKey.isEmpty() || !newKey.equalsIgnoreCase(asStr(h.get("maKyNghi")))) {
+                        nextList.add(h);
+                    }
+                }
                 nextList.addAll(single);
                 returnObj = single.get(0);
             }
@@ -735,9 +778,9 @@ public class MasterDataService {
         int tongTC = parseIntOrDefault(input.get("tongTinChiChuan"), 135);
         int tyLeTienTN = parseIntOrDefault(input.get("tyLeTinChiTienTN"), 80);
         int soTCNoTienTN = parseIntOrDefault(input.get("soTinChiNoToiDaTienTN"), 8);
-        BigDecimal cpaTienTN = firstDecimal(input, new BigDecimal("2.00"), "cpaToiThieuTienTN", "CPA_ToiThieuTienTN");
-        BigDecimal cpaTN = firstDecimal(input, new BigDecimal("2.00"), "cpaToiThieuTN", "CPA_ToiThieuTN");
-        BigDecimal ctxh = firstDecimal(input, new BigDecimal("10.0"), "soNgayCTXHToiThieu", "SoNgayCTXH_ToiThieu");
+        BigDecimal cpaTienTN = firstDecimal(input, new BigDecimal("2.00"), "cpaToiThieuTienTN", "CPA_ToiThieuTienTN", "cpA_ToiThieuTienTN");
+        BigDecimal cpaTN = firstDecimal(input, new BigDecimal("2.00"), "cpaToiThieuTN", "CPA_ToiThieuTN", "cpA_ToiThieuTN");
+        BigDecimal ctxh = firstDecimal(input, new BigDecimal("10.0"), "soNgayCTXHToiThieu", "SoNgayCTXH_ToiThieu", "soNgayCTXH_ToiThieu");
         String trangThai = firstNonBlank(asStr(input.get("trangThai")), "Đang áp dụng");
 
         validateCurriculumThresholds(tongTC, tyLeTienTN, soTCNoTienTN, cpaTienTN, cpaTN, ctxh, trangThai);
@@ -808,9 +851,9 @@ public class MasterDataService {
                     ? parseIntOrDefault(input.get("tyLeTinChiTienTN"), 0) : ((Number) old.get("tyLeTinChiTienTN")).intValue();
             int soTCNoTienTN = input.containsKey("soTinChiNoToiDaTienTN")
                     ? parseIntOrDefault(input.get("soTinChiNoToiDaTienTN"), -1) : ((Number) old.get("soTinChiNoToiDaTienTN")).intValue();
-            BigDecimal cpaTienTN = firstDecimal(input, (BigDecimal) old.get("cpaToiThieuTienTN"), "cpaToiThieuTienTN", "CPA_ToiThieuTienTN");
-            BigDecimal cpaTN = firstDecimal(input, (BigDecimal) old.get("cpaToiThieuTN"), "cpaToiThieuTN", "CPA_ToiThieuTN");
-            BigDecimal ctxh = firstDecimal(input, (BigDecimal) old.get("soNgayCTXHToiThieu"), "soNgayCTXHToiThieu", "SoNgayCTXH_ToiThieu");
+            BigDecimal cpaTienTN = firstDecimal(input, (BigDecimal) old.get("cpaToiThieuTienTN"), "cpaToiThieuTienTN", "CPA_ToiThieuTienTN", "cpA_ToiThieuTienTN");
+            BigDecimal cpaTN = firstDecimal(input, (BigDecimal) old.get("cpaToiThieuTN"), "cpaToiThieuTN", "CPA_ToiThieuTN", "cpA_ToiThieuTN");
+            BigDecimal ctxh = firstDecimal(input, (BigDecimal) old.get("soNgayCTXHToiThieu"), "soNgayCTXHToiThieu", "SoNgayCTXH_ToiThieu", "soNgayCTXH_ToiThieu");
             String trangThai = firstNonBlank(asStr(input.get("trangThai")), asStr(old.get("trangThai")));
             validateCurriculumThresholds(tongTC, tyLeTienTN, soTCNoTienTN, cpaTienTN, cpaTN, ctxh, trangThai);
 
@@ -908,9 +951,9 @@ public class MasterDataService {
                     ? parseIntOrDefault(input.get("tyLeTinChiTienTN"), 0) : ((Number) src.get("tyLeTinChiTienTN")).intValue();
             int soTCNoTienTN = input.containsKey("soTinChiNoToiDaTienTN")
                     ? parseIntOrDefault(input.get("soTinChiNoToiDaTienTN"), -1) : ((Number) src.get("soTinChiNoToiDaTienTN")).intValue();
-            BigDecimal cpaTienTN = firstDecimal(input, (BigDecimal) src.get("cpaToiThieuTienTN"), "cpaToiThieuTienTN", "CPA_ToiThieuTienTN");
-            BigDecimal cpaTN = firstDecimal(input, (BigDecimal) src.get("cpaToiThieuTN"), "cpaToiThieuTN", "CPA_ToiThieuTN");
-            BigDecimal ctxh = firstDecimal(input, (BigDecimal) src.get("soNgayCTXHToiThieu"), "soNgayCTXHToiThieu", "SoNgayCTXH_ToiThieu");
+            BigDecimal cpaTienTN = firstDecimal(input, (BigDecimal) src.get("cpaToiThieuTienTN"), "cpaToiThieuTienTN", "CPA_ToiThieuTienTN", "cpA_ToiThieuTienTN");
+            BigDecimal cpaTN = firstDecimal(input, (BigDecimal) src.get("cpaToiThieuTN"), "cpaToiThieuTN", "CPA_ToiThieuTN", "cpA_ToiThieuTN");
+            BigDecimal ctxh = firstDecimal(input, (BigDecimal) src.get("soNgayCTXHToiThieu"), "soNgayCTXHToiThieu", "SoNgayCTXH_ToiThieu", "soNgayCTXH_ToiThieu");
             String trangThai = firstNonBlank(asStr(input.get("trangThai")), "Đang áp dụng");
 
             validateCurriculumThresholds(tongTC, tyLeTienTN, soTCNoTienTN, cpaTienTN, cpaTN, ctxh, trangThai);
@@ -1217,12 +1260,22 @@ public class MasterDataService {
                 m.put("maKyNghi", asStr(src.get("maKyNghi")));
                 m.put("maHocKy", maHK);
                 m.put("tenNgayLe", asStr(src.get("tenNgayLe")));
-                m.put("tuNgay", asStr(src.get("tuNgay")));
-                m.put("denNgay", asStr(src.get("denNgay")));
+                m.put("tuNgay", normalizeDateToIso(asStr(src.get("tuNgay"))));
+                m.put("denNgay", normalizeDateToIso(asStr(src.get("denNgay"))));
                 out.add(m);
             }
         }
         return out;
+    }
+
+    private static String normalizeDateToIso(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim();
+        if (s.matches("^\\d{2}/\\d{2}/\\d{4}$")) {
+            String[] parts = s.split("/");
+            return parts[2] + "-" + parts[1] + "-" + parts[0];
+        }
+        return s;
     }
 
     private static String req(String val, String field) {

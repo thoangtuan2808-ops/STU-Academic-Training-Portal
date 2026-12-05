@@ -28,12 +28,32 @@ window.STU.AuthGuard = (function () {
     }
 
     const user = session.user;
+    const CFG = window.STU.CONFIG;
+    const now = Date.now();
+
     // Kiểm tra Absolute Timeout (8 giờ - NFR-01)
-    const maxMs = window.STU.CONFIG.ABSOLUTE_TIMEOUT_HOURS * 3600 * 1000;
-    if (user.loginAt && (Date.now() - user.loginAt) > maxMs) {
+    const maxMs = (user.absoluteTimeoutHours || CFG.ABSOLUTE_TIMEOUT_HOURS || 8) * 3600 * 1000;
+    if (user.loginAt && (now - user.loginAt) > maxMs) {
       window.STU.ApiClient.clearSession();
       window.location.href = "login.html?reason=timeout";
       return null;
+    }
+
+    // Kiểm tra Idle Timeout (NFR-01: 60 phút SV / 30 phút GV-CVHT)
+    const isStudent = (user.roles || []).includes("ROLE_SINHVIEN");
+    const idleMins = user.idleTimeoutMinutes || (isStudent ? CFG.IDLE_TIMEOUT_MINUTES_SV : CFG.IDLE_TIMEOUT_MINUTES_GV) || 60;
+    const lastKey = CFG.STORAGE_KEYS.LAST_ACTIVITY || "stu_last_activity_at";
+    const lastAct = Number(localStorage.getItem(lastKey) || user.loginAt || now);
+    if ((now - lastAct) > idleMins * 60 * 1000) {
+      window.STU.ApiClient.clearSession();
+      window.location.href = "login.html?reason=timeout";
+      return null;
+    }
+    localStorage.setItem(lastKey, String(now));
+    if (!window.__stuIdleBound) {
+      window.__stuIdleBound = true;
+      const bump = () => window.STU.ApiClient.touchActivity?.();
+      ["click", "keydown"].forEach((ev) => document.addEventListener(ev, bump, { passive: true }));
     }
 
     // Kiểm tra Khóa cổng quá hạn học phí (chỉ áp dụng cho Sinh viên - BR-23)

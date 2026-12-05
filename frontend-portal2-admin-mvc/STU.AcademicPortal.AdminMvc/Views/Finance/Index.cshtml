@@ -82,7 +82,7 @@
                 </div>
                 <div class="d-flex flex-wrap gap-1">
                   <button type="submit" name="Action" value="CONFIRM_FULL" class="btn btn-sm btn-stu-teal flex-fill">Xác nhận đủ 100%</button>
-                  <button type="submit" name="Action" value="PARTIAL" class="btn btn-sm btn-outline-warning fw-semibold" style="color:#92400E;">TT một phần</button>
+                  <button type="submit" name="Action" value="CONFIRM_PARTIAL" class="btn btn-sm btn-outline-warning fw-semibold" style="color:#92400E;">TT một phần</button>
                   <button type="submit" name="Action" value="REJECT" class="btn btn-sm btn-outline-danger fw-semibold">Từ chối</button>
                 </div>
               </form>
@@ -90,7 +90,16 @@
             else
             {
               <div class="p-2 rounded bg-light border mt-2">
-                @if (!string.IsNullOrEmpty(item.SoBienLai)) { <div class="text-success fw-bold"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Đã phát hành Biên lai: @item.SoBienLai (Mã GD: @item.MaGDNganHang)</div> }
+                @if (!string.IsNullOrEmpty(item.SoBienLai) || item.TrangThai == "Đã xác nhận")
+                {
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="text-success fw-bold"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Biên lai: @(string.IsNullOrEmpty(item.SoBienLai) ? "BM-FIN-01.pdf" : item.SoBienLai) (Mã GD: @item.MaGDNganHang)</span>
+                    @if (item.MaCongNo > 0)
+                    {
+                      <a asp-controller="Files" asp-action="ReceiptPdf" asp-route-maCongNo="@item.MaCongNo" target="_blank" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;"><i class="bi bi-file-earmark-pdf me-1"></i>Tải BM-FIN-01.pdf</a>
+                    }
+                  </div>
+                }
                 @if (!string.IsNullOrEmpty(item.LyDoTuChoi)) { <div class="text-danger">Lý do từ chối: @item.LyDoTuChoi</div> }
               </div>
             }
@@ -138,6 +147,10 @@ else if (activeTab == "debts")
               <td class="text-center">
                 @if (d.CoKhoaCongHocPhi) { <span class="badge bg-danger"><i class="bi bi-lock-fill me-1"></i>Khóa cổng HP</span> }
                 else { <span class="badge @(d.ConNo == 0 ? "badge-soft-green" : "badge-soft-warn")">@d.TrangThaiCongNo</span> }
+                @if (d.ConNo == 0 && d.DaThanhToan > 0 && d.MaCongNo > 0)
+                {
+                  <div class="mt-1"><a asp-controller="Files" asp-action="ReceiptPdf" asp-route-maCongNo="@d.MaCongNo" target="_blank" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:10.5px;"><i class="bi bi-file-earmark-pdf me-1"></i>BM-FIN-01.pdf</a></div>
+                }
               </td>
             </tr>
           }
@@ -237,8 +250,8 @@ else if (activeTab == "refunds")
                   <form asp-action="ProcessRefund" method="post" class="d-inline-flex gap-1 align-items-center">
                     <input type="hidden" name="maPhieuHoan" value="@r.MaPhieuHoan" />
                     <input name="ghiChu" class="form-control form-control-sm" style="width:165px;" placeholder="Số chứng từ chi / ghi chú..." />
-                    <button type="submit" name="hinhThuc" value="KHAU_TRU" class="btn btn-sm btn-stu-teal py-1 px-2" style="font-size:11px;">Khấu trừ</button>
-                    <button type="submit" name="hinhThuc" value="HOAN_TIEN" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size:11px;">Chi hoàn</button>
+                    <button type="submit" name="hinhThuc" value="KHAU_TRU_KY_SAU" class="btn btn-sm btn-stu-teal py-1 px-2" style="font-size:11px;">Khấu trừ</button>
+                    <button type="submit" name="hinhThuc" value="CHI_HOAN_TIEN" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size:11px;">Chi hoàn</button>
                   </form>
                 }
               </td>
@@ -302,11 +315,13 @@ else if (activeTab == "refunds")
     <div class="modal-content">
       <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold" id="rcTitle">Ảnh biên lai chuyển khoản</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
       <div class="modal-body text-center small">
-        <div class="p-4 border rounded bg-light mb-2">
-          <i class="bi bi-receipt-cutoff display-4 text-primary"></i>
+        <div class="p-3 border rounded bg-light mb-2">
+          <img id="rcImg" src="" alt="Ảnh biên lai chuyển khoản" class="img-fluid rounded border mb-2 d-none" style="max-height:360px;" />
+          <div id="rcPlaceholder"><i class="bi bi-receipt-cutoff display-4 text-primary"></i></div>
           <div class="fw-bold mt-2" id="rcFile"></div>
           <div class="text-muted mt-1" id="rcMeta"></div>
           <div class="fw-bold text-success mt-2" id="rcAmount"></div>
+          <div class="mt-2"><a id="rcLink" href="#" target="_blank" class="btn btn-sm btn-outline-primary d-none"><i class="bi bi-box-arrow-up-right me-1"></i>Mở tệp gốc trong tab mới</a></div>
         </div>
         <div class="text-muted">Đối chiếu Mã tham chiếu và Số tiền với Sao kê ngân hàng trước khi xác nhận đủ 100%.</div>
       </div>
@@ -318,9 +333,24 @@ else if (activeTab == "refunds")
 <script>
   function openReceipt(refCode, sv, file, amount) {
     document.getElementById('rcTitle').textContent = 'Biên lai VietQR – ' + refCode;
-    document.getElementById('rcFile').textContent = file;
+    document.getElementById('rcFile').textContent = file || '(Chưa có tệp đính kèm)';
     document.getElementById('rcMeta').textContent = 'Sinh viên: ' + sv;
     document.getElementById('rcAmount').textContent = 'Số tiền SV khai báo: ' + amount;
+    var img = document.getElementById('rcImg');
+    var ph = document.getElementById('rcPlaceholder');
+    var lnk = document.getElementById('rcLink');
+    if (file && file.trim()) {
+      var url = '/Files/Get/' + encodeURIComponent(file.trim());
+      img.onload = function () { img.classList.remove('d-none'); ph.classList.add('d-none'); };
+      img.onerror = function () { img.classList.add('d-none'); ph.classList.remove('d-none'); };
+      img.src = url;
+      lnk.href = url;
+      lnk.classList.remove('d-none');
+    } else {
+      img.classList.add('d-none');
+      ph.classList.remove('d-none');
+      lnk.classList.add('d-none');
+    }
     new bootstrap.Modal(document.getElementById('receiptModal')).show();
   }
 </script>

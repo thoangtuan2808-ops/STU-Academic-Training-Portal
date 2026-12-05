@@ -465,11 +465,8 @@ public class MasterDataServlet extends BaseApiServlet {
         List<String> segs = getPathSegments(req);
 
         try {
-            String requestedStatus = null;
-            if (req.getContentLength() > 0) {
-                Map<String, Object> body = readJsonMap(req);
-                requestedStatus = str(body, "trangThai", "status");
-            }
+            Map<String, Object> body = readJsonMap(req);
+            String requestedStatus = str(body, "trangThai", "status");
 
             if ("/api/v1/faculties".equals(sp) && (segs.size() == 1 || (segs.size() == 2 && "status".equalsIgnoreCase(segs.get(1))))) {
                 AuthPrincipal actor = AuthAndRbacFilter.requirePermission(req, "MASTER_ORG_MANAGE");
@@ -494,7 +491,7 @@ public class MasterDataServlet extends BaseApiServlet {
 
             if ("/api/v1/rooms".equals(sp) && (segs.size() == 1 || (segs.size() == 2 && "status".equalsIgnoreCase(segs.get(1))))) {
                 AuthPrincipal actor = AuthAndRbacFilter.requirePermission(req, "MASTER_ROOM_HOLIDAY_MANAGE");
-                writeSuccess(resp, MasterDataService.getInstance().updateRoom(actor, segs.get(0), null, null, null, requestedStatus),
+                writeSuccess(resp, MasterDataService.getInstance().toggleRoomStatus(actor, segs.get(0), requestedStatus),
                         "Cập nhật trạng thái Phòng học thành công.");
                 return;
             }
@@ -509,8 +506,8 @@ public class MasterDataServlet extends BaseApiServlet {
             if ("/api/v1/curricula".equals(sp) && segs.size() == 4
                     && "courses".equalsIgnoreCase(segs.get(1)) && "remove".equalsIgnoreCase(segs.get(3))) {
                 AuthAndRbacFilter.requirePermission(req, "MASTER_CTK_MANAGE");
-                // BR-24 check first, then BR-22 forbids physical deletion of CT_CHUONG_TRINH_KHUNG
-                MasterDataService.getInstance().updateCurriculum(AuthAndRbacFilter.getPrincipal(req), segs.get(0), Map.of());
+                // BR-24 check first without side effects, then BR-22 forbids physical deletion
+                MasterDataService.getInstance().assertCurriculumNotLockedByStudents(segs.get(0));
                 throw AppException.of(ErrorCodes.ERR_DATA_002,
                         "Hệ thống không cho phép xóa cứng môn học khỏi Chương trình khung (BR-22). Vui lòng nhân bản sang phiên bản mới.");
             }

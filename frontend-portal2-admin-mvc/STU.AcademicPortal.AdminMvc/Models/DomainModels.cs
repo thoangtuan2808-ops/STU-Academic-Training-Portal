@@ -1,12 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace STU.AcademicPortal.AdminMvc.Models;
 
 public class JavaCoreApiOptions
 {
-    public bool UseMockMode { get; set; } = true;
+    public bool UseMockMode { get; set; } = false;
     public string BaseUrl { get; set; } = "http://localhost:8080/api/v1";
-    public int TimeoutSeconds { get; set; } = 30;
+    public int TimeoutSeconds { get; set; } = 60;
 }
 
 public class ApiEnvelope<T>
@@ -16,6 +17,7 @@ public class ApiEnvelope<T>
     public string Code { get; set; } = "OK";
     public string Message { get; set; } = string.Empty;
     public T? Data { get; set; }
+    public List<string>? Errors { get; set; }
     public string Timestamp { get; set; } = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).ToString("O");
 
     public static ApiEnvelope<T> Ok(T? data, string message = "Thao tác thành công.", int status = 200) => new()
@@ -23,10 +25,52 @@ public class ApiEnvelope<T>
         Success = true, HttpStatus = status, Code = "OK", Message = message, Data = data
     };
 
-    public static ApiEnvelope<T> Fail(int status, string code, string message) => new()
+    public static ApiEnvelope<T> Fail(int status, string code, string message, List<string>? errors = null) => new()
+    {
+        Success = false, HttpStatus = status, Code = code, Message = message, Errors = errors
+    };
+}
+
+public class ApiBinaryResult
+{
+    public bool Success { get; set; }
+    public int HttpStatus { get; set; } = 200;
+    public string Code { get; set; } = "OK";
+    public string Message { get; set; } = string.Empty;
+    public byte[] Bytes { get; set; } = Array.Empty<byte>();
+    public string ContentType { get; set; } = "application/octet-stream";
+    public string FileName { get; set; } = "download.bin";
+    public bool Inline { get; set; }
+
+    public static ApiBinaryResult Ok(byte[] bytes, string contentType, string fileName, bool inline = false) => new()
+    {
+        Success = true, HttpStatus = 200, Code = "OK", Bytes = bytes, ContentType = contentType, FileName = fileName, Inline = inline
+    };
+
+    public static ApiBinaryResult Fail(int status, string code, string message) => new()
     {
         Success = false, HttpStatus = status, Code = code, Message = message
     };
+}
+
+public class UploadFilePayload
+{
+    public string FileName { get; set; } = string.Empty;
+    public string ContentType { get; set; } = "application/octet-stream";
+    public byte[] Bytes { get; set; } = Array.Empty<byte>();
+
+    public static async Task<UploadFilePayload?> FromFormFileAsync(IFormFile? file)
+    {
+        if (file == null || file.Length == 0) return null;
+        using var ms = new MemoryStream();
+        await file.CopyToAsync(ms);
+        return new UploadFilePayload
+        {
+            FileName = file.FileName,
+            ContentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType,
+            Bytes = ms.ToArray()
+        };
+    }
 }
 
 // ==================== AUTH, OTP & RBAC (UC-01, UC-02) ====================
@@ -87,6 +131,8 @@ public class NotificationItemDto
     public string CapThongBao { get; set; } = "Cấp Trường";
     public string? MaKhoa { get; set; }
     public string NguoiDang { get; set; } = string.Empty;
+    public string FilePdfGuid { get; set; } = string.Empty;
+    public string FileUrl { get; set; } = string.Empty;
     public string FilePdfName { get; set; } = string.Empty;
     public string FileSizeText { get; set; } = "1.2 MB";
     public bool CoGhimTin { get; set; }
@@ -179,6 +225,8 @@ public class ImportPartialResultDto
     public int SuccessRows { get; set; }
     public int ErrorRows { get; set; }
     public int SkippedDuplicates { get; set; }
+    public string? ErrorReportFileGuid { get; set; }
+    public string? ErrorReportFileUrl { get; set; }
     public List<ImportErrorRowDto> Errors { get; set; } = new();
 }
 
@@ -258,6 +306,8 @@ public class CourseDto
     public int TyTrongGK { get; set; } = 30;
     public int TyTrongCK { get; set; } = 50;
     public string FileDeCuong { get; set; } = string.Empty;
+    public string? FileDeCuongPDF { get; set; }
+    public string? FileDeCuongUrl { get; set; }
     public string TrangThai { get; set; } = "Đang áp dụng";
 }
 
@@ -312,8 +362,11 @@ public class CurriculumVersionDto
     public int TongTinChiChuan { get; set; } = 135;
     public int TyLeTinChiTienTN { get; set; } = 80;
     public int SoTinChiNoToiDaTienTN { get; set; } = 8;
+    [JsonPropertyName("cpaToiThieuTienTN")]
     public decimal CPA_ToiThieuTienTN { get; set; } = 2.00m;
+    [JsonPropertyName("cpaToiThieuTN")]
     public decimal CPA_ToiThieuTN { get; set; } = 2.00m;
+    [JsonPropertyName("soNgayCTXHToiThieu")]
     public decimal SoNgayCTXH_ToiThieu { get; set; } = 10.0m;
     public int SoSinhVienDangHoc { get; set; }
     public bool IsLockedByActiveStudents => SoSinhVienDangHoc > 0;
@@ -329,8 +382,11 @@ public class CloneCurriculumRequest
     public int TongTinChiChuan { get; set; } = 135;
     public int TyLeTinChiTienTN { get; set; } = 80;
     public int SoTinChiNoToiDaTienTN { get; set; } = 8;
+    [JsonPropertyName("cpaToiThieuTienTN")]
     public decimal CPA_ToiThieuTienTN { get; set; } = 2.00m;
+    [JsonPropertyName("cpaToiThieuTN")]
     public decimal CPA_ToiThieuTN { get; set; } = 2.00m;
+    [JsonPropertyName("soNgayCTXHToiThieu")]
     public decimal SoNgayCTXH_ToiThieu { get; set; } = 10.0m;
 }
 
@@ -416,6 +472,7 @@ public class FeeConfigDto
     public bool IsLocked { get; set; }
     public decimal DonGiaTinChi { get; set; } = 650000m;
     public decimal PhiBHYT { get; set; } = 884520m;
+    [JsonPropertyName("phiBHTN_TuNguyen")]
     public decimal PhiBHTN_TuNguyen { get; set; } = 150000m;
     public decimal DonGiaCoiThi { get; set; } = 120000m;
     public decimal DinhMucCuNhan { get; set; } = 140000m;
@@ -428,6 +485,7 @@ public class FeeConfigDto
 public class VietQrQueueItemDto
 {
     public long MaGiaoDichQR { get; set; }
+    public long MaCongNo { get; set; }
     public string MaThamChieuQR { get; set; } = string.Empty;
     public string MaSV { get; set; } = string.Empty;
     public string HoTenSV { get; set; } = string.Empty;
@@ -801,6 +859,7 @@ public class GraduationViewModel
     public List<CertCatalogDto> InternalCertTypes { get; set; } = new();
     public List<AcademicEvalSummaryDto> AcademicEvals { get; set; } = new();
     public List<SemesterDto> Semesters { get; set; } = new();
+    public List<LecturerRecordDto> Lecturers { get; set; } = new();
 }
 
 // ==================== SYSTEM ADMIN (UC-03, UC-04, UC-06, UC-07) ====================
@@ -897,6 +956,43 @@ public class SystemAdminViewModel
 }
 
 // ==================== EXECUTIVE BI DASHBOARD (UC-44) ====================
+public class Kpi1AcademicDto
+{
+    public int TotalStudents { get; set; }
+    public int TotalActiveStudents { get; set; }
+    public int TotalLecturers { get; set; }
+    public int TotalOpenSections { get; set; }
+    public Dictionary<string, int> StudentStatusDistribution { get; set; } = new();
+    public Dictionary<string, int> LockedGradeDistribution { get; set; } = new();
+    public int TotalLockedGrades { get; set; }
+    public int GraduationTotalEvaluated { get; set; }
+    public int GraduationPassedCount { get; set; }
+    public decimal GraduationPassRate { get; set; }
+}
+
+public class Kpi2FinanceDto
+{
+    public decimal ConfirmedRevenueVnd { get; set; }
+    public decimal ConfirmedRevenueBillion { get; set; }
+    public int ConfirmedTransactionsCount { get; set; }
+    public decimal TotalReceivableVnd { get; set; }
+    public decimal TotalRemainingDebtVnd { get; set; }
+    public decimal CollectionPercent { get; set; }
+    public int FeeLockedStudents { get; set; }
+    public int PendingTransactions { get; set; }
+    public int Overdue24hTransactions { get; set; }
+}
+
+public class Kpi3CtsvDto
+{
+    public Dictionary<string, int> Drl6LevelDistribution { get; set; } = new();
+    public int TotalLockedDrl { get; set; }
+    public int BhytApprovedCount { get; set; }
+    public int BhytPendingCount { get; set; }
+    public int PolicyExemptionCount { get; set; }
+    public decimal AverageCtxhDays { get; set; }
+}
+
 public class DashboardBiViewModel
 {
     public string SelectedSemester { get; set; } = "HK1_2627";
@@ -907,20 +1003,23 @@ public class DashboardBiViewModel
     public bool ShowCtsvBlock { get; set; } = true;
     public List<SemesterDto> Semesters { get; set; } = new();
     public List<FacultyDto> Faculties { get; set; } = new();
-    public int TotalActiveStudents { get; set; } = 18420;
-    public int TotalLecturers { get; set; } = 680;
-    public int TotalOpenSections { get; set; } = 1045;
-    public decimal ConfirmedRevenueBillion { get; set; } = 164.8m;
-    public decimal CollectionPercent { get; set; } = 87.4m;
-    public int FeeLockedStudents { get; set; } = 312;
+    public Kpi1AcademicDto? Kpi1Academic { get; set; }
+    public Kpi2FinanceDto? Kpi2Finance { get; set; }
+    public Kpi3CtsvDto? Kpi3Ctsv { get; set; }
+    public int TotalActiveStudents { get; set; }
+    public int TotalLecturers { get; set; }
+    public int TotalOpenSections { get; set; }
+    public decimal ConfirmedRevenueBillion { get; set; }
+    public decimal CollectionPercent { get; set; }
+    public int FeeLockedStudents { get; set; }
     public int Overdue24hTransactions { get; set; }
     public int PendingTransactions { get; set; }
     public int PendingApprovalsTpdt { get; set; }
     public int PendingDecisionsBgh { get; set; }
     public int PendingAccountProvisions { get; set; }
-    public decimal GraduationPassRate { get; set; } = 89.0m;
-    public int BhytApprovedCount { get; set; } = 4210;
-    public int PolicyExemptionCount { get; set; } = 386;
+    public decimal GraduationPassRate { get; set; }
+    public int BhytApprovedCount { get; set; }
+    public int PolicyExemptionCount { get; set; }
     public List<ApprovalRequestDto> BghPendingDecisions { get; set; } = new();
     public List<AuditLogDto> RecentAudits { get; set; } = new();
 }

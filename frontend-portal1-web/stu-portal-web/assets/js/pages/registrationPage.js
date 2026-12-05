@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const user = window.STU.AuthGuard.requireAuth();
+  const user = window.STU.AuthGuard.requireAuth({ requiredAnyRoles: ["ROLE_SINHVIEN"] });
   if (!user) return;
   window.STU.Layout.renderShell("registration", user);
 
@@ -29,9 +29,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function renderOpenSections() {
     const kw = (document.getElementById("reg-search").value || "").trim().toLowerCase();
-    const list = state.sections.filter((s) => {
+    const list = (state.sections || []).filter((s) => {
       if (!kw) return true;
-      return s.maLHP.toLowerCase().includes(kw) || s.maMonHoc.toLowerCase().includes(kw) || s.tenMonHoc.toLowerCase().includes(kw) || s.giangVien.toLowerCase().includes(kw);
+      return (s.maLHP || "").toLowerCase().includes(kw) || (s.maMonHoc || "").toLowerCase().includes(kw) || (s.tenMonHoc || "").toLowerCase().includes(kw) || (s.giangVien || "").toLowerCase().includes(kw);
     });
 
     const tbody = document.getElementById("open-sections-tbody");
@@ -67,7 +67,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           </td>
           <td>
             <div class="fw-semibold">${U.escapeHtml(s.tenMonHoc)}</div>
-            <div style="font-size:11px;color:var(--stu-muted);">${U.escapeHtml(s.maMonHoc)} • <strong>${s.soTinChi} TC</strong> • HS: ${s.heSoHocPhi.toFixed(2)}</div>
+            <div style="font-size:11px;color:var(--stu-muted);">${U.escapeHtml(s.maMonHoc)} • <strong>${s.soTinChi} TC</strong> • HS: ${Number(s.heSoHocPhi ?? 1).toFixed(2)}</div>
           </td>
           <td>${U.escapeHtml(s.giangVien)}</td>
           <td>

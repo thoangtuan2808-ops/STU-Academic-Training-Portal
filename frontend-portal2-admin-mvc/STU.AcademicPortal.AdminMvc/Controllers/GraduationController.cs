@@ -15,9 +15,17 @@ public class GraduationController : Controller
     public async Task<IActionResult> Index(int namXetTN = 2027, string maDotXetTN = "DOT_TN_2027_01", string tab = "grad")
     {
         var res = await _api.GetGraduationDataAsync(namXetTN, maDotXetTN);
+        var vm = res.Data ?? new GraduationViewModel { NamXetTN = namXetTN, MaDotXetTN = maDotXetTN };
+        if (vm.Lecturers.Count == 0)
+        {
+            var maKhoa = User.IsInRole("ROLE_GIAOVUKHOA") ? User.FindFirst("MaKhoa")?.Value : null;
+            var md = await _api.GetMasterDataAsync(maKhoa);
+            if (md.Success && md.Data?.Lecturers != null)
+                vm.Lecturers = md.Data.Lecturers.Where(g => g.TrangThaiGV == "Đang giảng dạy").ToList();
+        }
         // Giáo vụ Khoa chỉ được thao tác tab Đợt Khóa luận Tốt nghiệp (ẩn Xét TN & Xét Học vụ)
         ViewBag.ActiveTab = User.IsInRole("ROLE_GIAOVUKHOA") ? "thesis" : tab;
-        return View(res.Data ?? new GraduationViewModel());
+        return View(vm);
     }
 
     [HttpPost, Authorize(Roles = "ROLE_DAOTAO_CV")]

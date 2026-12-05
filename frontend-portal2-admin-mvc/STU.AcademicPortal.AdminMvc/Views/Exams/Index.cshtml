@@ -70,7 +70,13 @@
                             <td class="text-center"><span class="badge @(b.TrangThaiTui == "Đã ghép phách" ? "badge-soft-green" : b.TrangThaiTui == "Đã khóa điểm túi phách" ? "badge-soft-blue" : "badge-soft-warn")">@b.TrangThaiTui</span></td>
                             <td class="text-center">
                                 <div class="d-flex flex-column gap-1 align-items-center">
-                                    <a asp-action="ExportExamRoomList" asp-route-maTui="@b.MaTuiBaiThi" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:11px;"><i class="bi bi-file-earmark-excel me-1"></i>DS Phòng thi (.xlsx)</a>
+                                    <div class="d-flex gap-1 flex-wrap justify-content-center">
+                                        <a asp-action="ExportExamRoomList" asp-route-maTui="@b.MaTuiBaiThi" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:11px;"><i class="bi bi-file-earmark-excel me-1"></i>BM-EXAM-01</a>
+                                        @if (b.TrangThaiTui != "Mới tạo túi")
+                                        {
+                                            <a asp-action="ExportBlindBagGrades" asp-route-maTui="@b.MaTuiBaiThi" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"><i class="bi bi-incognito me-1"></i>BM-EXAM-02</a>
+                                        }
+                                    </div>
                                     @if (isPdt && b.TrangThaiTui == "Mới tạo túi")
                                     {
                                         <form asp-action="GeneratePhachAndAssign" method="post" class="d-inline-flex gap-1 align-items-center">

@@ -65,29 +65,32 @@ public class ExamsController : Controller
         return RedirectToAction("Index", new { tab = "bags" });
     }
 
-    // BM-EXAM-01: Xuất Danh sách Phòng thi & Ghi chú Cam kết học phí (.xlsx)
+    // BM-EXAM-01: Xuất Danh sách Phòng thi & Ghi chú Cam kết học phí thật từ Java Core API (.xlsx)
     [HttpGet, Authorize(Roles = "ROLE_DAOTAO_CV,ROLE_DAOTAO_TRUONG,ROLE_BANGIAMHIEU")]
     public async Task<IActionResult> ExportExamRoomList(string maTui)
     {
-        var res = await _api.GetExamsDataAsync(null);
-        var bag = res.Data?.ExamBags.FirstOrDefault(x => x.MaTuiBaiThi == maTui);
-        if (bag == null)
+        var bin = await _api.DownloadExamRoomListXlsxAsync(maTui);
+        if (!bin.Success || bin.Bytes.Length == 0)
         {
-            TempData["Error"] = $"Không tìm thấy túi bài thi {maTui}.";
+            TempData["Error"] = string.IsNullOrWhiteSpace(bin.Message) ? $"Không thể xuất BM-EXAM-01 cho túi {maTui}." : bin.Message;
             return RedirectToAction("Index", new { tab = "bags" });
         }
+        return File(bin.Bytes, SimpleXlsxHelper.ContentType,
+            string.IsNullOrWhiteSpace(bin.FileName) ? $"BM-EXAM-01_{maTui}.xlsx" : bin.FileName);
+    }
 
-        var headers = new[] { "STT", "Số báo danh", "MSSV", "Họ và tên", "Mã túi", "Phòng thi", "Ngày & Ca thi", "CBCT 1", "CBCT 2", "Điều kiện dự thi", "Ghi chú tài chính" };
-        var rows = new List<string[]>
+    // BM-EXAM-02: Xuất Phiếu chấm túi phách 5 cột ẩn danh thật từ Java Core API (.xlsx)
+    [HttpGet, Authorize(Roles = "ROLE_DAOTAO_CV,ROLE_DAOTAO_TRUONG")]
+    public async Task<IActionResult> ExportBlindBagGrades(string maTui)
+    {
+        var bin = await _api.DownloadBlindBagGradesXlsxAsync(maTui);
+        if (!bin.Success || bin.Bytes.Length == 0)
         {
-            new[] { "1", "SBD001", "DH52300001", "Nguyễn Minh Khôi", bag.MaTuiBaiThi, bag.PhongThi, bag.NgayCaThi, bag.CanBoCoiThi1, bag.CanBoCoiThi2, "Đủ điều kiện", "Đã hoàn tất học phí" },
-            new[] { "2", "SBD002", "DH52300015", "Trần Thảo Vy", bag.MaTuiBaiThi, bag.PhongThi, bag.NgayCaThi, bag.CanBoCoiThi1, bag.CanBoCoiThi2, "Đủ điều kiện", "Đã hoàn tất học phí" },
-            new[] { "3", "SBD003", "DH52300048", "Lê Hoàng Gia Bảo", bag.MaTuiBaiThi, bag.PhongThi, bag.NgayCaThi, bag.CanBoCoiThi1, bag.CanBoCoiThi2, "Đủ điều kiện (Kèm cam kết)", "CẦN LÀM BẢN CAM KẾT HỌC PHÍ" },
-            new[] { "4", "—", "DH52300112", "Phạm Nhật Hào", bag.MaTuiBaiThi, bag.PhongThi, bag.NgayCaThi, bag.CanBoCoiThi1, bag.CanBoCoiThi2, "CẤM THI (Vắng >20%)", "Không được vào phòng thi" }
-        };
-
-        var bytes = SimpleXlsxHelper.CreateXlsxBytes("BM-EXAM-01", headers, rows);
-        return File(bytes, SimpleXlsxHelper.ContentType, $"BM-EXAM-01_{bag.MaTuiBaiThi}.xlsx");
+            TempData["Error"] = string.IsNullOrWhiteSpace(bin.Message) ? $"Không thể xuất BM-EXAM-02 cho túi {maTui}." : bin.Message;
+            return RedirectToAction("Index", new { tab = "bags" });
+        }
+        return File(bin.Bytes, SimpleXlsxHelper.ContentType,
+            string.IsNullOrWhiteSpace(bin.FileName) ? $"BM-EXAM-02_{maTui}.xlsx" : bin.FileName);
     }
 
     [HttpPost, Authorize(Roles = "ROLE_DAOTAO_CV,ROLE_GIAOVUKHOA")]
@@ -107,8 +110,18 @@ public class ExamsController : Controller
             return RedirectToAction("Index", new { tab = "appeals" });
         }
 
-        request.FileNames = files?.Where(f => f.Length > 0).Select(f => f.FileName).ToList() ?? new List<string>();
-        var res = await _api.CreateGradeUnlockRequestAsync(User.Identity?.Name ?? "", request);
+        var payloads = new List<UploadFilePayload>();
+        if (files != null)
+        {
+            foreach (var f in files.Where(x => x.Length > 0))
+            {
+                var p = await UploadFilePayload.FromFormFileAsync(f);
+                if (p != null) payloads.Add(p);
+            }
+        }
+        request.FileNames = payloads.Select(p => p.FileName).ToList();
+
+        var res = await _api.CreateGradeUnlockRequestAsync(User.Identity?.Name ?? "", request, payloads);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index", new { tab = "appeals" });
     }

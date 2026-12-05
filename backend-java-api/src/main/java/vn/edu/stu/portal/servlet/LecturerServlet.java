@@ -149,11 +149,8 @@ public class LecturerServlet extends BaseApiServlet {
         if (segs.size() == 2 && ("toggle-status".equalsIgnoreCase(segs.get(1)) || "status".equalsIgnoreCase(segs.get(1)))) {
             try {
                 AuthPrincipal actor = AuthAndRbacFilter.requirePermission(req, "GV_PROFILE_MANAGE");
-                String requestedStatus = null;
-                if (req.getContentLength() > 0) {
-                    Map<String, Object> body = readJsonMap(req);
-                    requestedStatus = str(body, "trangThaiGV", "status");
-                }
+                Map<String, Object> body = readJsonMap(req);
+                String requestedStatus = str(body, "trangThaiGV", "status");
                 Map<String, Object> updated = LecturerService.getInstance()
                         .toggleOrSetLecturerStatus(actor, segs.get(0), requestedStatus);
                 writeSuccess(resp, updated, "Cập nhật trạng thái giảng dạy thành công.");

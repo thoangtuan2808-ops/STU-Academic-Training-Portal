@@ -33,25 +33,36 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Submit Đăng nhập
-  document.getElementById("form-login").addEventListener("submit", async (e) => {
+  const loginForm = document.getElementById("form-login");
+  loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const username = document.getElementById("login-username").value.trim();
     const password = document.getElementById("login-password").value;
     const alertBox = document.getElementById("login-alert");
+    const submitBtn = document.getElementById("btn-login-submit") || loginForm.querySelector('button[type="submit"]');
     alertBox.classList.add("d-none");
 
-    const res = await API.post("/auth/login", { username, password });
-    if (!res.success) {
-      alertBox.className = "alert alert-danger py-2 px-3 mb-3";
-      alertBox.innerHTML = `<i class="bi bi-exclamation-octagon-fill me-1"></i>${U.escapeHtml(res.message)}`;
-      return;
-    }
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const res = await API.post("/auth/login", { username, password });
+      if (!res.success || !res.data?.accessToken) {
+        alertBox.className = "alert alert-danger py-2 px-3 mb-3";
+        alertBox.innerHTML = `<i class="bi bi-exclamation-octagon-fill me-1"></i>${U.escapeHtml(res.message || "Đăng nhập thất bại.")}`;
+        return;
+      }
 
-    if (res.data.feeLocked) {
-      U.showToast("Tài khoản đang tạm khóa học vụ do quá hạn học phí. Đang chuyển tới mục Tài chính...", "warn", "Thông báo học phí");
-      setTimeout(() => { window.location.href = "finance.html?locked=1"; }, 650);
-    } else {
-      window.location.href = window.STU.AuthGuard.getHomePage(res.data);
+      // Lưu JWT & thông tin phiên vào localStorage (áp dụng cho cả Live API Mode và Mock Mode)
+      const userPayload = { ...res.data, loginAt: res.data.loginAt || Date.now() };
+      API.setSession(res.data.accessToken, userPayload);
+
+      if (userPayload.feeLocked) {
+        U.showToast("Tài khoản đang tạm khóa học vụ do quá hạn học phí. Đang chuyển tới mục Tài chính...", "warn", "Thông báo học phí");
+        setTimeout(() => { window.location.href = "finance.html?locked=1"; }, 650);
+      } else {
+        window.location.href = window.STU.AuthGuard.getHomePage(userPayload);
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   });
 
@@ -63,22 +74,33 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     const maTaiKhoan = document.getElementById("otp-user").value.trim();
     const emailTruong = document.getElementById("otp-email").value.trim();
+    const btnSend = document.getElementById("btn-send-otp");
+    if (btnSend) btnSend.disabled = true;
+
     const res = await API.post("/auth/forgot-password/otp", { maTaiKhoan, emailTruong });
     if (!res.success) {
-      U.showToast(res.message, "danger", );
+      if (btnSend) btnSend.disabled = false;
+      U.showToast(res.message, "danger");
       return;
     }
 
-    // Hiển thị Bước 2 & Simulated Email OTP Toast
+    // Hiển thị Bước 2
     document.getElementById("otp-step2-box").classList.remove("d-none");
-    document.getElementById("otp-demo-hint").innerHTML = `
-      <i class="bi bi-envelope-paper-fill text-primary me-1"></i>
-      <strong>Mã xác thực đã gửi về Email trường:</strong> Mã OTP 6 số của bạn là <span class="badge bg-primary fs-6">${res.data.demoOtpPreview}</span> (Hiệu lực 10 phút, sai tối đa 5 lần).`;
-    U.showToast(`Mã xác thực OTP: ${res.data.demoOtpPreview}`, "success", "Đã gửi Email OTP");
+    const previewOtp = res.data?.demoOtpPreview;
+    const hintEl = document.getElementById("otp-demo-hint");
+    if (previewOtp) {
+      hintEl.innerHTML = `
+        <i class="bi bi-envelope-paper-fill text-primary me-1"></i>
+        <strong>Mã xác thực đã gửi về Email trường:</strong> Mã OTP 6 số là <span class="badge bg-primary fs-6">${U.escapeHtml(previewOtp)}</span> (Hiệu lực 10 phút, sai tối đa 5 lần).`;
+      U.showToast(`Mã xác thực OTP: ${previewOtp}`, "success", "Đã gửi Email OTP");
+    } else {
+      hintEl.textContent = res.message || "Mã xác thực OTP 6 chữ số đã được gửi về Email trường (@stu.edu.vn). Hiệu lực 10 phút, nhập sai tối đa 5 lần.";
+      U.showToast(res.message || "Đã gửi mã OTP qua Email trường.", "success", "Đã gửi Email OTP");
+    }
 
     // Đếm ngược hiệu lực 10 phút
     clearInterval(otpTimer);
-    let remain = res.data.expiresInSeconds;
+    let remain = Number(res.data?.expiresInSeconds || 600);
     const badgeEl = document.getElementById("otp-countdown");
     otpTimer = setInterval(() => {
       remain--;
@@ -89,33 +111,39 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 1000);
 
     // Cooldown 60s nút gửi lại
-    const btnSend = document.getElementById("btn-send-otp");
     clearInterval(cooldownTimer);
-    let cd = res.data.cooldownSeconds;
-    btnSend.disabled = true;
+    let cd = Number(res.data?.cooldownSeconds || 60);
+    if (btnSend) btnSend.disabled = true;
     cooldownTimer = setInterval(() => {
       cd--;
-      btnSend.textContent = cd > 0 ? `Gửi lại mã OTP (${cd}s)` : "Gửi lại mã OTP";
+      if (btnSend) btnSend.textContent = cd > 0 ? `Gửi lại mã OTP (${cd}s)` : "Gửi lại mã OTP";
       if (cd <= 0) {
         clearInterval(cooldownTimer);
-        btnSend.disabled = false;
+        if (btnSend) btnSend.disabled = false;
       }
     }, 1000);
   });
 
-  document.getElementById("form-otp-reset").addEventListener("submit", async (e) => {
+  const otpResetForm = document.getElementById("form-otp-reset");
+  otpResetForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const maTaiKhoan = document.getElementById("otp-user").value.trim();
     const otpCode = document.getElementById("otp-code-input").value.trim();
     const newPassword = document.getElementById("otp-new-pwd").value;
-    const res = await API.post("/auth/forgot-password/reset", { maTaiKhoan, otpCode, newPassword });
-    if (!res.success) {
-      U.showToast(res.message, "danger", );
-      return;
+    const submitBtn = otpResetForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const res = await API.post("/auth/forgot-password/reset", { maTaiKhoan, otpCode, newPassword });
+      if (!res.success) {
+        U.showToast(res.message, "danger");
+        return;
+      }
+      U.showToast(res.message, "success");
+      document.getElementById("login-username").value = maTaiKhoan.toUpperCase();
+      document.getElementById("login-password").value = newPassword;
+      bootstrap.Modal.getInstance(document.getElementById("otpModal"))?.hide();
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-    U.showToast(res.message, "success");
-    document.getElementById("login-username").value = maTaiKhoan.toUpperCase();
-    document.getElementById("login-password").value = newPassword;
-    bootstrap.Modal.getInstance(document.getElementById("otpModal"))?.hide();
   });
 });

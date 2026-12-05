@@ -275,9 +275,16 @@ VALUES
 /*------------------------------------------------------------------------------
   7. LIVE TEST: BR-22 SECURITY ON [stu_api_user] (DENY DELETE & AUDIT_LOG UPDATE)
 ------------------------------------------------------------------------------*/
-DECLARE @ApiDenyDeleteErr INT = 0, @ApiDenyAuditUpdErr INT = 0;
+DECLARE @ApiSelectOk INT = 0, @ApiDenyDeleteErr INT = 0, @ApiDenyAuditUpdErr INT = 0;
 
 EXECUTE AS USER = 'stu_api_user';
+BEGIN TRY
+    SELECT @ApiSelectOk = COUNT(*) FROM dbo.TAI_KHOAN;
+END TRY
+BEGIN CATCH
+    SET @ApiSelectOk = -ERROR_NUMBER();
+END CATCH;
+
 BEGIN TRY
     DELETE FROM dbo.KHOA WHERE MaKhoa = 'DDT';
 END TRY
@@ -295,6 +302,7 @@ REVERT;
 
 INSERT INTO @Results (CheckName, Expected, Actual, Status)
 VALUES
+(N'DML Access: stu_api_user SELECT on dbo.TAI_KHOAN',       N'Count > 0',       CAST(@ApiSelectOk AS NVARCHAR(20)) + N' rows', CASE WHEN @ApiSelectOk > 0 THEN 'PASS' ELSE 'FAIL' END),
 (N'BR-22 Security: stu_api_user DENY DELETE on dbo.KHOA',   N'Denied (Err 229)', N'Err ' + CAST(@ApiDenyDeleteErr AS NVARCHAR(20)),   CASE WHEN @ApiDenyDeleteErr = 229 THEN 'PASS' ELSE 'FAIL' END),
 (N'NFR-06 Security: stu_api_user DENY UPDATE on AUDIT_LOG',N'Denied (Err 229)', N'Err ' + CAST(@ApiDenyAuditUpdErr AS NVARCHAR(20)), CASE WHEN @ApiDenyAuditUpdErr = 229 THEN 'PASS' ELSE 'FAIL' END);
 

@@ -43,53 +43,28 @@ public class MasterDataController : Controller
         return RedirectToAction("Index", new { tab = "lecturers" });
     }
 
-    // UC-12 / API-032: Import Excel (.xlsx) Giảng viên từ Phòng Nhân sự (Partial Commit + Upsert)
+    // UC-12 / API-032: Import Excel (.xlsx) Giảng viên từ Phòng Nhân sự (Partial Commit + Upsert qua multipart thật)
     [HttpPost, Authorize(Roles = "ROLE_DAOTAO_CV")]
     public async Task<IActionResult> ImportLecturers(IFormFile? xlsxFile)
     {
-        var rows = new List<LecturerRecordDto>();
-        string fileName = xlsxFile?.FileName ?? "DanhMuc_GiangVien_PhongNhanSu.xlsx";
-
-        if (xlsxFile != null && xlsxFile.Length > 0)
+        if (xlsxFile == null || xlsxFile.Length == 0)
         {
-            if (xlsxFile.Length > 5 * 1024 * 1024)
-            {
-                TempData["Error"] = "ERR-FILE-002: Tệp Excel Giảng viên vượt quá dung lượng tối đa 5MB.";
-                return RedirectToAction("Index", new { tab = "lecturers" });
-            }
-            using var ms = new MemoryStream();
-            await xlsxFile.CopyToAsync(ms);
-            try
-            {
-                var parsed = SimpleXlsxHelper.ReadFirstSheetRows(ms.ToArray(), skipHeader: true);
-                if (parsed.Count > 1000)
-                {
-                    TempData["Error"] = "ERR-FILE-002: Tệp Excel Giảng viên vượt quá 1.000 dòng/lần nạp.";
-                    return RedirectToAction("Index", new { tab = "lecturers" });
-                }
-                foreach (var cols in parsed)
-                {
-                    if (cols.Length >= 5)
-                        rows.Add(new LecturerRecordDto { MaGV = cols[0], HoTen = cols[1], EmailTruong = cols[2], MaKhoa = cols[3], HocVi = cols[4] });
-                }
-            }
-            catch (InvalidDataException ex)
-            {
-                TempData["Error"] = "ERR-FILE-001: " + ex.Message;
-                return RedirectToAction("Index", new { tab = "lecturers" });
-            }
+            TempData["Error"] = "Vui lòng chọn tệp Excel (.xlsx) danh sách giảng viên trước khi Import.";
+            return RedirectToAction("Index", new { tab = "lecturers" });
         }
-        else
+        if (!xlsxFile.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
         {
-            rows.AddRange(new[]
-            {
-                new LecturerRecordDto { MaGV = "GV0321", HoTen = "TS. Nguyễn Hoàng Long", EmailTruong = "long.nh@stu.edu.vn", MaKhoa = "CNTT", HocVi = "Tiến sĩ" },
-                new LecturerRecordDto { MaGV = "GV0322", HoTen = "ThS. Võ Minh Trí", EmailTruong = "tri.vm@gmail.com", MaKhoa = "CNTT", HocVi = "Thạc sĩ" },
-                new LecturerRecordDto { MaGV = "GV0142", HoTen = "TS. Nguyễn Minh Tâm", EmailTruong = "tam.nm@stu.edu.vn", MaKhoa = "CNTT", HocVi = "Tiến sĩ" }
-            });
+            TempData["Error"] = "ERR-FILE-001: Hệ thống chỉ chấp nhận tệp Excel chuẩn OOXML (.xlsx).";
+            return RedirectToAction("Index", new { tab = "lecturers" });
+        }
+        if (xlsxFile.Length > 5 * 1024 * 1024)
+        {
+            TempData["Error"] = "ERR-FILE-002: Tệp Excel Giảng viên vượt quá dung lượng tối đa 5MB.";
+            return RedirectToAction("Index", new { tab = "lecturers" });
         }
 
-        var res = await _api.ImportLecturersPartialCommitAsync(User.Identity?.Name ?? "", fileName, rows);
+        var payload = await UploadFilePayload.FromFormFileAsync(xlsxFile);
+        var res = await _api.ImportLecturersPartialCommitAsync(User.Identity?.Name ?? "", payload!);
         if (res.Success && res.Data != null)
         {
             TempData["GvImportResultJson"] = JsonSerializer.Serialize(res.Data);
@@ -114,11 +89,18 @@ public class MasterDataController : Controller
     }
 
     [HttpGet, Authorize(Roles = "ROLE_DAOTAO_CV")]
-    public IActionResult DownloadLecturerErrorReport()
+    public async Task<IActionResult> DownloadLecturerErrorReport()
     {
         if (TempData["GvImportResultJson"] is not string json) return RedirectToAction("Index", new { tab = "lecturers" });
         TempData.Keep("GvImportResultJson");
         var data = JsonSerializer.Deserialize<ImportPartialResultDto>(json);
+        if (!string.IsNullOrWhiteSpace(data?.ErrorReportFileGuid))
+        {
+            var bin = await _api.DownloadFileByGuidAsync(data.ErrorReportFileGuid);
+            if (bin.Success && bin.Bytes.Length > 0)
+                return File(bin.Bytes, SimpleXlsxHelper.ContentType, string.IsNullOrWhiteSpace(bin.FileName) ? "BaoCaoDongLoi_GiangVien.xlsx" : bin.FileName);
+        }
+
         var bytes = SimpleXlsxHelper.CreateXlsxBytes(
             "BaoCaoDongLoi_GV",
             new[] { "DongExcel", "MaGV", "MaKhoa", "MaLoi", "NguyenNhanLoi" },
@@ -223,9 +205,9 @@ public class MasterDataController : Controller
     }
 
     [HttpPost, Authorize(Roles = "ROLE_DAOTAO_CV")]
-    public async Task<IActionResult> DeleteHoliday(string maKyNghi)
+    public async Task<IActionResult> DeleteHoliday(string maHocKy, string maKyNghi)
     {
-        var res = await _api.DeleteHolidayAsync(User.Identity?.Name ?? "", maKyNghi);
+        var res = await _api.DeleteHolidayAsync(User.Identity?.Name ?? "", maHocKy, maKyNghi);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index", new { tab = "rooms" });
     }
@@ -241,6 +223,7 @@ public class MasterDataController : Controller
     [HttpPost, Authorize(Roles = "ROLE_DAOTAO_CV,ROLE_GIAOVUKHOA")]
     public async Task<IActionResult> UpdateCourseSyllabus(string maMonHoc, int tyTrongQT, int tyTrongGK, int tyTrongCK, IFormFile? syllabusFile)
     {
+        UploadFilePayload? pdfPayload = null;
         if (syllabusFile != null && syllabusFile.Length > 0)
         {
             if (syllabusFile.Length > 10 * 1024 * 1024)
@@ -248,16 +231,9 @@ public class MasterDataController : Controller
                 TempData["Error"] = "ERR-FILE-002: Tệp Đề cương PDF vượt quá giới hạn tối đa 10MB.";
                 return RedirectToAction("Index", new { tab = "courses" });
             }
-            var header = new byte[5];
-            using var s = syllabusFile.OpenReadStream();
-            _ = await s.ReadAsync(header.AsMemory(0, 5));
-            if (!(header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46 && header[4] == 0x2D))
-            {
-                TempData["Error"] = "ERR-FILE-001: Tệp Đề cương không đúng định dạng .pdf hợp lệ (sai Magic Bytes %PDF-).";
-                return RedirectToAction("Index", new { tab = "courses" });
-            }
+            pdfPayload = await UploadFilePayload.FromFormFileAsync(syllabusFile);
         }
-        var res = await _api.UpdateCourseSyllabusAsync(User.Identity?.Name ?? "", maMonHoc, tyTrongQT, tyTrongGK, tyTrongCK, syllabusFile?.FileName);
+        var res = await _api.UpdateCourseSyllabusAsync(User.Identity?.Name ?? "", maMonHoc, tyTrongQT, tyTrongGK, tyTrongCK, pdfPayload);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index", new { tab = "courses" });
     }

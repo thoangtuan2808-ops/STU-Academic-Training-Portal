@@ -45,6 +45,12 @@
           {
             <div class="alert alert-success py-2 px-3 small"><i class="bi bi-check-circle-fill me-1"></i>@okMsg</div>
           }
+          @if (TempData["Error"] is string tdErr)
+          {
+            <div class="alert alert-danger py-2 px-3 small">
+              <i class="bi bi-exclamation-octagon-fill me-1"></i>@tdErr
+            </div>
+          }
           @if (ViewBag.ErrorMessage != null)
           {
             <div class="alert alert-danger py-2 px-3 small">

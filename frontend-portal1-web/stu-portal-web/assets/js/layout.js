@@ -119,8 +119,12 @@ window.STU.Layout = (function () {
 
     document.getElementById("btn-logout")?.addEventListener("click", async (e) => {
       e.preventDefault();
-      await API.post("/auth/logout");
-      window.location.href = "login.html";
+      try {
+        await API.post("/auth/logout");
+      } finally {
+        API.clearSession();
+        window.location.href = "login.html";
+      }
     });
 
     document.getElementById("btn-reset-mock")?.addEventListener("click", (e) => {
@@ -141,11 +145,22 @@ window.STU.Layout = (function () {
           U.showToast("Xác nhận mật khẩu mới không trùng khớp.", "danger");
           return;
         }
-        const res = await API.put("/auth/change-password", { currentPassword, newPassword });
-        if (!res.success) { U.showToast(res.message, "danger"); return; }
-        U.showToast(res.message, "success");
-        pwdForm.reset();
-        bootstrap.Modal.getInstance(document.getElementById("changePwdModal"))?.hide();
+        const submitBtn = pwdForm.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const res = await API.put("/auth/change-password", { currentPassword, newPassword });
+          if (!res.success) { U.showToast(res.message, "danger"); return; }
+          const sess = API.getSession();
+          if (sess?.user) {
+            sess.user.forceChangePassword = false;
+            API.setSession(sess.token, sess.user);
+          }
+          U.showToast(res.message, "success");
+          pwdForm.reset();
+          bootstrap.Modal.getInstance(document.getElementById("changePwdModal"))?.hide();
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
     }
   }

@@ -51,7 +51,7 @@ public class CtsvController : Controller
     }
 
     [HttpPost, Authorize(Roles = "ROLE_CTSV")]
-    public async Task<IActionResult> ImportDiscipline(IFormFile? xlsxFile)
+    public async Task<IActionResult> ImportDiscipline(IFormFile? xlsxFile, string? maHocKy = null)
     {
         if (xlsxFile == null || xlsxFile.Length == 0)
         {
@@ -64,32 +64,8 @@ public class CtsvController : Controller
             return RedirectToAction("Index", new { tab = "discipline" });
         }
 
-        using var ms = new MemoryStream();
-        await xlsxFile.CopyToAsync(ms);
-        List<string[]> rawRows;
-        try
-        {
-            rawRows = SimpleXlsxHelper.ReadFirstSheetRows(ms.ToArray(), skipHeader: true);
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = ex.Message;
-            return RedirectToAction("Index", new { tab = "discipline" });
-        }
-
-        var parsed = new List<(string MaSV, bool Shcd, bool KhamSk)>();
-        foreach (var cols in rawRows)
-        {
-            var msv = cols.ElementAtOrDefault(0)?.Trim() ?? "";
-            if (string.IsNullOrWhiteSpace(msv)) continue;
-            var shcdRaw = (cols.ElementAtOrDefault(1) ?? "Dat").Trim().ToLowerInvariant();
-            var skRaw = (cols.ElementAtOrDefault(2) ?? "Dat").Trim().ToLowerInvariant();
-            bool shcd = shcdRaw is "dat" or "đạt" or "1" or "true" or "co" or "có";
-            bool sk = skRaw is "dat" or "đạt" or "1" or "true" or "co" or "có";
-            parsed.Add((msv, shcd, sk));
-        }
-
-        var res = await _api.ImportDisciplineResultsAsync(User.Identity?.Name ?? "", xlsxFile.FileName, parsed);
+        var payload = await UploadFilePayload.FromFormFileAsync(xlsxFile);
+        var res = await _api.ImportDisciplineResultsAsync(User.Identity?.Name ?? "", maHocKy ?? "", payload!);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index", new { tab = "discipline" });
     }
@@ -128,18 +104,17 @@ public class CtsvController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> ExportDrlXlsx()
+    public async Task<IActionResult> ExportDrlXlsx(string maHocKy = "HK1_2627")
     {
-        var res = await _api.GetCtsvDataAsync();
-        var headers = new[] { "MaPhieuDRL", "MaSV", "HoTen", "MaLopHC", "M1_HocTap(0-20)", "M2_NoiQuy(0-25)", "M3_HoatDong(0-20)", "M4_CongDan(0-25)", "M5_CanBo(0-10)", "DiemC1", "DiemC2", "DiemC3", "XepLoai", "TrangThai" };
-        var rows = (res.Data?.DrlQueue ?? new()).Select(d => new[]
+        var hk = string.IsNullOrWhiteSpace(maHocKy) ? "HK1_2627" : maHocKy.Trim();
+        var bin = await _api.DownloadDrlExportXlsxAsync(hk);
+        if (!bin.Success || bin.Bytes.Length == 0)
         {
-            d.MaPhieuDRL.ToString(), d.MaSV, d.HoTenSV, d.MaLopHC,
-            d.Muc1_HocTap.ToString(), d.Muc2_NoiQuy.ToString(), d.Muc3_HoatDong.ToString(), d.Muc4_CongDan.ToString(), d.Muc5_CanBoThanhTich.ToString(),
-            d.DiemC1.ToString(), d.DiemC2?.ToString() ?? "", d.DiemC3?.ToString() ?? "", d.XepLoai, d.TrangThaiDRL
-        });
-        var bytes = SimpleXlsxHelper.CreateXlsxBytes("BM-CTSV-01", headers, rows);
-        return File(bytes, SimpleXlsxHelper.ContentType, "BM-CTSV-01_BangDiemRenLuyen_HK1_2627.xlsx");
+            TempData["Error"] = string.IsNullOrWhiteSpace(bin.Message) ? "Không thể xuất báo cáo BM-CTSV-01.xlsx." : bin.Message;
+            return RedirectToAction("Index", new { tab = "drl" });
+        }
+        return File(bin.Bytes, SimpleXlsxHelper.ContentType,
+            string.IsNullOrWhiteSpace(bin.FileName) ? $"BM-CTSV-01_{hk}.xlsx" : bin.FileName);
     }
 
     [HttpPost, Authorize(Roles = "ROLE_CTSV")]
@@ -178,21 +153,8 @@ public class CtsvController : Controller
             return RedirectToAction("Index", new { tab = "activities" });
         }
 
-        using var ms = new MemoryStream();
-        await xlsxFile.CopyToAsync(ms);
-        List<string[]> rawRows;
-        try
-        {
-            rawRows = SimpleXlsxHelper.ReadFirstSheetRows(ms.ToArray(), skipHeader: true);
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = ex.Message;
-            return RedirectToAction("Index", new { tab = "activities" });
-        }
-
-        var maSvList = rawRows.Select(r => r.ElementAtOrDefault(0)?.Trim() ?? "").Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
-        var res = await _api.ImportActivityParticipantsAsync(User.Identity?.Name ?? "", maHoatDong, xlsxFile.FileName, maSvList);
+        var payload = await UploadFilePayload.FromFormFileAsync(xlsxFile);
+        var res = await _api.ImportActivityParticipantsAsync(User.Identity?.Name ?? "", maHoatDong, payload!);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index", new { tab = "activities" });
     }

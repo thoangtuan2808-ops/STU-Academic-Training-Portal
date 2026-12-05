@@ -67,6 +67,7 @@
         @if (isCtsv)
         {
           <form asp-action="ImportDiscipline" method="post" enctype="multipart/form-data" class="d-flex gap-2">
+            <input type="hidden" name="maHocKy" value="@Model.PeriodConfig.MaHocKy" />
             <input type="file" name="xlsxFile" accept=".xlsx" class="form-control form-control-sm" required />
             <button type="submit" class="btn btn-sm btn-stu-teal text-nowrap">Import .xlsx</button>
           </form>
@@ -158,7 +159,7 @@ else if (activeTab == "drl")
     <div class="stu-card-header">
       <span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Phiếu Điểm rèn luyện 3 Cấp &amp; 5 Tiêu chí chi tiết</span>
       <div class="d-flex gap-2">
-        <a asp-action="ExportDrlXlsx" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Xuất BM-CTSV-01 (.xlsx)</a>
+        <a asp-action="ExportDrlXlsx" asp-route-maHocKy="@Model.PeriodConfig.MaHocKy" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Xuất BM-CTSV-01 (.xlsx)</a>
         @if (isCtsv && pendingDrl > 0)
         {
           <form asp-action="LockAllDrlLevel3" method="post" class="d-inline">
@@ -299,7 +300,7 @@ else
             <div class="row g-2 mb-2">
               <div class="col-md-3"><label class="form-label fw-semibold mb-1">Mã HĐ *</label><input name="maHoatDong" class="form-control form-control-sm" value="HD_261_05" required /></div>
               <div class="col-md-6"><label class="form-label fw-semibold mb-1">Tên hoạt động / sự kiện *</label><input name="tenHoatDong" class="form-control form-control-sm" required placeholder="Nhập tên hoạt động..." /></div>
-              <div class="col-md-3"><label class="form-label fw-semibold mb-1">Ngày tổ chức</label><input name="ngayToChuc" class="form-control form-control-sm" value="05/12/2026" /></div>
+              <div class="col-md-3"><label class="form-label fw-semibold mb-1">Ngày tổ chức</label><input type="date" name="ngayToChuc" class="form-control form-control-sm" value="2026-12-05" required /></div>
             </div>
             <div class="row g-2 align-items-end">
               <div class="col-md-3"><label class="form-label fw-semibold mb-1">Điểm cộng M3</label><input type="number" name="diemCongM3" class="form-control form-control-sm" value="4" min="1" max="10" /></div>
@@ -387,10 +388,12 @@ else
     <div class="modal-content">
       <div class="modal-header" style="background:var(--stu-teal);color:#FFF;"><h6 class="modal-title fw-bold" id="docModalTitle">Minh chứng</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
       <div class="modal-body text-center small">
-        <div class="p-4 border rounded bg-light mb-2">
-          <i class="bi bi-file-earmark-image display-4 text-secondary"></i>
+        <div class="p-3 border rounded bg-light mb-2">
+          <img id="docModalImg" src="" alt="Ảnh minh chứng" class="img-fluid rounded border mb-2 d-none" style="max-height:360px;" />
+          <div id="docModalPlaceholder"><i class="bi bi-file-earmark-image display-4 text-secondary"></i></div>
           <div class="fw-bold mt-2" id="docModalFile"></div>
           <div class="text-muted mt-1" id="docModalMeta"></div>
+          <div class="mt-2"><a id="docModalLink" href="#" target="_blank" class="btn btn-sm btn-outline-primary d-none"><i class="bi bi-box-arrow-up-right me-1"></i>Mở tệp gốc trong tab mới</a></div>
         </div>
         <div class="text-muted">Tài liệu minh chứng đã được kiểm duyệt định dạng &amp; lưu trữ an toàn trên kho hồ sơ sinh viên.</div>
       </div>
@@ -418,8 +421,23 @@ else
   }
   function openDocPreview(title, file, meta) {
     document.getElementById('docModalTitle').textContent = title;
-    document.getElementById('docModalFile').textContent = file;
+    document.getElementById('docModalFile').textContent = file || '(Không có tệp)';
     document.getElementById('docModalMeta').textContent = meta;
+    var img = document.getElementById('docModalImg');
+    var ph = document.getElementById('docModalPlaceholder');
+    var lnk = document.getElementById('docModalLink');
+    if (file && file.trim()) {
+      var url = '/Files/Get/' + encodeURIComponent(file.trim());
+      img.onload = function () { img.classList.remove('d-none'); ph.classList.add('d-none'); };
+      img.onerror = function () { img.classList.add('d-none'); ph.classList.remove('d-none'); };
+      img.src = url;
+      lnk.href = url;
+      lnk.classList.remove('d-none');
+    } else {
+      img.classList.add('d-none');
+      ph.classList.remove('d-none');
+      lnk.classList.add('d-none');
+    }
     new bootstrap.Modal(document.getElementById('docPreviewModal')).show();
   }
 </script>

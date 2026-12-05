@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const user = window.STU.AuthGuard.requireAuth();
+  const user = window.STU.AuthGuard.requireAuth({ requiredAnyRoles: ["ROLE_SINHVIEN"] });
   if (!user) return;
   window.STU.Layout.renderShell("grades", user);
 
@@ -10,13 +10,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   async function loadGrades() {
     const res = await API.get("/students/me/transcript");
     if (!res.success) { U.showToast(res.message, "danger"); return; }
-    data = res.data;
+    data = res.data || { student: {}, rows: [] };
+    data.rows = data.rows || [];
 
     // Populate semester dropdown
     const sems = [...new Set(data.rows.map((r) => r.maHocKy))].reverse();
     const sel = document.getElementById("grades-sem-filter");
     const curVal = sel.value || "ALL";
-    sel.innerHTML = `<option value="ALL">Tất cả học kỳ (${sems.length} kỳ)</option>` + sems.map((s) => `<option value="${s}">${s}</option>`).join("");
+    sel.innerHTML = `<option value="ALL">Tất cả học kỳ (${sems.length} kỳ)</option>` + sems.map((s) => `<option value="${U.escapeHtml(s)}">${U.escapeHtml(s)}</option>`).join("");
     sel.value = curVal;
 
     renderSummary();
@@ -24,8 +25,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function renderSummary() {
-    document.getElementById("gr-cpa").textContent = data.student.cpaToanKhoa.toFixed(2);
-    document.getElementById("gr-tc").textContent = data.student.tinChiTichLuy;
+    document.getElementById("gr-cpa").textContent = Number(data.student?.cpaToanKhoa ?? 0).toFixed(2);
+    document.getElementById("gr-tc").textContent = data.student?.tinChiTichLuy ?? 0;
     const appealsCnt = data.rows.filter((r) => r.appeal).length;
     document.getElementById("gr-appeals").textContent = appealsCnt;
   }
@@ -35,36 +36,38 @@ document.addEventListener("DOMContentLoaded", async () => {
     const rows = data.rows.filter((r) => sem === "ALL" || r.maHocKy === sem);
 
     // Tính GPA của nhóm đang chọn
-    const totalTc = rows.reduce((s, r) => s + r.soTinChi, 0);
-    const weighted = rows.reduce((s, r) => s + r.diemHe4 * r.soTinChi, 0);
+    const totalTc = rows.reduce((s, r) => s + Number(r.soTinChi || 0), 0);
+    const weighted = rows.reduce((s, r) => s + Number(r.diemHe4 ?? 0) * Number(r.soTinChi || 0), 0);
     const gpa = totalTc > 0 ? (weighted / totalTc).toFixed(2) : "0.00";
     document.getElementById("gr-gpa-term").textContent = gpa;
 
+    const fmt = (v) => (v == null || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(1);
+
     const tbody = document.getElementById("grades-tbody");
     tbody.innerHTML = rows.map((r) => {
-      const diffDays = Math.floor((Date.now() - new Date(r.ngayCongBo).getTime()) / 86400000);
+      const diffDays = r.ngayCongBo ? Math.floor((Date.now() - new Date(r.ngayCongBo).getTime()) / 86400000) : 999;
       const letterCls = r.diemChu === "A" ? "badge-soft-green" : r.diemChu === "B" ? "badge-soft-blue" : r.diemChu === "C" ? "badge-soft-teal" : r.diemChu === "D" ? "badge-soft-warn" : "badge-soft-danger";
 
       let appealCell = "";
       if (r.appeal) {
-        appealCell = `<span class="badge badge-soft-warn" title="${U.escapeHtml(r.appeal.lyDo)}"><i class="bi bi-hourglass-split me-1"></i>${U.escapeHtml(r.appeal.trangThai)}</span>`;
+        appealCell = `<span class="badge badge-soft-warn" title="${U.escapeHtml(r.appeal.lyDo || "")}"><i class="bi bi-hourglass-split me-1"></i>${U.escapeHtml(r.appeal.trangThai || "")}</span>`;
       } else if (diffDays <= 7) {
         appealCell = `<button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11.5px;" data-open-appeal="${r.maDK_KQHT}"><i class="bi bi-envelope-paper me-1"></i>Phúc khảo (còn ${Math.max(0, 7 - diffDays)} ngày)</button>`;
       } else {
-        appealCell = `<button class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;" data-open-appeal="${r.maDK_KQHT}" >Quá hạn 7 ngày</button>`;
+        appealCell = `<button class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;" data-open-appeal="${r.maDK_KQHT}">Quá hạn 7 ngày</button>`;
       }
 
       return `
         <tr>
           <td><strong>${U.escapeHtml(r.maHocKy)}</strong></td>
           <td><strong style="color:var(--stu-navy);">${U.escapeHtml(r.maMonHoc)}</strong></td>
-          <td>${U.escapeHtml(r.tenMonHoc)} ${r.lanHoc > 1 ? '<span class="badge badge-soft-warn ms-1">Lần ' + r.lanHoc + '</span>' : ""}</td>
+          <td>${U.escapeHtml(r.tenMonHoc)} ${Number(r.lanHoc || 1) > 1 ? '<span class="badge badge-soft-warn ms-1">Lần ' + r.lanHoc + '</span>' : ""}</td>
           <td class="text-center fw-semibold">${r.soTinChi}</td>
-          <td class="text-center">${r.diemQT.toFixed(1)}</td>
-          <td class="text-center">${r.diemGK.toFixed(1)}</td>
-          <td class="text-center fw-semibold">${r.diemCK.toFixed(1)}</td>
-          <td class="text-center fw-bold" style="color:var(--stu-navy);">${r.diemTK.toFixed(1)}</td>
-          <td class="text-center"><span class="badge ${letterCls} px-2">${r.diemChu} (${r.diemHe4.toFixed(1)})</span></td>
+          <td class="text-center">${fmt(r.diemQT)}</td>
+          <td class="text-center">${fmt(r.diemGK)}</td>
+          <td class="text-center fw-semibold">${fmt(r.diemCK)}</td>
+          <td class="text-center fw-bold" style="color:var(--stu-navy);">${fmt(r.diemTK)}</td>
+          <td class="text-center"><span class="badge ${letterCls} px-2">${U.escapeHtml(r.diemChu || "—")} (${fmt(r.diemHe4)})</span></td>
           <td class="text-center" style="font-size:11.5px;">${U.formatDateVn(r.ngayCongBo)}</td>
           <td class="text-center">${appealCell}</td>
         </tr>`;

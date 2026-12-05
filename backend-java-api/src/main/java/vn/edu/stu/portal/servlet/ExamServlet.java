@@ -116,7 +116,8 @@ public class ExamServlet extends BaseApiServlet {
                 // API-084: GET /api/v1/exams/bags/{maTui}/grades/export (BM-EXAM-02 5-column Excel)
                 if (segs.size() == 4 && "bags".equalsIgnoreCase(segs.get(0))
                         && "grades".equalsIgnoreCase(segs.get(2)) && "export".equalsIgnoreCase(segs.get(3))) {
-                    AuthPrincipal principal = AuthAndRbacFilter.requirePermission(req, "EXAM_PHACH_GRADE");
+                    AuthPrincipal principal = AuthAndRbacFilter.requireAnyPermission(req,
+                            "EXAM_PHACH_GRADE", "EXAM_ROOM_PHACH_MANAGE", "EXAM_MERGE_PUBLISH");
                     String maTui = segs.get(1);
                     streamXlsx(resp, ExamService.getInstance().exportBmExam02Xlsx(principal, maTui),
                             "BM-EXAM-02_" + maTui + ".xlsx");

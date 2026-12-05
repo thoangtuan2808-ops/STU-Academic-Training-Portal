@@ -65,7 +65,7 @@ public class StudentDao {
                     + "sv.DiaChiThuongTru, sv.DiaChiTamTru, sv.AnhThe_GUID, sv.TinChiTichLuy, "
                     + "sv.CPA_ToanKhoa, sv.TongNgayCTXH, sv.SoLanCanhBaoLuyKe, sv.CoCanhBaoKyTruoc, "
                     + "sv.CoDatTienTN, sv.TrangThaiHocVu, "
-                    + "lhc.TenLopHC, lhc.NienKhoa, lhc.MaCVHT, "
+                    + "lhc.TenLopHC, lhc.NienKhoa, lhc.MaCVHT, gvCvht.HoTen AS CvhtHoTen, "
                     + "ng.MaNganh, ng.TenNganh, ng.BacHeDaoTao, ng.KyHieuBacHe, "
                     + "k.MaKhoa, k.TenKhoa, k.MaSoKhoa, "
                     + "ctk.TongTinChiChuan, ctk.PhienBan AS PhienBanCTK, "
@@ -81,6 +81,7 @@ public class StudentDao {
                     + "     ELSE tk.TrangThaiTK END AS TrangThaiTaiKhoan "
                     + "FROM dbo.SINH_VIEN sv "
                     + "INNER JOIN dbo.LOP_HANH_CHINH lhc ON lhc.MaLopHC = sv.MaLopHC "
+                    + "LEFT JOIN dbo.GIANG_VIEN gvCvht ON gvCvht.MaGV = lhc.MaCVHT "
                     + "INNER JOIN dbo.NGANH ng ON ng.MaNganh = lhc.MaNganh "
                     + "INNER JOIN dbo.KHOA k ON k.MaKhoa = ng.MaKhoa "
                     + "INNER JOIN dbo.CHUONG_TRINH_KHUNG ctk ON ctk.MaCTK = sv.MaCTK "
@@ -511,7 +512,10 @@ public class StudentDao {
         m.put("maLopHC", rs.getString("MaLopHC"));
         m.put("tenLopHC", rs.getNString("TenLopHC"));
         m.put("maCVHT", rs.getString("MaCVHT"));
-        m.put("nienKhoa", rs.getString("NienKhoa"));
+        m.put("cvhtHoTen", rs.getNString("CvhtHoTen"));
+        String nienKhoa = rs.getString("NienKhoa");
+        m.put("nienKhoa", nienKhoa);
+        m.put("nienKhoaHienThi", nienKhoa);
         m.put("maNganh", rs.getString("MaNganh"));
         m.put("tenNganh", rs.getNString("TenNganh"));
         m.put("bacHeDaoTao", rs.getNString("BacHeDaoTao"));

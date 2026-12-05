@@ -87,7 +87,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <td>${ex.coCamThi ? "—" : `<strong>${U.formatDateVn(ex.ngayThi)}</strong><div style="font-size:11px;color:var(--stu-muted);">${U.escapeHtml(ex.caThi)}</div>`}</td>
           <td class="text-center">${ex.coCamThi ? "—" : `<span class="badge badge-soft-blue">${U.escapeHtml(ex.phongThi)}</span>`}</td>
           <td class="text-center fw-bold" style="color:var(--stu-navy);">${ex.coCamThi ? "Không lập SBD" : U.escapeHtml(ex.soBaoDanh)}</td>
-          <td class="text-center ${ex.tyLeVangKP > 20 ? "text-danger fw-bold" : ""}">${ex.tyLeVangKP.toFixed(1)}%</td>
+          <td class="text-center ${Number(ex.tyLeVangKP ?? 0) > 20 ? "text-danger fw-bold" : ""}">${Number(ex.tyLeVangKP ?? 0).toFixed(1)}%</td>
           <td>${stHtml}</td>
         </tr>`;
     }).join("");

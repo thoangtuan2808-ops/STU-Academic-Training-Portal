@@ -27,7 +27,7 @@
       <div class="d-flex flex-wrap gap-2">
         <a asp-action="DownloadTemplate" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-excel text-success me-1"></i>Tải mẫu (.xlsx)</a>
         <form asp-action="ImportPartialCommit" method="post" enctype="multipart/form-data" class="d-inline-flex gap-1 align-items-center">
-          <input type="file" name="xlsxFile" class="form-control form-control-sm" style="width:185px;" accept=".xlsx" />
+          <input type="file" name="xlsxFile" class="form-control form-control-sm" style="width:185px;" accept=".xlsx" required />
           <button type="submit" class="btn btn-sm btn-stu-blue"><i class="bi bi-upload me-1"></i>Import Excel (.xlsx)</button>
         </form>
         <form asp-action="SendAccountProvisionRequest" method="post" class="d-inline">

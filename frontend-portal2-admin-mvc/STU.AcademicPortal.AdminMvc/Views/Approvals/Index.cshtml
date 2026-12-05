@@ -46,7 +46,7 @@
               <i class="bi bi-paperclip"></i>
               @foreach (var f in a.MinhChungFiles)
               {
-                <a asp-controller="Notifications" asp-action="ViewPdf" asp-route-fileName="@f" target="_blank" class="badge badge-soft-blue text-decoration-none"><i class="bi bi-file-earmark-pdf me-1"></i>@f</a>
+                <a asp-controller="Files" asp-action="Get" asp-route-guid="@f" target="_blank" class="badge badge-soft-blue text-decoration-none"><i class="bi bi-file-earmark-pdf me-1"></i>@f</a>
               }
             </span>
           }

@@ -1,0 +1,1257 @@
+{
+  "info": {
+    "_postman_id": "7ad45145-6694-41d7-bb47-f5d6ab78a5e6",
+    "name": "STU Academic Training Portal - Phase 6 Integration Tests (BRD v2.6)",
+    "description": "Bộ kịch bản kiểm thử tích hợp nghiệm thu BRD v2.6 chạy trực tiếp với Java Core API trên Apache Tomcat 9 (http://localhost:8080/api/v1) & SQL Server (STU_AcademicPortalDB). Phủ trọn AC-01, AC-02, AC-06, AC-09, AC-11, AC-13, AC-14, AC-15, AC-18, AC-20, AC-21, AC-23 và luồng upload/download tệp thật.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" },
+    { "key": "demoPassword", "value": "Stu@2026" },
+    { "key": "cvToken", "value": "" },
+    { "key": "tpToken", "value": "" },
+    { "key": "ktToken", "value": "" },
+    { "key": "ctsvToken", "value": "" },
+    { "key": "gvToken", "value": "" },
+    { "key": "svTuanToken", "value": "" },
+    { "key": "svKhoaToken", "value": "" },
+    { "key": "svBaoLockedToken", "value": "" },
+    { "key": "svRacerToken", "value": "" },
+    { "key": "uploadedPdfGuid", "value": "" },
+    { "key": "lhpRowVersion", "value": "" },
+    { "key": "baoDebtId", "value": "" },
+    { "key": "baoDebtInitialTotal", "value": "" },
+    { "key": "baoDebtBhtnFee", "value": "" },
+    { "key": "baoVietQrTxId", "value": "" },
+    { "key": "gradeUnlockProposalId", "value": "" },
+    { "key": "unapprovedDrlId", "value": "" },
+    { "key": "activeThesisBatchId", "value": "" },
+    { "key": "bruteIp", "value": "10.88.88.101" },
+    { "key": "otpIp", "value": "10.88.88.102" },
+    { "key": "todayDate", "value": "" },
+    { "key": "dot1Start", "value": "" },
+    { "key": "dot1End", "value": "" },
+    { "key": "dot2Start", "value": "" },
+    { "key": "dot2End", "value": "" },
+    { "key": "chotSoDate", "value": "" },
+    { "key": "hanHpDate", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "00 - Health, Login Tokens & Real File Upload-Download",
+      "item": [
+        {
+          "name": "00.1 Health Check",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const fmtDate = (d) => d.toISOString().slice(0, 10);",
+                  "const shift = (days) => { const x = new Date(now.getTime() + days * 86400000); return fmtDate(x); };",
+                  "pm.collectionVariables.set('todayDate', fmtDate(now));",
+                  "pm.collectionVariables.set('dot1Start', shift(-1) + 'T08:00:00+07:00');",
+                  "pm.collectionVariables.set('dot1End', shift(3) + 'T23:59:59+07:00');",
+                  "pm.collectionVariables.set('dot2Start', shift(4) + 'T08:00:00+07:00');",
+                  "pm.collectionVariables.set('dot2End', shift(7) + 'T23:59:59+07:00');",
+                  "pm.collectionVariables.set('chotSoDate', shift(10) + 'T17:00:00+07:00');",
+                  "pm.collectionVariables.set('hanHpDate', shift(25));",
+                  "pm.collectionVariables.set('bruteIp', '10.88.' + Math.floor(10 + Math.random() * 200) + '.' + Math.floor(10 + Math.random() * 200));",
+                  "pm.collectionVariables.set('otpIp', '10.89.' + Math.floor(10 + Math.random() * 200) + '.' + Math.floor(10 + Math.random() * 200));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /health returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "00.2 Login CV_MINHNV (P.ĐT Chuyên viên)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login CV_MINHNV 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('cvToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"username\":\"CV_MINHNV\",\"password\":\"{{demoPassword}}\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "00.3 Login TP_HAINQ (Trưởng P.ĐT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login TP_HAINQ 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tpToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"username\":\"TP_HAINQ\",\"password\":\"{{demoPassword}}\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "00.4 Login KT_HUONGTT (Kế toán)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login KT_HUONGTT 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('ktToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"username\":\"KT_HUONGTT\",\"password\":\"{{demoPassword}}\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "00.5 Login CTSV_LANNT (Phòng CTSV)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login CTSV_LANNT 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('ctsvToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"username\":\"CTSV_LANNT\",\"password\":\"{{demoPassword}}\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "00.6 Login GV0142 (Giảng viên + CVHT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login GV0142 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('gvToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"username\":\"GV0142\",\"password\":\"{{demoPassword}}\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "00.7 Login DH52302228 (Sinh viên K23)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login DH52302228 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('svTuanToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"username\":\"DH52302228\",\"password\":\"{{demoPassword}}\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "00.8 Upload Real PDF Notification (API-015) -> Download via /files/{guid} (API-017)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST /notifications returns 201 Created with GUID', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.filePdfGuid).to.include('.pdf');",
+                  "  pm.collectionVariables.set('uploadedPdfGuid', d.filePdfGuid);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{cvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tieuDe\":\"Thông báo kiểm thử PDF Postman Pha 6\",\"tomTat\":\"Kiểm thử upload/download Private Storage\",\"coGhimTin\":false,\"fileName\":\"Postman_Phase6.pdf\",\"pdfBase64\":\"JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMzAwIDIwMF0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==\"}"
+            },
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "00.9 Download Uploaded PDF via GET /files/{guid}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /files/{guid} returns 200 application/pdf with %PDF- magic bytes', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                  "  pm.expect(pm.response.text().startsWith('%PDF-')).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cvToken}}" }],
+            "url": "{{baseUrl}}/files/{{uploadedPdfGuid}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 - AC-01: Login Brute-Force (>10 -> 429) & OTP 5x Invalidation",
+      "item": [
+        {
+          "name": "01.1 Send 10 Failed Logins (Pre-request) + 11th Returns 429 ERR-AUTH-003 (Retry-After: 60)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "const ip = pm.collectionVariables.get('bruteIp');",
+                  "let remaining = 10;",
+                  "function fireNext() {",
+                  "  if (remaining <= 0) return;",
+                  "  remaining--;",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/auth/login',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ username: 'DH52302228', password: 'WrongPassword@999' }) }",
+                  "  }, function (err, res) {",
+                  "    fireNext();",
+                  "  });",
+                  "}",
+                  "fireNext();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('11th failed login triggers 429 ERR-AUTH-003 with Retry-After: 60', function () {",
+                  "  pm.response.to.have.status(429);",
+                  "  pm.expect(pm.response.json().code).to.eql('ERR-AUTH-003');",
+                  "  const retry = parseInt(pm.response.headers.get('Retry-After') || '0', 10);",
+                  "  pm.expect(retry).to.be.above(0);",
+                  "  pm.expect(retry).to.be.at.most(60);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Forwarded-For", "value": "{{bruteIp}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"username\":\"DH52302228\",\"password\":\"WrongPassword@999\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "01.2 Request OTP for DH52301104",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST /auth/forgot-password/otp returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Forwarded-For", "value": "{{otpIp}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"maTaiKhoan\":\"DH52301104\",\"emailTruong\":\"dh52301104@stu.edu.vn\"}" },
+            "url": "{{baseUrl}}/auth/forgot-password/otp"
+          }
+        },
+        {
+          "name": "01.3 Wrong OTP 4x (Pre-request) + 5th Wrong OTP Invalidates OTP (400 ERR-AUTH-004)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "const ip = pm.collectionVariables.get('otpIp');",
+                  "let tries = 4;",
+                  "function sendWrongOtp() {",
+                  "  if (tries <= 0) return;",
+                  "  tries--;",
+                  "  pm.sendRequest({",
+                  "    url: baseUrl + '/auth/forgot-password/reset',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ maTaiKhoan: 'DH52301104', otpCode: '000000', newPassword: 'TempPass@2026', confirmPassword: 'TempPass@2026' }) }",
+                  "  }, function () { sendWrongOtp(); });",
+                  "}",
+                  "sendWrongOtp();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('5th wrong OTP returns 400 ERR-AUTH-004 and invalidates OTP', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.code).to.eql('ERR-AUTH-004');",
+                  "  pm.expect(j.message).to.match(/vô hiệu hóa|lần thứ 5/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Forwarded-For", "value": "{{otpIp}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"maTaiKhoan\":\"DH52301104\",\"otpCode\":\"000000\",\"newPassword\":\"TempPass@2026\",\"confirmPassword\":\"TempPass@2026\"}" },
+            "url": "{{baseUrl}}/auth/forgot-password/reset"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - AC-02: Student Read-Only (403), VAL-17 INSERT (422) & UPDATE MaLopHC (200)",
+      "item": [
+        {
+          "name": "02.1 Student Self-Edit PUT /students/DH52302228 -> 403 ERR-RBAC-003",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student self-edit blocked with 403 ERR-RBAC-003', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().code).to.eql('ERR-RBAC-003');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{svTuanToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"hoTen\":\"Self Edit Attempt\",\"dienThoai\":\"0900000000\"}" },
+            "url": "{{baseUrl}}/students/DH52302228"
+          }
+        },
+        {
+          "name": "02.2 INSERT Student Invalid VAL-17 Prefix -> 422 ERR-VAL-002",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('VAL-17 invalid MaSV rejected with 422 ERR-VAL-002', function () {",
+                  "  pm.response.to.have.status(422);",
+                  "  pm.expect(pm.response.json().code).to.eql('ERR-VAL-002');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{cvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"maSV\":\"DH42699902\",\"hoTen\":\"Sai Mã Khoa VAL-17\",\"ngaySinh\":\"2008-04-12\",\"gioiTinh\":\"Nam\",\"soCCCD\":\"079208999902\",\"emailTruong\":\"dh42699902@stu.edu.vn\",\"maLopHC\":\"D26_TH01\",\"maCTK\":\"CTK_CNTT_K23\"}"
+            },
+            "url": "{{baseUrl}}/students"
+          }
+        },
+        {
+          "name": "02.3 UPDATE MaLopHC for DH52400119 Keeping Original MSSV -> 200 OK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('UPDATE MaLopHC preserves original MaSV DH52400119 -> 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.maSV).to.eql('DH52400119');",
+                  "  pm.expect(d.maLopHC).to.eql('D24_TH02');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{cvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"hoTen\":\"Nguyễn Quốc Việt\",\"ngaySinh\":\"2006-11-08\",\"gioiTinh\":\"Nam\",\"soCCCD\":\"079206004411\",\"emailTruong\":\"dh52400119@stu.edu.vn\",\"maLopHC\":\"D24_TH02\",\"maCTK\":\"CTK_CNTT_K23\",\"dienThoai\":\"0945112233\"}"
+            },
+            "url": "{{baseUrl}}/students/DH52400119"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - AC-06: RowVersion Optimistic Concurrency (59/60 Last Seat)",
+      "item": [
+        {
+          "name": "03.1 Ensure HK1_2627 Dates & Registration Period Open",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Update HK1_2627 dates 200 OK', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{cvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"namHoc\":\"2026-2027\",\"ngayBatDau\":\"2026-09-07\",\"ngayKetThuc\":\"2027-01-10\",\"loaiKy\":\"Chính\",\"ngayChotSoDK\":\"{{chotSoDate}}\",\"ngayHanChotHocPhi\":\"{{hanHpDate}}\"}"
+            },
+            "url": "{{baseUrl}}/semesters/HK1_2627"
+          }
+        },
+        {
+          "name": "03.2 Open HK1_2627 Registration Window",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Open HK1_2627 registration window 200 OK', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{cvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dotChinhStart\":\"{{dot1Start}}\",\"dotChinhEnd\":\"{{dot1End}}\",\"dotDieuChinhStart\":\"{{dot2Start}}\",\"dotDieuChinhEnd\":\"{{dot2End}}\",\"trangThaiDotDK\":\"Mở đăng ký chính thức\"}"
+            },
+            "url": "{{baseUrl}}/semesters/HK1_2627/registration-periods"
+          }
+        },
+        {
+          "name": "03.3 Login DH52600088 & Fetch LHP_CS315_01 RowVersion (59/60)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({",
+                  "  url: pm.collectionVariables.get('baseUrl') + '/auth/login',",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ username: 'DH52600088', password: pm.collectionVariables.get('demoPassword') }) }",
+                  "}, function (err, res) {",
+                  "  if (!err && res.code === 200) pm.collectionVariables.set('svRacerToken', res.json().data.accessToken);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('LHP_CS315_01 found with RowVersion', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const sec = (pm.response.json().data.sections || []).find(s => s.maLHP === 'LHP_CS315_01');",
+                  "  pm.expect(sec).to.be.an('object');",
+                  "  pm.expect(sec.rowVersion).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('lhpRowVersion', sec.rowVersion);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{svRacerToken}}" }],
+            "url": "{{baseUrl}}/registrations/open-sections?maHocKy=HK1_2627"
+          }
+        },
+        {
+          "name": "03.4 Register Seat 60/60 (200 OK) then Stale RowVersion / Full Seat (409 ERR-REG-002)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('First registration wins seat 60/60 with 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.sendRequest({",
+                  "  url: pm.collectionVariables.get('baseUrl') + '/registrations',",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pm.collectionVariables.get('svTuanToken') },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ maLHP: 'LHP_CS315_01', rowVersion: pm.collectionVariables.get('lhpRowVersion') }) }",
+                  "}, function (err, res) {",
+                  "  pm.test('Second request with stale RowVersion / full seat returns 409 ERR-REG-002', function () {",
+                  "    pm.expect(res.code).to.eql(409);",
+                  "    pm.expect(res.json().code).to.eql('ERR-REG-002');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{svRacerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"maLHP\":\"LHP_CS315_01\",\"rowVersion\":\"{{lhpRowVersion}}\"}" },
+            "url": "{{baseUrl}}/registrations"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - AC-09 / AC-11 / AC-23: Fee-Lock, BHTN, VietQR, Duplicate BankTx & Auto-Unlock",
+      "item": [
+        {
+          "name": "04.1 Login Fee-Locked Student DH52403110 (feeLocked == true)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DH52403110 starts fee-locked (FINANCE_ONLY)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.feeLocked).to.eql(true);",
+                  "  pm.expect(d.scope).to.eql('FINANCE_ONLY');",
+                  "  pm.collectionVariables.set('svBaoLockedToken', d.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"username\":\"DH52403110\",\"password\":\"{{demoPassword}}\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "04.2 Fee-Locked Student Calls GET /students/me/profile -> 403 ERR-AUTH-006",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-finance route blocked with 403 ERR-AUTH-006', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().code).to.eql('ERR-AUTH-006');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{svBaoLockedToken}}" }],
+            "url": "{{baseUrl}}/students/me/profile"
+          }
+        },
+        {
+          "name": "04.3 Fee-Locked Student Loads GET /finance/me/debts -> 200 OK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Finance debt endpoint accessible while feeLocked', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json().data.debts[0];",
+                  "  pm.collectionVariables.set('baoDebtId', String(d.maCongNo));",
+                  "  pm.collectionVariables.set('baoDebtInitialTotal', String(d.tongPhaiThu));",
+                  "  pm.collectionVariables.set('baoDebtBhtnFee', String(d.mucPhiBHTN));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{svBaoLockedToken}}" }],
+            "url": "{{baseUrl}}/finance/me/debts"
+          }
+        },
+        {
+          "name": "04.4 Toggle CoDangKyBHTN = true (Adds PhiBHTN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Toggle BHTN ON recalculates tongPhaiThu accurately', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const expected = Number(pm.collectionVariables.get('baoDebtInitialTotal')) + Number(pm.collectionVariables.get('baoDebtBhtnFee'));",
+                  "  pm.expect(Number(pm.response.json().data.tongPhaiThu)).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{svBaoLockedToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"coDangKyBHTN\":true}" },
+            "url": "{{baseUrl}}/finance/me/debts/{{baoDebtId}}/bhtn"
+          }
+        },
+        {
+          "name": "04.5 Toggle CoDangKyBHTN = false (Restores Original Total)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Toggle BHTN OFF restores original tongPhaiThu', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(Number(pm.response.json().data.tongPhaiThu)).to.eql(Number(pm.collectionVariables.get('baoDebtInitialTotal')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{svBaoLockedToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"coDangKyBHTN\":false}" },
+            "url": "{{baseUrl}}/finance/me/debts/{{baoDebtId}}/bhtn"
+          }
+        },
+        {
+          "name": "04.6 Generate Dynamic VietQR EMVCo Method 12",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('VietQR EMVCo Method 12 created (201)', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.vietQrPayload.startsWith('000201010212')).to.eql(true);",
+                  "  pm.collectionVariables.set('baoVietQrTxId', String(d.maGiaoDichQR));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{svBaoLockedToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"maCongNo\":{{baoDebtId}},\"soTienChuyen\":{{baoDebtInitialTotal}}}" },
+            "url": "{{baseUrl}}/vietqr-transactions/generate"
+          }
+        },
+        {
+          "name": "04.7 Upload Real PNG Receipt for VietQR Transaction",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Upload VietQR receipt 200 OK', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{svBaoLockedToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"soTienChuyen\":{{baoDebtInitialTotal}},\"ngayChuyenKhoan\":\"{{todayDate}}\",\"fileName\":\"receipt_postman.png\",\"anhBienLaiBase64\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=\"}"
+            },
+            "url": "{{baseUrl}}/vietqr-transactions/{{baoVietQrTxId}}/receipt"
+          }
+        },
+        {
+          "name": "04.8 Reconcile Duplicate MaGDNganHang (FT261008819201) -> 409 ERR-FIN-002",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate bank tx blocked with 409 ERR-FIN-002', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().code).to.eql('ERR-FIN-002');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ktToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"action\":\"CONFIRM_FULL\",\"maGDNganHang\":\"FT261008819201\",\"soTienThucNhan\":{{baoDebtInitialTotal}}}" },
+            "url": "{{baseUrl}}/vietqr-transactions/{{baoVietQrTxId}}/reconcile"
+          }
+        },
+        {
+          "name": "04.9 Reconcile CONFIRM_FULL (100%) -> Auto-Unlock & Generate BM-FIN-01.pdf",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Full reconciliation unlocks portal and sets conNo=0', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.portalUnlocked).to.eql(true);",
+                  "  pm.expect(Number(d.conNo)).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ktToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"action\":\"CONFIRM_FULL\",\"maGDNganHang\":\"FT26PM{{$timestamp}}\",\"soTienThucNhan\":{{baoDebtInitialTotal}}}" },
+            "url": "{{baseUrl}}/vietqr-transactions/{{baoVietQrTxId}}/reconcile"
+          }
+        },
+        {
+          "name": "04.10 Download Electronic Receipt BM-FIN-01.pdf",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('BM-FIN-01.pdf returns 200 application/pdf (%PDF-)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                  "  pm.expect(pm.response.text().startsWith('%PDF-')).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{svBaoLockedToken}}" }],
+            "url": "{{baseUrl}}/finance/debts/{{baoDebtId}}/receipt-pdf"
+          }
+        },
+        {
+          "name": "04.11 Re-login DH52403110 -> Verify Auto-Unlocked (feeLocked == false)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DH52403110 automatically unlocked (feeLocked=false, scope=FULL)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.feeLocked).to.eql(false);",
+                  "  pm.expect(d.scope).to.eql('FULL');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"username\":\"DH52403110\",\"password\":\"{{demoPassword}}\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - AC-13 / AC-14 / AC-15: Blind Bag (5 Cols), Rounding 4.95->5.0 & 4.84->4.8, SoD 403 & TP.ĐT Approve",
+      "item": [
+        {
+          "name": "05.1 GET Blind Bag TUI_261_CS301_01 -> Strictly 5 Anonymous Columns (No MSSV/HoTen)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('BR-13: Strictly anonymous blind grading payload (no MaSV/HoTen/MaLopHC)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const txt = pm.response.text().toLowerCase();",
+                  "  pm.expect(txt).to.not.include('\"masv\"');",
+                  "  pm.expect(txt).to.not.include('\"hoten\"');",
+                  "  pm.expect(txt).to.not.include('\"malophc\"');",
+                  "  pm.expect(pm.response.json().data.items.length).to.eql(4);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{gvToken}}" }],
+            "url": "{{baseUrl}}/exams/bags/TUI_261_CS301_01/grades"
+          }
+        },
+        {
+          "name": "05.2 Export BM-EXAM-02.xlsx (5 Anonymous Columns)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('BM-EXAM-02.xlsx returns 200 OOXML spreadsheet', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml.sheet');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{gvToken}}" }],
+            "url": "{{baseUrl}}/exams/bags/TUI_261_CS301_01/grades/export"
+          }
+        },
+        {
+          "name": "05.3 Save Blind Grades (4.95 -> 5.0 & 4.84 -> 4.8) & Lock Bag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('PUT blind grades 200 OK', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{gvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"items\":[{\"soPhachAnDanh\":\"PH261-5510E\",\"diemThiPhach\":1.20,\"vangThi\":false,\"ghiChuBaiThi\":\"4.95->5.0\"},{\"soPhachAnDanh\":\"PH261-5511G\",\"diemThiPhach\":3.48,\"vangThi\":false,\"ghiChuBaiThi\":\"4.84->4.8\"},{\"soPhachAnDanh\":\"PH261-5512H\",\"diemThiPhach\":9.25,\"vangThi\":false,\"ghiChuBaiThi\":\"\"},{\"soPhachAnDanh\":\"PH261-5513J\",\"diemThiPhach\":8.50,\"vangThi\":false,\"ghiChuBaiThi\":\"\"}]}"
+            },
+            "url": "{{baseUrl}}/exams/bags/TUI_261_CS301_01/grades"
+          }
+        },
+        {
+          "name": "05.4 Lock Blind Bag TUI_261_CS301_01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Lock blind bag 200 OK', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{gvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/exams/bags/TUI_261_CS301_01/lock"
+          }
+        },
+        {
+          "name": "05.5 Merge & Publish LHP_CS301_02 -> Verify BR-14 Rounding (4.95->5.0 & 4.84->4.8)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Merge & Publish LHP_CS301_02 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.sendRequest({",
+                  "  url: pm.collectionVariables.get('baseUrl') + '/students/me/transcript',",
+                  "  method: 'GET',",
+                  "  header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('svTuanToken') }",
+                  "}, function (err, res) {",
+                  "  const row = (res.json().data.rows || []).find(r => r.maLHP === 'LHP_CS301_02');",
+                  "  pm.test('BR-14: DH52302228 4.95 rounds HALF_UP to 5.0 (D)', () => {",
+                  "    pm.expect(Number(row.diemTK_He10)).to.eql(5.0);",
+                  "    pm.expect(row.diemChu).to.eql('D');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{cvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/exams/course-sections/LHP_CS301_02/merge-publish"
+          }
+        },
+        {
+          "name": "05.6 Find Pending Grade-Unlock Proposal (NguoiLap = CV_MINHNV)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pending grade-unlock proposal located', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json().data;",
+                  "  const list = Array.isArray(d) ? d : (d.items || []);",
+                  "  const p = list.find(x => x.nguoiLap === 'CV_MINHNV' && x.trangThai === 'Chờ Trưởng P.ĐT duyệt' && (x.loaiToTrinh || '').includes('điểm'));",
+                  "  pm.expect(p).to.be.an('object');",
+                  "  pm.collectionVariables.set('gradeUnlockProposalId', String(p.maToTrinh));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cvToken}}" }],
+            "url": "{{baseUrl}}/approvals?pageSize=50"
+          }
+        },
+        {
+          "name": "05.7 Creator CV_MINHNV Attempts Self-Approval -> 403 ERR-RBAC-002",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SoD blocks self-approval with 403 ERR-RBAC-002', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().code).to.eql('ERR-RBAC-002');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{cvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"action\":\"APPROVE\",\"ghiChu\":\"Thử tự duyệt vi phạm BKN\"}" },
+            "url": "{{baseUrl}}/approvals/{{gradeUnlockProposalId}}/decide"
+          }
+        },
+        {
+          "name": "05.8 TP_HAINQ Approves Grade Unlock -> Updates Grade + CPA + AUDIT_LOG",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TP_HAINQ approves grade unlock, updates CPA & writes AUDIT_LOG', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.newCPA_ToanKhoa).to.not.be.null;",
+                  "  pm.expect(Number(d.auditLogId)).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tpToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"action\":\"APPROVE\",\"ghiChu\":\"Phê duyệt mở khóa sửa điểm theo biên bản phúc khảo\"}" },
+            "url": "{{baseUrl}}/approvals/{{gradeUnlockProposalId}}/decide"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - AC-18 / AC-20 / AC-21: CTSV Anti-Skip (409), Thesis Gate (422) & 4-Condition Graduation",
+      "item": [
+        {
+          "name": "06.1 Load CTSV Overview & Pick Unapproved Level-2 DRL Form",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Found DRL form not yet approved by CVHT', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const q = pm.response.json().data.drlQueue || [];",
+                  "  const f = q.find(x => x.trangThaiDRL === 'Chờ CVHT duyệt' || x.trangThaiDRL === 'Sinh viên đang chấm');",
+                  "  pm.expect(f).to.be.an('object');",
+                  "  pm.collectionVariables.set('unapprovedDrlId', String(f.maPhieuDRL));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ctsvToken}}" }],
+            "url": "{{baseUrl}}/ctsv/overview?maHocKy=HK1_2627"
+          }
+        },
+        {
+          "name": "06.2 CTSV Anti-Skip Level 3 Lock -> 409 ERR-CTSV-001",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('BR-18 anti-skip lock returns 409 ERR-CTSV-001', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().code).to.eql('ERR-CTSV-001');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ctsvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/drl/{{unapprovedDrlId}}/ctsv-lock"
+          }
+        },
+        {
+          "name": "06.3 Load Thesis Batches & Block Thesis Assignment for CoDatTienTN=0 (422 ERR-GRAD-001)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({",
+                  "  url: pm.collectionVariables.get('baseUrl') + '/theses/batches',",
+                  "  method: 'GET',",
+                  "  header: { 'Authorization': 'Bearer ' + pm.collectionVariables.get('cvToken') }",
+                  "}, function (err, res) {",
+                  "  if (!err && res.code === 200 && res.json().data.length > 0) {",
+                  "    pm.collectionVariables.set('activeThesisBatchId', String(res.json().data[0].maKhoaLuan));",
+                  "  }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-20 blocks thesis assignment when CoDatTienTN=0 with 422 ERR-GRAD-001', function () {",
+                  "  pm.response.to.have.status(422);",
+                  "  pm.expect(pm.response.json().code).to.eql('ERR-GRAD-001');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{cvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"maKhoaLuan\":{{activeThesisBatchId}},\"maSV\":\"DH52301845\",\"tenDeTai\":\"Kiểm thử chặn KLTN khi chưa đạt Tiền TN\",\"maGVHuongDan\":\"GV0142\",\"maGVPhanBien\":\"GV0089\",\"thongTinHoiDong\":\"Hội đồng CNTT-01\"}"
+            },
+            "url": "{{baseUrl}}/theses/registrations"
+          }
+        },
+        {
+          "name": "06.4 Run 4-Condition Dynamic Graduation Batch DOT_TN_2027_01 -> Persists NguongApDungJSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-21 runs 4-condition dynamic graduation & snapshots NguongApDungJSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.totalEvaluated).to.be.above(0);",
+                  "  pm.expect(d.items.length).to.be.above(0);",
+                  "  d.items.forEach(item => {",
+                  "    pm.expect(item.nguongApDungJSON).to.include('\"maCTK\"');",
+                  "    pm.expect(item).to.have.property('datDK1_TinChi');",
+                  "    pm.expect(item).to.have.property('datDK2_MonBatBuoc_CPA');",
+                  "    pm.expect(item).to.have.property('datDK3_CTXH');",
+                  "    pm.expect(item).to.have.property('datDK4_ChungChi');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{cvToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"namXetTN\":2027,\"createApproval\":true}" },
+            "url": "{{baseUrl}}/graduations/batches/DOT_TN_2027_01/run"
+          }
+        }
+      ]
+    }
+  ]
+}

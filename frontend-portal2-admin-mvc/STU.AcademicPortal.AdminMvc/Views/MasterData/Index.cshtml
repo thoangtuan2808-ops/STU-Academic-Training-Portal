@@ -43,7 +43,7 @@
         <div class="d-flex flex-wrap gap-2 align-items-center">
           <a asp-action="DownloadLecturerTemplate" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-excel text-success me-1"></i>Mẫu (.xlsx)</a>
           <form asp-action="ImportLecturers" method="post" enctype="multipart/form-data" class="d-inline-flex gap-1 align-items-center">
-            <input type="file" name="xlsxFile" class="form-control form-control-sm" style="width:165px;" accept=".xlsx" />
+            <input type="file" name="xlsxFile" class="form-control form-control-sm" style="width:165px;" accept=".xlsx" required />
             <button type="submit" class="btn btn-sm btn-stu-blue"><i class="bi bi-upload me-1"></i>Import GV (.xlsx)</button>
           </form>
           <form asp-action="RequestLecturerAccounts" method="post" class="d-inline">
@@ -264,6 +264,7 @@ else if (activeTab == "rooms")
                   @if (isPdt)
                   {
                     <form asp-action="DeleteHoliday" method="post" class="d-inline">
+                      <input type="hidden" name="maHocKy" value="@h.MaHocKy" />
                       <input type="hidden" name="maKyNghi" value="@h.MaKyNghi" />
                       <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;">Gỡ</button>
                     </form>
@@ -298,9 +299,16 @@ else if (activeTab == "courses")
               <td><strong>@c.TenMonHoc</strong><div class="small text-muted">Khoa @c.MaKhoa • Hệ số HP: @c.HeSoHocPhi</div></td>
               <td class="text-center">@c.SoTinChi TC<div class="small text-muted">@c.SoTietLT LT / @c.SoTietTH TH</div></td>
               <td>
-                <a asp-controller="Notifications" asp-action="ViewPdf" asp-route-fileName="@c.FileDeCuong" target="_blank" class="text-danger small text-decoration-none fw-semibold">
-                  <i class="bi bi-file-earmark-pdf-fill me-1"></i>@c.FileDeCuong
-                </a>
+                @{
+                    var syllabusGuid = !string.IsNullOrWhiteSpace(c.FileDeCuongPDF) ? c.FileDeCuongPDF : c.FileDeCuong;
+                }
+                @if (!string.IsNullOrWhiteSpace(syllabusGuid))
+                {
+                  <a asp-controller="Files" asp-action="Get" asp-route-guid="@syllabusGuid" target="_blank" class="text-danger small text-decoration-none fw-semibold">
+                    <i class="bi bi-file-earmark-pdf-fill me-1"></i>@syllabusGuid
+                  </a>
+                }
+                else { <span class="text-muted small">Chưa tải đề cương</span> }
               </td>
               <td>
                 @if (isPdt || User.IsInRole("ROLE_GIAOVUKHOA"))
@@ -505,8 +513,8 @@ else if (activeTab == "semesters")
           <div class="col-8"><label class="form-label fw-semibold">Tên ngày lễ *</label><input name="tenNgayLe" class="form-control form-control-sm" placeholder="Lễ 30/4 & 1/5" required /></div>
         </div>
         <div class="row g-2">
-          <div class="col-6"><label class="form-label fw-semibold">Từ ngày *</label><input name="tuNgay" class="form-control form-control-sm" placeholder="30/04/2027" required /></div>
-          <div class="col-6"><label class="form-label fw-semibold">Đến ngày *</label><input name="denNgay" class="form-control form-control-sm" placeholder="01/05/2027" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Từ ngày *</label><input type="date" name="tuNgay" class="form-control form-control-sm" value="2027-04-30" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Đến ngày *</label><input type="date" name="denNgay" class="form-control form-control-sm" value="2027-05-01" required /></div>
         </div>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-blue">Lưu ngày lễ</button></div>
@@ -554,8 +562,8 @@ else if (activeTab == "semesters")
           <div class="col-4"><label class="form-label fw-semibold">Loại kỳ</label><select name="LoaiKy" class="form-select form-select-sm"><option value="Chính">Học kỳ Chính</option><option value="Hè">Học kỳ Hè</option></select></div>
         </div>
         <div class="row g-2 mb-2">
-          <div class="col-6"><label class="form-label fw-semibold">Ngày bắt đầu</label><input name="NgayBatDau" class="form-control form-control-sm" value="06/09/2027" /></div>
-          <div class="col-6"><label class="form-label fw-semibold">Ngày kết thúc</label><input name="NgayKetThuc" class="form-control form-control-sm" value="10/01/2028" /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Ngày bắt đầu</label><input type="date" name="NgayBatDau" class="form-control form-control-sm" value="2027-09-06" required /></div>
+          <div class="col-6"><label class="form-label fw-semibold">Ngày kết thúc</label><input type="date" name="NgayKetThuc" class="form-control form-control-sm" value="2028-01-10" required /></div>
         </div>
         <div class="row g-2">
           <div class="col-6"><label class="form-label fw-semibold">Ngày chốt sổ ĐK</label><input type="date" name="NgayChotSoDK" class="form-control form-control-sm" value="2027-09-25" /></div>

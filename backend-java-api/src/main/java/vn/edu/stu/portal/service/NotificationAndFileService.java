@@ -105,7 +105,7 @@ public class NotificationAndFileService {
      * API-015 (PUT): Updates an existing notification's title/summary/pin and optional replacement PDF.
      */
     public Map<String, Object> updateNotification(AuthPrincipal principal, int maThongBao, String tieuDeRaw,
-                                                  String tomTatRaw, boolean coGhimTin,
+                                                  String tomTatRaw, Boolean coGhimTin,
                                                   String newFileName, byte[] newPdfBytes) throws Exception {
         if (tieuDeRaw == null || tieuDeRaw.trim().length() < 5 || tieuDeRaw.trim().length() > 250) {
             throw AppException.of(ErrorCodes.ERR_VAL_001, "Tiêu đề thông báo phải từ 5 đến 250 ký tự.");
@@ -125,8 +125,9 @@ public class NotificationAndFileService {
             enforceNotificationOwnership(principal, existing);
 
             String tomTat = tomTatRaw != null ? tomTatRaw.trim() : String.valueOf(existing.get("tomTat"));
+            boolean effectivePin = coGhimTin != null ? coGhimTin : Boolean.TRUE.equals(existing.get("coGhimTin"));
             NotificationAndFileDao.getInstance().updateNotification(
-                    conn, maThongBao, tieuDeRaw.trim(), tomTat, coGhimTin,
+                    conn, maThongBao, tieuDeRaw.trim(), tomTat, effectivePin,
                     finalStored != null ? finalStored.getGuidFileName() : null,
                     finalStored != null ? finalStored.getOriginalFileName() : null,
                     finalStored != null ? finalStored.getReadableSize() : null

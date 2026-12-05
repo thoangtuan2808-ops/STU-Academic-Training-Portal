@@ -78,7 +78,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll(".qt-input").forEach((inp) => {
       const id = Number(inp.dataset.madk);
       if (!map[id]) map[id] = { maDK_KQHT: id };
-      map[id][inp.dataset.field] = inp.value;
+      const raw = (inp.value ?? "").trim();
+      map[id][inp.dataset.field] = raw === "" ? null : Number(raw);
     });
     return Object.values(map);
   }
@@ -91,15 +92,18 @@ document.addEventListener("DOMContentLoaded", async () => {
       tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Chưa có tờ trình xin mở khóa sửa điểm nào.</td></tr>`;
       return;
     }
-    tbody.innerHTML = list.map((u) => `
-      <tr>
-        <td><strong>#${u.maToTrinh}</strong></td>
-        <td><strong>${U.escapeHtml(u.maSV)}</strong> • ${U.escapeHtml(u.maLHP)}</td>
-        <td class="text-center"><span class="badge badge-soft-blue">${U.escapeHtml(u.loaiDiemSua)}</span>: ${u.diemCu} → <strong class="text-primary">${u.diemDeXuat}</strong></td>
-        <td style="font-size:12px;">${U.escapeHtml(u.lyDo)}</td>
-        <td style="font-size:11.5px;"><i class="bi bi-paperclip me-1"></i>${u.files.length} tệp minh chứng</td>
-        <td class="text-center"><span class="badge badge-soft-warn">${U.escapeHtml(u.trangThai)}</span></td>
-      </tr>`).join("");
+    tbody.innerHTML = list.map((u) => {
+      const filesArr = u.minhChungFiles || u.files || [];
+      return `
+        <tr>
+          <td><strong>#${u.maToTrinh}</strong></td>
+          <td><strong>${U.escapeHtml(u.maSV || u.doiTuong || "")}</strong>${u.maLHP ? ` • ${U.escapeHtml(u.maLHP)}` : ""}</td>
+          <td class="text-center"><span class="badge badge-soft-blue">${U.escapeHtml(u.loaiDiemSua || "ĐIỂM")}</span>: ${U.escapeHtml(u.diemCu ?? u.chiTietCu ?? "—")} → <strong class="text-primary">${U.escapeHtml(u.diemDeXuat ?? u.chiTietDeXuat ?? "—")}</strong></td>
+          <td style="font-size:12px;">${U.escapeHtml(u.lyDo || u.lyDoSuaDiem || "")}</td>
+          <td style="font-size:11.5px;"><i class="bi bi-paperclip me-1"></i>${filesArr.length} tệp minh chứng</td>
+          <td class="text-center"><span class="badge badge-soft-warn">${U.escapeHtml(u.trangThai || "")}</span></td>
+        </tr>`;
+    }).join("");
   }
 
   document.getElementById("qt-lhp-select").addEventListener("change", (e) => selectClass(e.target.value));
@@ -126,25 +130,60 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (row) document.getElementById("ul-old-val").value = e.target.value === "QT" ? row.diemQT : row.diemGK;
   });
 
-  document.getElementById("form-unlock-request").addEventListener("submit", async (e) => {
+  const unlockForm = document.getElementById("form-unlock-request");
+  unlockForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const filesInput = document.getElementById("ul-files");
-    const files = filesInput.files?.length ? Array.from(filesInput.files).map((f) => f.name) : ["minhchung_baithi_1.jpg"];
-    const payload = {
-      maDK_KQHT: Number(document.getElementById("ul-madk").value),
-      maLHP: currentClass.maLHP,
-      maSV: document.getElementById("ul-masv").value,
-      loaiDiemSua: document.getElementById("ul-type").value,
-      diemCu: Number(document.getElementById("ul-old-val").value),
-      diemDeXuat: Number(document.getElementById("ul-new-val").value),
-      lyDoSuaDiem: document.getElementById("ul-reason").value,
-      files
-    };
-    const res = await API.post("/grade-appeals/unlock-requests", payload);
-    if (!res.success) { U.showToast(res.message, "danger"); return; }
-    U.showToast(res.message, "success", "Đã gửi tờ trình");
-    bootstrap.Modal.getInstance(document.getElementById("unlockModal"))?.hide();
-    await loadMyUnlockRequests();
+    const selectedFiles = filesInput.files ? Array.from(filesInput.files) : [];
+    if (selectedFiles.length > 5) {
+      U.showToast("Chỉ được đính kèm tối đa 05 tệp minh chứng (≤ 5MB/tệp).", "danger");
+      return;
+    }
+    for (const f of selectedFiles) {
+      if (!/\.(jpe?g|png|pdf)$/i.test(f.name)) {
+        U.showToast(`Tệp "${f.name}" không đúng định dạng .jpg / .png / .pdf.`, "danger");
+        return;
+      }
+      if (f.size > 5 * 1024 * 1024) {
+        U.showToast(`Tệp "${f.name}" vượt quá giới hạn 5MB.`, "danger");
+        return;
+      }
+    }
+
+    const submitBtn = unlockForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      let res;
+      if (window.STU.CONFIG.USE_MOCK) {
+        res = await API.post("/grade-appeals/unlock-requests", {
+          maDK_KQHT: Number(document.getElementById("ul-madk").value),
+          maLHP: currentClass.maLHP,
+          maSV: document.getElementById("ul-masv").value,
+          loaiDiemSua: document.getElementById("ul-type").value,
+          diemCu: Number(document.getElementById("ul-old-val").value),
+          diemDeXuat: Number(document.getElementById("ul-new-val").value),
+          lyDoSuaDiem: document.getElementById("ul-reason").value,
+          files: selectedFiles.length ? selectedFiles.map((f) => f.name) : ["minhchung_baithi_1.jpg"]
+        });
+      } else {
+        const fd = new FormData();
+        fd.append("maDK_KQHT", document.getElementById("ul-madk").value);
+        fd.append("maLHP", currentClass.maLHP);
+        fd.append("maSV", document.getElementById("ul-masv").value);
+        fd.append("loaiDiemSua", document.getElementById("ul-type").value);
+        fd.append("diemDeXuat", document.getElementById("ul-new-val").value);
+        fd.append("lyDoSuaDiem", document.getElementById("ul-reason").value.trim());
+        selectedFiles.forEach((f) => fd.append("files", f));
+        res = await API.postForm("/grade-appeals/unlock-requests", fd);
+      }
+      if (!res.success) { U.showToast(res.message, "danger"); return; }
+      U.showToast(res.message, "success", "Đã gửi tờ trình");
+      unlockForm.reset();
+      bootstrap.Modal.getInstance(document.getElementById("unlockModal"))?.hide();
+      await loadMyUnlockRequests();
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   await loadAll();

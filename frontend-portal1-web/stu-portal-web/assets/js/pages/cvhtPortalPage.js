@@ -9,6 +9,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   let drlForms = [];
   let selectedDrl = null;
 
+  let classStudentsMap = {};
+
   async function loadAdvisorData() {
     const [clsRes, drlRes] = await Promise.all([
       API.get("/advisors/me/classes"),
@@ -16,7 +18,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ]);
     if (clsRes.success) {
       advClasses = clsRes.data || [];
-      renderClassTab();
+      await renderClassTab();
     }
     if (drlRes.success) {
       drlForms = drlRes.data || [];
@@ -24,10 +26,34 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // Tab 1: Lớp chủ nhiệm
-  function renderClassTab() {
+  // Tab 1: Lớp chủ nhiệm (API-027 + API-028)
+  async function renderClassTab() {
     const sel = document.getElementById("cvht-class-select");
-    sel.innerHTML = advClasses.map((c) => `<option value="${c.maLopHC}">${c.maLopHC} – ${c.tenLopHC} (${c.nienKhoa})</option>`).join("");
+    const prev = sel.value;
+    sel.innerHTML = advClasses.map((c) => `<option value="${U.escapeHtml(c.maLopHC)}">${U.escapeHtml(c.maLopHC)} – ${U.escapeHtml(c.tenLopHC)} (${U.escapeHtml(c.nienKhoa)})</option>`).join("");
+    if (prev && advClasses.some((c) => c.maLopHC === prev)) sel.value = prev;
+    await loadStudentsForSelectedClass();
+  }
+
+  async function loadStudentsForSelectedClass() {
+    const maLop = document.getElementById("cvht-class-select").value;
+    const cls = advClasses.find((c) => c.maLopHC === maLop);
+    if (!cls) {
+      document.getElementById("cvht-students-tbody").innerHTML = `<tr><td colspan="8" class="text-center text-muted py-3">Chưa được phân công lớp chủ nhiệm.</td></tr>`;
+      return;
+    }
+    if (!Array.isArray(cls.students) && !window.STU.CONFIG.USE_MOCK) {
+      const res = await API.get(`/advisors/classes/${encodeURIComponent(maLop)}/students`);
+      if (res.success && res.data) {
+        const rows = Array.isArray(res.data) ? res.data : (res.data.students || []);
+        classStudentsMap[maLop] = rows;
+      } else {
+        classStudentsMap[maLop] = [];
+        if (!res.success) U.showToast(res.message, "danger");
+      }
+    } else {
+      classStudentsMap[maLop] = cls.students || [];
+    }
     renderStudentTable();
   }
 
@@ -38,24 +64,34 @@ document.addEventListener("DOMContentLoaded", async () => {
     const cls = advClasses.find((c) => c.maLopHC === maLop);
     if (!cls) return;
 
-    const list = cls.students.filter((s) => {
+    const rawStudents = classStudentsMap[maLop] || cls.students || [];
+    const list = rawStudents.filter((s) => {
       if (statusFilter !== "ALL" && s.trangThaiHocVu !== statusFilter) return false;
-      if (kw && !s.maSV.toLowerCase().includes(kw) && !s.hoTen.toLowerCase().includes(kw)) return false;
+      if (kw && !(s.maSV || "").toLowerCase().includes(kw) && !(s.hoTen || "").toLowerCase().includes(kw)) return false;
       return true;
     });
 
     const tbody = document.getElementById("cvht-students-tbody");
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-3">Không có sinh viên phù hợp bộ lọc.</td></tr>`;
+      return;
+    }
     tbody.innerHTML = list.map((s) => {
       const isWarn = s.trangThaiHocVu === "Cảnh báo học vụ";
+      const cpaVal = Number(s.cpaToanKhoa ?? s.cpa ?? 0);
+      const ctxhVal = Number(s.tongNgayCTXH ?? 0);
+      const tcKy = s.tinChiDangKyKyNay ?? s.tcKyNay ?? 0;
+      const tcChuan = cls.tongTinChiChuan ?? s.tongTinChiChuan ?? 135;
+      const soMonNo = Number(s.soMonNo ?? 0);
       return `
         <tr ${isWarn ? 'style="background:#FFFBEB;"' : ""}>
           <td><strong style="color:var(--stu-navy);">${U.escapeHtml(s.maSV)}</strong></td>
           <td class="fw-semibold">${U.escapeHtml(s.hoTen)}</td>
-          <td class="text-center fw-semibold">${s.tinChiTichLuy} / ${cls.tongTinChiChuan}</td>
-          <td class="text-center fw-bold ${s.cpa < 2.0 ? "text-danger" : "text-success"}">${s.cpa.toFixed(2)}</td>
-          <td class="text-center">${s.soMonNo > 0 ? `<span class="badge badge-soft-danger">${s.soMonNo} môn</span>` : '<span class="text-success">0</span>'}</td>
-          <td class="text-center fw-semibold">${s.tongNgayCTXH.toFixed(1)} ngày</td>
-          <td class="text-center">${s.tcKyNay} TC</td>
+          <td class="text-center fw-semibold">${s.tinChiTichLuy ?? 0} / ${tcChuan}</td>
+          <td class="text-center fw-bold ${cpaVal < 2.0 ? "text-danger" : "text-success"}">${cpaVal.toFixed(2)}</td>
+          <td class="text-center">${soMonNo > 0 ? `<span class="badge badge-soft-danger">${soMonNo} môn</span>` : '<span class="text-success">0</span>'}</td>
+          <td class="text-center fw-semibold">${ctxhVal.toFixed(1)} ngày</td>
+          <td class="text-center">${tcKy} TC</td>
           <td class="text-center"><span class="badge ${U.statusBadgeClass(s.trangThaiHocVu)}">${U.escapeHtml(s.trangThaiHocVu)}</span></td>
         </tr>`;
     }).join("");
@@ -81,13 +117,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     listBox.innerHTML = drlForms.map((f) => {
       const isSel = f.maPhieuDRL === targetId;
       const stCls = f.trangThaiDRL === "Chờ CVHT duyệt" ? "badge-soft-warn" : f.trangThaiDRL === "Chờ CTSV chốt" ? "badge-soft-green" : "badge-soft-danger";
+      const c1Tong = f.c1?.tong ?? 0;
+      const c2Tong = f.c2?.tong ?? c1Tong;
       return `
         <div class="p-2 px-3 rounded-3 mb-2" style="cursor:pointer;background:${isSel ? "#EFF6FF" : "#FFFFFF"};border:${isSel ? "2px solid var(--stu-blue)" : "1px solid #E2E8F0"};" data-select-drl="${f.maPhieuDRL}">
           <div class="d-flex justify-content-between align-items-center">
             <strong style="color:var(--stu-navy);font-size:13px;">${U.escapeHtml(f.maSV)} • ${U.escapeHtml(f.hoTen)}</strong>
             <span class="badge ${stCls}" style="font-size:10px;">${U.escapeHtml(f.trangThaiDRL)}</span>
           </div>
-          <div style="font-size:11.5px;color:var(--stu-muted);">Cấp 1 SV: <strong>${f.c1.tong}đ</strong> • Cấp 2 CVHT: <strong class="text-primary">${f.c2.tong}đ</strong> • Trừ M2: -${f.diemTruMuc2}đ</div>
+          <div style="font-size:11.5px;color:var(--stu-muted);">Cấp 1 SV: <strong>${c1Tong}đ</strong> • Cấp 2 CVHT: <strong class="text-primary">${c2Tong}đ</strong> • Trừ M2: -${f.diemTruMuc2 ?? 0}đ</div>
         </div>`;
     }).join("");
 
@@ -105,11 +143,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   function renderDrlDetail() {
     const f = selectedDrl;
     const editable = f.trangThaiDRL === "Chờ CVHT duyệt";
+    const c1 = f.c1 || { m1: 0, m2: 0, m3: 0, m4: 0, m5: 0, tong: 0 };
+    const c2 = f.c2 || c1;
     document.getElementById("drl-detail-header").innerHTML = `
       <div>
         <span class="badge badge-soft-blue me-2">#${f.maPhieuDRL}</span>
         <strong style="color:var(--stu-navy);">${U.escapeHtml(f.hoTen)} (${U.escapeHtml(f.maSV)})</strong>
-        <span class="badge badge-soft-slate ms-2">GPA kỳ: ${f.gpaKy.toFixed(2)}</span>
+        <span class="badge badge-soft-slate ms-2">GPA kỳ: ${Number(f.gpaKy ?? 0).toFixed(2)}</span>
       </div>
       <span class="badge ${editable ? "badge-soft-warn" : "badge-soft-green"} py-2 px-3">${U.escapeHtml(f.trangThaiDRL)}</span>`;
 
@@ -119,38 +159,38 @@ document.addEventListener("DOMContentLoaded", async () => {
       <tr>
         <td><strong>Mục 1. Ý thức tham gia học tập</strong><div style="font-size:11px;color:var(--stu-muted);">SV tự chấm – tuyệt đối KHÔNG quy đổi từ GPA.</div></td>
         <td class="text-center fw-bold">0–20</td>
-        <td class="text-center fw-bold">${f.c1.m1}</td>
-        <td class="text-center"><input type="number" min="0" max="20" class="form-control form-control-sm text-center fw-bold mx-auto drl-c2" id="c2-m1" style="width:68px;" value="${f.c2.m1}" ${editable ? "" : "disabled"}></td>
+        <td class="text-center fw-bold">${c1.m1 ?? 0}</td>
+        <td class="text-center"><input type="number" min="0" max="20" class="form-control form-control-sm text-center fw-bold mx-auto drl-c2" id="c2-m1" style="width:68px;" value="${c2.m1 ?? c1.m1 ?? 0}" ${editable ? "" : "disabled"}></td>
       </tr>
       <tr style="background:#FFFBEB;">
         <td><strong>Mục 2. Ý thức chấp hành nội quy, quy chế</strong><div style="font-size:11px;color:#92400E;">${m2Details} (Không tự trừ trễ HP/BHYT).</div></td>
         <td class="text-center fw-bold">0–25</td>
-        <td class="text-center fw-bold">${f.c1.m2}</td>
-        <td class="text-center"><input type="number" min="0" max="25" class="form-control form-control-sm text-center fw-bold mx-auto drl-c2" id="c2-m2" style="width:68px;" value="${f.c2.m2}" ${editable ? "" : "disabled"}></td>
+        <td class="text-center fw-bold">${c1.m2 ?? 0}</td>
+        <td class="text-center"><input type="number" min="0" max="25" class="form-control form-control-sm text-center fw-bold mx-auto drl-c2" id="c2-m2" style="width:68px;" value="${c2.m2 ?? c1.m2 ?? 0}" ${editable ? "" : "disabled"}></td>
       </tr>
       <tr style="background:#F0FDFA;">
         <td><strong>Mục 3. Hoạt động CT–XH, văn hóa, thể thao</strong><div style="font-size:11px;color:var(--stu-teal);">Cộng tự động từ sự kiện CTSV (trần tối đa 20đ).</div></td>
         <td class="text-center fw-bold">0–20</td>
-        <td class="text-center fw-bold text-success">${f.c1.m3}</td>
-        <td class="text-center"><input type="number" min="0" max="20" class="form-control form-control-sm text-center fw-bold mx-auto bg-light drl-c2" id="c2-m3" style="width:68px;" value="${f.c2.m3}" readonly></td>
+        <td class="text-center fw-bold text-success">${c1.m3 ?? 0}</td>
+        <td class="text-center"><input type="number" min="0" max="20" class="form-control form-control-sm text-center fw-bold mx-auto bg-light drl-c2" id="c2-m3" style="width:68px;" value="${c2.m3 ?? c1.m3 ?? 0}" readonly></td>
       </tr>
       <tr>
         <td><strong>Mục 4. Ý thức công dân trong quan hệ cộng đồng</strong></td>
         <td class="text-center fw-bold">0–25</td>
-        <td class="text-center fw-bold">${f.c1.m4}</td>
-        <td class="text-center"><input type="number" min="0" max="25" class="form-control form-control-sm text-center fw-bold mx-auto drl-c2" id="c2-m4" style="width:68px;" value="${f.c2.m4}" ${editable ? "" : "disabled"}></td>
+        <td class="text-center fw-bold">${c1.m4 ?? 0}</td>
+        <td class="text-center"><input type="number" min="0" max="25" class="form-control form-control-sm text-center fw-bold mx-auto drl-c2" id="c2-m4" style="width:68px;" value="${c2.m4 ?? c1.m4 ?? 0}" ${editable ? "" : "disabled"}></td>
       </tr>
       <tr>
         <td><strong>Mục 5. Công tác cán bộ lớp, đoàn thể &amp; thành tích</strong><div style="font-size:11px;color:var(--stu-muted);">Minh chứng: ${f.minhChungM5 ? `<span class="text-primary fw-semibold">${U.escapeHtml(f.minhChungM5)}</span>` : "Không đính kèm"}</div></td>
         <td class="text-center fw-bold">0–10</td>
-        <td class="text-center fw-bold">${f.c1.m5}</td>
-        <td class="text-center"><input type="number" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto drl-c2" id="c2-m5" style="width:68px;" value="${f.c2.m5}" ${editable ? "" : "disabled"}></td>
+        <td class="text-center fw-bold">${c1.m5 ?? 0}</td>
+        <td class="text-center"><input type="number" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto drl-c2" id="c2-m5" style="width:68px;" value="${c2.m5 ?? c1.m5 ?? 0}" ${editable ? "" : "disabled"}></td>
       </tr>
       <tr style="background:#EFF6FF;">
         <td class="fw-bold" style="color:var(--stu-navy);">TỔNG ĐIỂM RÈN LUYỆN &amp; DỰ KIẾN XẾP LOẠI (6 MỨC)</td>
         <td class="text-center fw-bold">100</td>
-        <td class="text-center fw-bold fs-6">${f.c1.tong}đ</td>
-        <td class="text-center"><strong class="fs-5 text-primary" id="c2-total-val">${f.c2.tong}đ</strong> <span id="c2-rank-badge" class="badge ms-1"></span></td>
+        <td class="text-center fw-bold fs-6">${c1.tong ?? 0}đ</td>
+        <td class="text-center"><strong class="fs-5 text-primary" id="c2-total-val">${c2.tong ?? c1.tong ?? 0}đ</strong> <span id="c2-rank-badge" class="badge ms-1"></span></td>
       </tr>`;
 
     document.getElementById("drl-cvht-note").value = f.ghiChuCVHT || "";
@@ -190,7 +230,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("btn-drl-return").addEventListener("click", () => submitDrlDecision("RETURN_TO_STUDENT"));
   document.getElementById("btn-drl-approve").addEventListener("click", () => submitDrlDecision("APPROVE_CLASS"));
-  document.getElementById("cvht-class-select").addEventListener("change", renderStudentTable);
+  document.getElementById("cvht-class-select").addEventListener("change", loadStudentsForSelectedClass);
   document.getElementById("cvht-status-filter").addEventListener("change", renderStudentTable);
   document.getElementById("cvht-search").addEventListener("input", renderStudentTable);
 

@@ -67,7 +67,7 @@ public class PlanningController : Controller
             return RedirectToAction("Index", new { tab = "under" });
         }
 
-        string? fileName = null;
+        UploadFilePayload? evidence = null;
         if (fileMinhChung != null && fileMinhChung.Length > 0)
         {
             if (!fileMinhChung.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
@@ -75,10 +75,10 @@ public class PlanningController : Controller
                 TempData["Error"] = "Tệp minh chứng đính kèm phải có định dạng PDF (.pdf).";
                 return RedirectToAction("Index", new { tab = "under" });
             }
-            fileName = fileMinhChung.FileName;
+            evidence = await UploadFilePayload.FromFormFileAsync(fileMinhChung);
         }
 
-        var res = await _api.RequestCancelSectionsAsync(User.Identity?.Name ?? "", maLHPList, loaiDeXuat, lyDo, fileName);
+        var res = await _api.RequestCancelSectionsAsync(User.Identity?.Name ?? "", maLHPList, loaiDeXuat, lyDo, evidence);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index", new { tab = "under" });
     }

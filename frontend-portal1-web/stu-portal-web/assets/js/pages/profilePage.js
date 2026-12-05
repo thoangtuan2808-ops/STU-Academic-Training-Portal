@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const user = window.STU.AuthGuard.requireAuth();
+  const user = window.STU.AuthGuard.requireAuth({ requiredAnyRoles: ["ROLE_SINHVIEN"] });
   if (!user) return;
   window.STU.Layout.renderShell("profile", user);
 
@@ -11,17 +11,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     U.showToast(res.message, "danger");
     return;
   }
-  const sv = res.data;
+  const sv = res.data || {};
 
-  document.getElementById("pf-name").textContent = sv.hoTen;
+  document.getElementById("pf-name").textContent = sv.hoTen || "";
   document.getElementById("pf-sub").innerHTML = `MSSV: <strong class="text-dark">${U.escapeHtml(sv.maSV)}</strong> &nbsp;•&nbsp; Email: <strong style="color:var(--stu-blue);">${U.escapeHtml(sv.emailTruong)}</strong> &nbsp;•&nbsp; Lớp: <strong class="text-dark">${U.escapeHtml(sv.maLopHC)}</strong>`;
   const badge = document.getElementById("pf-status-badge");
   badge.className = `badge ${U.statusBadgeClass(sv.trangThaiHocVu)} px-2 py-1`;
   badge.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>${U.escapeHtml(sv.trangThaiHocVu)}`;
 
-  document.getElementById("pf-tc").innerHTML = `${sv.tinChiTichLuy} <span class="text-muted" style="font-size:13px;">/ ${sv.tongTinChiChuan}</span>`;
-  document.getElementById("pf-cpa").innerHTML = `${sv.cpaToanKhoa.toFixed(2)} <span style="font-size:12px;">/ 4.0</span>`;
-  document.getElementById("pf-ctxh").innerHTML = `${sv.tongNgayCTXH.toFixed(1)} <span style="font-size:12px;">ngày</span>`;
+  document.getElementById("pf-tc").innerHTML = `${sv.tinChiTichLuy ?? 0} <span class="text-muted" style="font-size:13px;">/ ${sv.tongTinChiChuan ?? 135}</span>`;
+  document.getElementById("pf-cpa").innerHTML = `${Number(sv.cpaToanKhoa ?? 0).toFixed(2)} <span style="font-size:12px;">/ 4.0</span>`;
+  document.getElementById("pf-ctxh").innerHTML = `${Number(sv.tongNgayCTXH ?? 0).toFixed(1)} <span style="font-size:12px;">ngày</span>`;
 
   const personalFields = [
     ["Ngày sinh", U.formatDateVn(sv.ngaySinh)],

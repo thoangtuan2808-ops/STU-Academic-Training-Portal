@@ -450,11 +450,19 @@ public class ExamService {
 
     /**
      * API-084 (Export BM-EXAM-02.xlsx): Strictly 5 anonymous columns without MaSV/HoTen/MaLopHC.
+     * Allowed for assigned grader (EXAM_PHACH_GRADE) OR Exam Admin staff (EXAM_ROOM_PHACH_MANAGE / EXAM_MERGE_PUBLISH).
      */
     public byte[] exportBmExam02Xlsx(AuthPrincipal principal, String maTuiRaw) throws Exception {
         String maTui = requireCode(maTuiRaw, "maTuiBaiThi");
         try (Connection conn = DataSourceProvider.getConnection()) {
-            loadBagAndVerifyGraderOwnership(conn, maTui, principal);
+            if (principal.hasAnyPermission("EXAM_ROOM_PHACH_MANAGE", "EXAM_MERGE_PUBLISH")) {
+                Map<String, Object> bag = ExamDao.getInstance().findBagById(conn, maTui);
+                if (bag == null) {
+                    throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy túi bài thi [" + maTui + "].");
+                }
+            } else {
+                loadBagAndVerifyGraderOwnership(conn, maTui, principal);
+            }
             List<GradeCalculationUtil.BlindGradeRowDto> items =
                     ExamDao.getInstance().listBlindPapersStrictlyAnonymous(conn, maTui);
             return GradeCalculationUtil.buildBmExam02Xlsx(maTui, items);

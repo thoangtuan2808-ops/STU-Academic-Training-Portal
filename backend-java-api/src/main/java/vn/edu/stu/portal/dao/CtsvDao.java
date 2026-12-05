@@ -133,7 +133,7 @@ public class CtsvDao {
                     + "p.LoaiCuTru, p.DiaChiCuTru, p.TrangThaiCuTru, p.AnhVNeID, "
                     + "p.DiemTruMuc2, p.DiemCongMuc3, p.ChiTietDiemJSON, "
                     + "p.DiemCap1_SV, p.DiemCap2_CVHT, p.DiemCap3_CTSV, p.XepLoaiDRL, p.GhiChuCVHT, p.TrangThaiDRL, "
-                    + "p.MaSoBHXH, p.AnhTheBHYT, p.CoMienThuBHYT, p.TrangThaiBHYT, sv.TrangThaiHocVu, sv.TongNgayCTXH "
+                    + "p.MaSoBHXH, p.AnhTheBHYT, p.CoMienThuBHYT, p.TrangThaiBHYT, sv.TrangThaiHocVu, sv.TongNgayCTXH, sv.CPA_ToanKhoa "
                     + "FROM dbo.PHIEU_DIEM_REN_LUYEN p "
                     + "INNER JOIN dbo.SINH_VIEN sv ON sv.MaSV = p.MaSV "
                     + "INNER JOIN dbo.LOP_HANH_CHINH lhc ON lhc.MaLopHC = sv.MaLopHC ";
@@ -654,10 +654,41 @@ public class CtsvDao {
         m.put("anhVNeIDUrl", anhVneid == null ? null : ("/api/v1/files/" + anhVneid));
         m.put("diemTruMuc2", diemTruM2);
         m.put("diemCongMuc3", diemCongM3);
+        Map<String, Object> c1Map = chiTiet.get("c1") instanceof Map<?, ?>
+                ? (Map<String, Object>) chiTiet.get("c1")
+                : null;
+        if (c1Map == null) {
+            c1Map = new LinkedHashMap<>();
+            c1Map.put("m1", m1);
+            c1Map.put("m2", m2);
+            c1Map.put("m3", m3);
+            c1Map.put("m4", m4);
+            c1Map.put("m5", m5);
+            c1Map.put("tong", diemC1 != null ? diemC1 : Math.max(0, Math.min(100, m1 + m2 + m3 + m4 + m5)));
+        } else if (!c1Map.containsKey("tong")) {
+            c1Map.put("tong", diemC1 != null ? diemC1 : Math.max(0, Math.min(100,
+                    intFromMap(c1Map, "m1", m1) + intFromMap(c1Map, "m2", m2) + intFromMap(c1Map, "m3", m3)
+                            + intFromMap(c1Map, "m4", m4) + intFromMap(c1Map, "m5", m5))));
+        }
+        Map<String, Object> c2Map = chiTiet.get("c2") instanceof Map<?, ?>
+                ? (Map<String, Object>) chiTiet.get("c2")
+                : null;
+        if (c2Map != null && !c2Map.containsKey("tong")) {
+            c2Map.put("tong", diemC2 != null ? diemC2 : Math.max(0, Math.min(100,
+                    intFromMap(c2Map, "m1", m1) + intFromMap(c2Map, "m2", m2) + intFromMap(c2Map, "m3", m3)
+                            + intFromMap(c2Map, "m4", m4) + intFromMap(c2Map, "m5", m5))));
+        }
+        String minhChungM5 = chiTiet.get("minhChungM5") != null ? String.valueOf(chiTiet.get("minhChungM5"))
+                : (chiTiet.get("minhChungM5Guid") != null ? String.valueOf(chiTiet.get("minhChungM5Guid")) : "");
+        BigDecimal gpaKy = rs.getBigDecimal("CPA_ToanKhoa");
+        if (gpaKy == null) gpaKy = BigDecimal.ZERO;
+
         m.put("chiTietDiem", chiTiet);
-        m.put("c1", chiTiet.get("c1"));
-        m.put("c2", chiTiet.get("c2"));
+        m.put("c1", c1Map);
+        m.put("c2", c2Map);
         m.put("c3", chiTiet.get("c3"));
+        m.put("minhChungM5", minhChungM5);
+        m.put("gpaKy", gpaKy);
         m.put("muc1_HocTap", m1);
         m.put("muc2_NoiQuy", m2);
         m.put("muc3_HoatDong", m3);

@@ -713,7 +713,9 @@ public class ExamDao {
                     row.put("tenMonHoc", rs.getNString("TenMonHoc"));
                     row.put("soTinChi", rs.getInt("SoTinChi"));
                     row.put("tyTrongQT_GK_CK", rs.getString("TyTrongQT_GK_CK"));
-                    row.put("coPhanLoai", rs.getNString("CoPhanLoai"));
+                    String coPhanLoai = rs.getNString("CoPhanLoai");
+                    row.put("coPhanLoai", coPhanLoai);
+                    row.put("lanHoc", coPhanLoai);
                     row.put("coCamThi", rs.getBoolean("CoCamThi"));
                     row.put("diemQT", rs.getBigDecimal("DiemQT"));
                     row.put("diemGK", rs.getBigDecimal("DiemGK"));

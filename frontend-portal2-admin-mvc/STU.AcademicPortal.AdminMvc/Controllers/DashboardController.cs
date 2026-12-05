@@ -26,6 +26,15 @@ public class DashboardController : Controller
 
         var actor = User.Identity?.Name ?? "";
         var res = await _api.GetDashboardBiAsync(semester, faculty, cohort, actor, roles);
-        return View(res.Data);
+        if (!res.Success && !string.IsNullOrWhiteSpace(res.Message))
+            TempData["Error"] = res.Message;
+
+        var vm = res.Data ?? new Models.DashboardBiViewModel
+        {
+            SelectedSemester = semester,
+            SelectedFaculty = faculty,
+            SelectedCohort = cohort
+        };
+        return View(vm);
     }
 }

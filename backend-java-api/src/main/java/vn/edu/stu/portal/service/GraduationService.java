@@ -262,7 +262,21 @@ public class GraduationService {
             dk4.put("dat", eval.dk4ChungChi);
             dk4.put("chiTiet", eval.certDetails);
 
+            Map<String, Object> studentSummary = new LinkedHashMap<>();
+            studentSummary.put("maSV", sv.maSV);
+            studentSummary.put("hoTen", sv.hoTen);
+            studentSummary.put("maLopHC", sv.maLopHC);
+            studentSummary.put("coDatTienTN", sv.coDatTienTN);
+            studentSummary.put("trangThaiHocVu", sv.trangThaiHocVu);
+
+            Map<String, Object> ctkSummary = new LinkedHashMap<>();
+            ctkSummary.put("maCTK", sv.maCTK);
+            ctkSummary.put("nienKhoaApDung", sv.nienKhoaApDung);
+            ctkSummary.put("tongTinChiChuan", sv.tongTinChiChuan);
+
             Map<String, Object> data = new LinkedHashMap<>();
+            data.put("student", studentSummary);
+            data.put("ctk", ctkSummary);
             data.put("maSV", sv.maSV);
             data.put("hoTen", sv.hoTen);
             data.put("maLopHC", sv.maLopHC);

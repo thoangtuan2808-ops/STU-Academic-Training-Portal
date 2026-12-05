@@ -47,26 +47,26 @@
 
             <form id="form-login">
               <div class="mb-3">
-                <label class="form-label fw-semibold" style="font-size:13px;">Tên đăng nhập (MSSV / Mã Giảng viên) <span class="text-danger">*</span></label>
+                <label for="login-username" class="form-label fw-semibold" style="font-size:13px;">Tên đăng nhập (MSSV / Mã Giảng viên) <span class="text-danger">*</span></label>
                 <div class="input-group">
                   <span class="input-group-text bg-white"><i class="bi bi-person-badge text-primary"></i></span>
-                  <input type="text" class="form-control fw-semibold" id="login-username" value="DH52302228" required placeholder="Nhập mã số sinh viên hoặc mã giảng viên">
+                  <input type="text" class="form-control fw-semibold" id="login-username" autocomplete="username" required placeholder="Nhập mã số sinh viên hoặc mã giảng viên">
                 </div>
               </div>
 
               <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                  <label class="form-label fw-semibold mb-0" style="font-size:13px;">Mật khẩu <span class="text-danger">*</span></label>
+                  <label for="login-password" class="form-label fw-semibold mb-0" style="font-size:13px;">Mật khẩu <span class="text-danger">*</span></label>
                   <a href="#" class="text-decoration-none fw-semibold" style="font-size:12.5px;color:var(--stu-blue);" data-bs-toggle="modal" data-bs-target="#otpModal">Quên mật khẩu?</a>
                 </div>
                 <div class="input-group">
                   <span class="input-group-text bg-white"><i class="bi bi-lock text-primary"></i></span>
-                  <input type="password" class="form-control" id="login-password" value="Stu@2026" required placeholder="Nhập mật khẩu">
-                  <button type="button" class="btn btn-outline-secondary" id="btn-toggle-pwd"><i class="bi bi-eye"></i></button>
+                  <input type="password" class="form-control" id="login-password" autocomplete="current-password" required placeholder="Nhập mật khẩu">
+                  <button type="button" class="btn btn-outline-secondary" id="btn-toggle-pwd" aria-label="Ẩn/hiện mật khẩu"><i class="bi bi-eye"></i></button>
                 </div>
               </div>
 
-              <button type="submit" class="btn btn-stu-navy w-100 py-2 mb-3" style="font-size:14.5px;border-radius:9px;">
+              <button type="submit" id="btn-login-submit" class="btn btn-stu-navy w-100 py-2 mb-3" style="font-size:14.5px;border-radius:9px;">
                 <i class="bi bi-box-arrow-in-right me-2"></i>Đăng nhập
               </button>
             </form>
@@ -76,9 +76,9 @@
               Tài khoản được cấp tự động bởi Nhà trường. Nếu quên mật khẩu, vui lòng chọn <strong>Quên mật khẩu</strong> để nhận mã xác thực OTP qua Email trường (<code>@stu.edu.vn</code>).
             </div>
 
-            <!-- Discreet collapsed quick-fill for testing (hidden by default for clean screenshots) -->
+            <!-- Discreet collapsed quick-fill for local seed testing -->
             <details class="mt-3" style="font-size:12px;">
-              <summary class="text-muted" style="cursor:pointer;">Chọn nhanh tài khoản dùng thử</summary>
+              <summary class="text-muted" style="cursor:pointer;">Chọn nhanh tài khoản CSDL seed dùng thử (MK: Stu@2026)</summary>
               <div class="d-grid gap-1 mt-2 p-2 rounded-3 bg-light border">
                 <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="DH52302228"><strong>DH52302228</strong> – Trần Hoàng Tuấn <span class="badge badge-soft-green float-end">Đang học</span></button>
                 <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="DH52301845"><strong>DH52301845</strong> – Lê Minh Khoa <span class="badge badge-soft-warn float-end">Cảnh báo học vụ</span></button>
@@ -122,12 +122,12 @@
             </div>
             <form id="form-otp-reset">
               <div class="mb-2">
-                <label class="form-label fw-semibold">Mã OTP (6 chữ số) <span class="text-danger">*</span></label>
-                <input type="text" class="form-control form-control-sm fw-bold text-center" id="otp-code-input" maxlength="6" placeholder="Nhập 6 chữ số" required>
+                <label for="otp-code-input" class="form-label fw-semibold">Mã OTP (6 chữ số) <span class="text-danger">*</span></label>
+                <input type="text" inputmode="numeric" autocomplete="one-time-code" class="form-control form-control-sm fw-bold text-center" id="otp-code-input" maxlength="6" placeholder="Nhập 6 chữ số" required>
               </div>
               <div class="mb-3">
-                <label class="form-label fw-semibold">Mật khẩu mới <span class="text-danger">*</span></label>
-                <input type="password" class="form-control form-control-sm" id="otp-new-pwd" placeholder="Tối thiểu 8 ký tự (chữ hoa, thường, số)" required>
+                <label for="otp-new-pwd" class="form-label fw-semibold">Mật khẩu mới <span class="text-danger">*</span></label>
+                <input type="password" autocomplete="new-password" class="form-control form-control-sm" id="otp-new-pwd" placeholder="Tối thiểu 8 ký tự (chữ hoa, thường, số)" required>
               </div>
               <button type="submit" class="btn btn-sm btn-stu-navy w-100 py-2"><i class="bi bi-check2-circle me-1"></i>Xác thực &amp; Đặt lại mật khẩu</button>
             </form>

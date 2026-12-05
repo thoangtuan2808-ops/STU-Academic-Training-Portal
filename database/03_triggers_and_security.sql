@@ -15,7 +15,7 @@
        - TRG_AUDIT_LOG_ValidateApprover        (AUDIT_LOG.NguoiPheDuyet -> TAI_KHOAN)
        - TRG_TOTRINH_ValidateApprovers         (TO_TRINH_PHE_DUYET.NguoiDuyet_TPDT/BGH -> TAI_KHOAN)
        - TRG_DANG_KY_KHOA_LUAN_ValidateGVPB    (DANG_KY_KHOA_LUAN.MaGVPhanBien -> GIANG_VIEN)
-    4. Application SQL Login/User template [stu_api_login] / [stu_api_user]:
+    4. Application SQL Login & DB User [stu_api_user]:
        Grants SELECT, INSERT, UPDATE on dbo; DENY DELETE on all tables (BR-22)
        and DENY UPDATE, DELETE on dbo.AUDIT_LOG (NFR-06).
 ==============================================================================*/
@@ -179,15 +179,15 @@ GO
   4. APPLICATION SQL LOGIN & LEAST-PRIVILEGE DATABASE USER (BR-22 & NFR-06)
      NOTE: Replace sample password via environment / vault before Production!
 ==============================================================================*/
-PRINT N'[03] Configuring least-privilege SQL Login [stu_api_login] & DB User [stu_api_user] (BR-22)...';
+PRINT N'[03] Configuring least-privilege SQL Login & DB User [stu_api_user] (BR-22)...';
 GO
 
 USE master;
 GO
 
-IF SUSER_ID(N'stu_api_login') IS NULL
+IF SUSER_ID(N'stu_api_user') IS NULL
 BEGIN
-    CREATE LOGIN [stu_api_login]
+    CREATE LOGIN [stu_api_user]
         WITH PASSWORD = N'StuApi@2026#ChangeMe!',
              DEFAULT_DATABASE = [STU_AcademicPortalDB],
              CHECK_POLICY = ON,
@@ -200,7 +200,11 @@ GO
 
 IF DATABASE_PRINCIPAL_ID(N'stu_api_user') IS NULL
 BEGIN
-    CREATE USER [stu_api_user] FOR LOGIN [stu_api_login] WITH DEFAULT_SCHEMA = [dbo];
+    CREATE USER [stu_api_user] FOR LOGIN [stu_api_user] WITH DEFAULT_SCHEMA = [dbo];
+END
+ELSE
+BEGIN
+    ALTER USER [stu_api_user] WITH LOGIN = [stu_api_user], DEFAULT_SCHEMA = [dbo];
 END
 GO
 
@@ -217,7 +221,10 @@ DENY UPDATE, DELETE ON OBJECT::dbo.AUDIT_LOG TO [stu_api_user];
 GO
 
 -- Defense-in-depth: prevent schema/trigger tampering by application account
-DENY ALTER, CONTROL, TAKE OWNERSHIP ON SCHEMA::[dbo] TO [stu_api_user];
+-- NOTE: Do NOT use DENY CONTROL on SCHEMA::[dbo] in SQL Server because CONTROL implies SELECT/INSERT/UPDATE
+-- and DENY CONTROL cascades down to block all DML! DENY ALTER + TAKE OWNERSHIP blocks DDL/tampering safely.
+REVOKE CONTROL ON SCHEMA::[dbo] FROM [stu_api_user];
+DENY ALTER, TAKE OWNERSHIP ON SCHEMA::[dbo] TO [stu_api_user];
 GO
 
 PRINT N'[03] Completed 03_triggers_and_security.sql successfully.';

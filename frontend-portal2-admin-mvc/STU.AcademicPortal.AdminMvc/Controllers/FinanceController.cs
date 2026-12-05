@@ -51,16 +51,14 @@ public class FinanceController : Controller
     [HttpGet, Authorize(Roles = "ROLE_KETOAN,ROLE_BANGIAMHIEU,ROLE_DAOTAO_TRUONG")]
     public async Task<IActionResult> ExportPayrollXlsx(string? maHocKy = null, string? maKhoa = null)
     {
-        var res = await _api.GetFinanceDataAsync(maHocKy, maKhoa);
-        var headers = new[] { "MaGV", "HoTen", "MaKhoa", "MaHocKy", "HocVi", "TongTietThucDay", "TongCaCoiThi", "DonGiaTiet(VND)", "ThanhTien(VND)" };
-        var rows = (res.Data?.Payrolls ?? new()).Select(p => new[]
+        var bin = await _api.DownloadPayrollXlsxAsync(maHocKy, maKhoa);
+        if (!bin.Success || bin.Bytes.Length == 0)
         {
-            p.MaGV, p.HoTen, p.MaKhoa, p.MaHocKy, p.HocVi,
-            p.TongTietThucDay.ToString(), p.TongCaCoiThi.ToString(),
-            p.DonGiaTiet.ToString("0"), p.ThanhTien.ToString("0")
-        });
-        var bytes = SimpleXlsxHelper.CreateXlsxBytes("QuyetToanThuLao", headers, rows);
+            TempData["Error"] = string.IsNullOrWhiteSpace(bin.Message) ? "Không thể xuất bảng quyết toán thù lao." : bin.Message;
+            return RedirectToAction("Index", new { tab = "refunds", maHocKy, maKhoa });
+        }
         var hkTag = string.IsNullOrWhiteSpace(maHocKy) || maHocKy == "ALL" ? "TatCaHK" : maHocKy;
-        return File(bytes, SimpleXlsxHelper.ContentType, $"BangQuyetToanThuLao_{hkTag}.xlsx");
+        return File(bin.Bytes, SimpleXlsxHelper.ContentType,
+            string.IsNullOrWhiteSpace(bin.FileName) ? $"BangQuyetToanThuLao_{hkTag}.xlsx" : bin.FileName);
     }
 }

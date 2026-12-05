@@ -6,35 +6,45 @@ public interface IJavaCoreApiClient
 {
     // Auth & OTP (UC-01, UC-02: API-001..006)
     Task<ApiEnvelope<AdminLoginResponse>> LoginAsync(AdminLoginRequest request, string clientIp);
+    Task<ApiEnvelope<object>> LogoutAsync();
     Task<ApiEnvelope<object>> ChangePasswordAsync(string actor, ChangePasswordRequest request);
     Task<ApiEnvelope<string>> SendForgotPasswordOtpAsync(ForgotPasswordOtpRequest request, string clientIp);
     Task<ApiEnvelope<object>> ResetPasswordWithOtpAsync(ForgotPasswordResetRequest request);
+
+    // Private Storage & Binary Report Downloads (API-017, API-025, API-067, API-072, API-080, API-084, API-095)
+    Task<ApiBinaryResult> DownloadFileByGuidAsync(string guid);
+    Task<ApiBinaryResult> DownloadReceiptPdfAsync(long maCongNo);
+    Task<ApiBinaryResult> DownloadStudentImportTemplateAsync();
+    Task<ApiBinaryResult> DownloadPayrollXlsxAsync(string? maHocKy, string? maKhoa);
+    Task<ApiBinaryResult> DownloadExamRoomListXlsxAsync(string maTui);
+    Task<ApiBinaryResult> DownloadBlindBagGradesXlsxAsync(string maTui);
+    Task<ApiBinaryResult> DownloadDrlExportXlsxAsync(string maHocKy);
 
     // Dashboard BI (UC-44: API-106)
     Task<ApiEnvelope<DashboardBiViewModel>> GetDashboardBiAsync(string semester, string faculty, string cohort, string actor, IEnumerable<string> roles);
 
     // Notifications (UC-05: API-014..017)
     Task<ApiEnvelope<List<NotificationItemDto>>> GetNotificationsAsync(string? maKhoaFilter);
-    Task<ApiEnvelope<NotificationItemDto>> CreateNotificationAsync(string actor, string capThongBao, string? maKhoa, string tieuDe, bool coGhimTin, string fileName, long fileSize, byte[] headerBytes);
-    Task<ApiEnvelope<NotificationItemDto>> UpdateNotificationAsync(string actor, int maThongBao, string tieuDe, bool coGhimTin, string? fileName, long fileSize, byte[]? headerBytes);
+    Task<ApiEnvelope<NotificationItemDto>> CreateNotificationAsync(string actor, string capThongBao, string? maKhoa, string tieuDe, bool coGhimTin, UploadFilePayload pdfFile);
+    Task<ApiEnvelope<NotificationItemDto>> UpdateNotificationAsync(string actor, int maThongBao, string tieuDe, bool coGhimTin, UploadFilePayload? pdfFile);
     Task<ApiEnvelope<NotificationItemDto>> ToggleNotificationStatusAsync(string actor, int maThongBao);
 
     // Students & Provision Request to IT (UC-08, UC-11: API-009, API-023..025, API-029)
     Task<ApiEnvelope<List<StudentRecordDto>>> GetStudentsAsync(string? keyword, string? trangThai);
     Task<ApiEnvelope<StudentRecordDto>> CreateStudentAsync(string actor, CreateStudentRequest request);
     Task<ApiEnvelope<StudentRecordDto>> UpdateStudentAsync(string actor, UpdateStudentRequest request);
-    Task<ApiEnvelope<ImportPartialResultDto>> ImportStudentsPartialCommitAsync(string actor, string fileName, List<CreateStudentRequest> rows);
-    Task<ApiEnvelope<ApprovalRequestDto>> RequestStudentStatusChangeAsync(string actor, string maSV, string newStatus, string soQuyetDinh, string lyDo, string? minhChungFile);
+    Task<ApiEnvelope<ImportPartialResultDto>> ImportStudentsPartialCommitAsync(string actor, UploadFilePayload excelFile);
+    Task<ApiEnvelope<ApprovalRequestDto>> RequestStudentStatusChangeAsync(string actor, string maSV, string newStatus, string soQuyetDinh, string lyDo, UploadFilePayload? fileMinhChung);
     Task<ApiEnvelope<int>> SendAccountProvisionRequestAsync(string actor, string doiTuong, string? ghiChu);
 
     // Master Data (UC-12..18: API-031..046)
     Task<ApiEnvelope<MasterDataViewModel>> GetMasterDataAsync(string? maKhoaFilter);
     Task<ApiEnvelope<LecturerRecordDto>> CreateLecturerAsync(string actor, string maGV, string hoTen, string email, string maKhoa, string hocVi);
     Task<ApiEnvelope<LecturerRecordDto>> UpdateLecturerAsync(string actor, LecturerRecordDto dto);
-    Task<ApiEnvelope<ImportPartialResultDto>> ImportLecturersPartialCommitAsync(string actor, string fileName, List<LecturerRecordDto> rows);
+    Task<ApiEnvelope<ImportPartialResultDto>> ImportLecturersPartialCommitAsync(string actor, UploadFilePayload excelFile);
     Task<ApiEnvelope<LecturerRecordDto>> ToggleLecturerStatusAsync(string actor, string maGV);
     Task<ApiEnvelope<AdminClassDto>> ChangeClassAdvisorAsync(string actor, string maLopHC, string maCVHTMoi, string ngayHieuLuc, string lyDo);
-    Task<ApiEnvelope<CourseDto>> UpdateCourseSyllabusAsync(string actor, string maMonHoc, int qt, int gk, int ck, string? fileName);
+    Task<ApiEnvelope<CourseDto>> UpdateCourseSyllabusAsync(string actor, string maMonHoc, int qt, int gk, int ck, UploadFilePayload? syllabusFile);
     Task<ApiEnvelope<CourseDto>> ToggleCourseStatusAsync(string actor, string maMonHoc);
     Task<ApiEnvelope<SemesterDto>> UpdateSemesterTuitionDeadlineAsync(string actor, string maHocKy, string ngayHanChot, string lyDo);
     Task<ApiEnvelope<FacultyDto>> CreateFacultyAsync(string actor, string maKhoa, string maSoKhoa, string tenKhoa, string emailKhoa);
@@ -46,7 +56,7 @@ public interface IJavaCoreApiClient
     Task<ApiEnvelope<RoomDto>> CreateRoomAsync(string actor, string maPhong, string tenPhong, int sucChua, string loaiPhong);
     Task<ApiEnvelope<RoomDto>> UpdateRoomAsync(string actor, string maPhong, int sucChua, string trangThai);
     Task<ApiEnvelope<HolidayDto>> CreateHolidayAsync(string actor, string maHocKy, string maKyNghi, string tenNgayLe, string tuNgay, string denNgay);
-    Task<ApiEnvelope<bool>> DeleteHolidayAsync(string actor, string maKyNghi);
+    Task<ApiEnvelope<bool>> DeleteHolidayAsync(string actor, string maHocKy, string maKyNghi);
     Task<ApiEnvelope<CourseDto>> CreateCourseAsync(string actor, CourseDto dto);
     Task<ApiEnvelope<SemesterDto>> CreateSemesterAsync(string actor, SemesterDto dto);
 
@@ -70,7 +80,7 @@ public interface IJavaCoreApiClient
     Task<ApiEnvelope<MakeupRequestDto>> DecideMakeupRequestAsync(string actor, int maPhieuDayBu, bool approve, string? ghiChu);
     Task<ApiEnvelope<SemesterDto>> UpdateRegistrationPhaseAsync(string actor, string maHocKy, string newPhase);
     Task<ApiEnvelope<SemesterDto>> UpdateRegistrationScheduleAsync(string actor, string maHocKy, string dotChinhStart, string dotChinhEnd, string dotDieuChinhStart, string dotDieuChinhEnd);
-    Task<ApiEnvelope<ApprovalRequestDto>> RequestCancelSectionsAsync(string actor, List<string> maLHPList, string loaiDeXuat, string lyDo, string? fileMinhChung);
+    Task<ApiEnvelope<ApprovalRequestDto>> RequestCancelSectionsAsync(string actor, List<string> maLHPList, string loaiDeXuat, string lyDo, UploadFilePayload? fileMinhChung);
 
     // Finance (UC-25, UC-28, UC-30: API-060, API-068..072)
     Task<ApiEnvelope<FinanceViewModel>> GetFinanceDataAsync(string? maHocKy = null, string? maKhoa = null);
@@ -86,7 +96,7 @@ public interface IJavaCoreApiClient
     Task<ApiEnvelope<ExamBagAdminDto>> GeneratePhachAndAssignAsync(string actor, string maTui, string maGVCham);
     Task<ApiEnvelope<ExamBagAdminDto>> MergeAndPublishBagAsync(string actor, string maTui);
     Task<ApiEnvelope<GradeAppealDto>> ProcessGradeAppealAsync(string actor, int maDonPK, decimal diemMoi, string ghiChu);
-    Task<ApiEnvelope<ApprovalRequestDto>> CreateGradeUnlockRequestAsync(string actor, CreateGradeUnlockRequest request);
+    Task<ApiEnvelope<ApprovalRequestDto>> CreateGradeUnlockRequestAsync(string actor, CreateGradeUnlockRequest request, List<UploadFilePayload>? files);
 
     // Approvals SoD (API-030, API-077)
     Task<ApiEnvelope<List<ApprovalRequestDto>>> GetApprovalsAsync(string? filterStage);
@@ -97,13 +107,13 @@ public interface IJavaCoreApiClient
     Task<ApiEnvelope<CtsvViewModel>> GetCtsvDataAsync();
     Task<ApiEnvelope<DrlPeriodConfigDto>> SaveDrlPeriodConfigAsync(string actor, DrlPeriodConfigDto config);
     Task<ApiEnvelope<int>> InitFloor70Async(string actor, string maHocKy);
-    Task<ApiEnvelope<ImportPartialResultDto>> ImportDisciplineResultsAsync(string actor, string fileName, List<(string MaSV, bool Shcd, bool KhamSk)> rows);
+    Task<ApiEnvelope<ImportPartialResultDto>> ImportDisciplineResultsAsync(string actor, string maHocKy, UploadFilePayload excelFile);
     Task<ApiEnvelope<BhytQueueDto>> DecideBhytAsync(string actor, int maHoSo, bool approve, string? lyDoTuChoi);
     Task<ApiEnvelope<PolicyExemptionDto>> ApplyPolicyExemptionAsync(string actor, string maSV, string dienChinhSach, decimal phanTramMienGiam, string lyDo);
     Task<ApiEnvelope<DrlLevel3Dto>> LockDrlLevel3Async(string actor, int maPhieuDRL, int diemChot);
     Task<ApiEnvelope<int>> LockAllDrlLevel3Async(string actor, string maHocKy);
     Task<ApiEnvelope<CtsvActivityDto>> CreateCtsvActivityAsync(string actor, string maHD, string tenHD, string ngayTC, int diemM3, decimal ngayCTXH);
-    Task<ApiEnvelope<ImportPartialResultDto>> ImportActivityParticipantsAsync(string actor, string maHoatDong, string fileName, List<string> maSvList);
+    Task<ApiEnvelope<ImportPartialResultDto>> ImportActivityParticipantsAsync(string actor, string maHoatDong, UploadFilePayload excelFile);
 
     // Graduation, Thesis, Certs & Academic Eval (UC-40..43: API-097..104)
     Task<ApiEnvelope<GraduationViewModel>> GetGraduationDataAsync(int namXetTN, string maDotXetTN);
@@ -120,13 +130,13 @@ public interface IJavaCoreApiClient
     Task<ApiEnvelope<SystemAdminViewModel>> GetSystemAdminDataAsync(string? auditKeyword = null, string? auditAction = null);
     Task<ApiEnvelope<int>> BulkProvisionAccountsAsync(string actor, string? doiTuongFilter);
     Task<ApiEnvelope<StaffAccountDto>> CreateStaffAccountAsync(string actor, string maCBNV, string hoTen, string email, string phongBan, string chucDanh, string role, string? maKhoa);
-    Task<ApiEnvelope<ImportPartialResultDto>> ImportStaffPartialCommitAsync(string actor, string fileName, List<StaffAccountDto> rows);
+    Task<ApiEnvelope<ImportPartialResultDto>> ImportStaffPartialCommitAsync(string actor, UploadFilePayload excelFile);
     Task<ApiEnvelope<StaffAccountDto>> ToggleStaffWorkStatusAsync(string actor, string maCBNV);
     Task<ApiEnvelope<StaffAccountDto>> UpdateStaffRolesAsync(string actor, string maTaiKhoan, List<string> roles);
     Task<ApiEnvelope<RoleSummaryDto>> CreateRoleAsync(string actor, string maRole, string tenVaiTro, string moTa);
     Task<ApiEnvelope<RoleSummaryDto>> ToggleRoleStatusAsync(string actor, string maRole);
     Task<ApiEnvelope<RoleSummaryDto>> UpdateRolePermissionsListAsync(string actor, string maRole, List<string> permissions);
-    Task<ApiEnvelope<MigrationStepStatusDto>> ImportMigrationStepAsync(string actor, int stepNumber, string nienKhoa, string fileName, int rowCount);
+    Task<ApiEnvelope<MigrationStepStatusDto>> ImportMigrationStepAsync(string actor, int stepNumber, string nienKhoa, UploadFilePayload excelFile);
     Task<ApiEnvelope<string>> RecalculateMigrationCpaAsync(string actor);
     Task<ApiEnvelope<bool>> ApproveMigrationTpdtAsync(string actor, string soBienBan);
     Task<ApiEnvelope<bool>> LockMigrationToolAsync(string actor, string soBienBan);

@@ -280,6 +280,7 @@ public class LecturerService {
         if (profile == null) {
             throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy hồ sơ giảng viên [" + maGV + "].");
         }
+        profile.put("vaiTroHienTai", new ArrayList<>(principal.getRoles()));
         profile.put("stats", LecturerDao.getInstance().loadLecturerSelfStats(maGV));
         return profile;
     }

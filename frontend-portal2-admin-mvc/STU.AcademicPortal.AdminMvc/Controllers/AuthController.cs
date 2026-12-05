@@ -25,10 +25,12 @@ public class AuthController : Controller
     }
 
     [HttpGet, AllowAnonymous]
-    public IActionResult Login(string? returnUrl = null)
+    public IActionResult Login(string? returnUrl = null, string? reason = null)
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectHomeByRoles(User.FindAll(ClaimTypes.Role).Select(c => c.Value));
+        if (string.Equals(reason, "timeout", StringComparison.OrdinalIgnoreCase) && TempData["Error"] == null)
+            ViewBag.ErrorMessage = "Phiên làm việc đã hết hạn hoặc bị thu hồi (ERR-AUTH-007). Vui lòng đăng nhập lại.";
         return View(new AdminLoginRequest { ReturnUrl = returnUrl });
     }
 
@@ -54,6 +56,7 @@ public class AuthController : Controller
             new("FullName", res.Data.HoTen),
             new("Department", res.Data.PhongBan),
             new("MaKhoa", res.Data.MaKhoa ?? string.Empty),
+            new("InternalJwt", res.Data.AccessToken),
             new(ClaimTypes.Email, res.Data.EmailTruong)
         };
         foreach (var role in res.Data.Roles)
@@ -97,6 +100,11 @@ public class AuthController : Controller
     [HttpPost, AllowAnonymous]
     public async Task<IActionResult> ResetPassword(ForgotPasswordResetRequest request)
     {
+        if (!string.Equals(request.NewPassword, request.ConfirmPassword, StringComparison.Ordinal))
+        {
+            TempData["Error"] = "Mật khẩu mới và xác nhận mật khẩu không khớp nhau.";
+            return RedirectToAction("ForgotPassword", new { maTaiKhoan = request.MaTaiKhoan, step2 = true });
+        }
         var res = await _api.ResetPasswordWithOtpAsync(request);
         if (!res.Success)
         {
@@ -110,6 +118,7 @@ public class AuthController : Controller
     [HttpPost, Authorize]
     public async Task<IActionResult> Logout()
     {
+        try { await _api.LogoutAsync(); } catch { /* ignore remote error on logout */ }
         HttpContext.Session.Clear();
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction("Login");
@@ -118,10 +127,15 @@ public class AuthController : Controller
     [HttpPost, Authorize]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
     {
+        var referer = Request.Headers.Referer.ToString();
+        if (!string.Equals(request.NewPassword, request.ConfirmPassword, StringComparison.Ordinal))
+        {
+            TempData["Error"] = "Mật khẩu mới và xác nhận mật khẩu không khớp nhau.";
+            return !string.IsNullOrWhiteSpace(referer) ? Redirect(referer) : RedirectHomeByRoles(User.FindAll(ClaimTypes.Role).Select(c => c.Value));
+        }
         var actor = User.Identity?.Name ?? "";
         var res = await _api.ChangePasswordAsync(actor, request);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
-        var referer = Request.Headers.Referer.ToString();
         return !string.IsNullOrWhiteSpace(referer) ? Redirect(referer) : RedirectHomeByRoles(User.FindAll(ClaimTypes.Role).Select(c => c.Value));
     }
 

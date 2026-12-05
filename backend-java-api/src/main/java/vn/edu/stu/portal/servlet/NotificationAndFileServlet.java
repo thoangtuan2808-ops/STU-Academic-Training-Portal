@@ -187,7 +187,7 @@ public class NotificationAndFileServlet extends BaseApiServlet {
 
                 String tieuDe;
                 String tomTat;
-                boolean coGhimTin;
+                Boolean coGhimTin = null;
                 String newFileName = null;
                 byte[] newPdfBytes = null;
 
@@ -196,7 +196,9 @@ public class NotificationAndFileServlet extends BaseApiServlet {
                     tomTat = readPartText(req, "tomTat");
                     if (tomTat == null) tomTat = readPartText(req, "summary");
                     String ghimStr = readPartText(req, "coGhimTin");
-                    coGhimTin = "true".equalsIgnoreCase(ghimStr) || "1".equals(ghimStr);
+                    if (ghimStr != null && !ghimStr.isBlank()) {
+                        coGhimTin = "true".equalsIgnoreCase(ghimStr) || "1".equals(ghimStr);
+                    }
                     Part pdfPart = findFilePart(req, "pdfFile", "file");
                     if (pdfPart != null && pdfPart.getSize() > 0) {
                         newFileName = pdfPart.getSubmittedFileName();
@@ -208,7 +210,9 @@ public class NotificationAndFileServlet extends BaseApiServlet {
                     Map<String, Object> body = readJsonMap(req);
                     tieuDe = str(body, "tieuDe");
                     tomTat = str(body, "tomTat", "summary");
-                    coGhimTin = boolVal(body, false, "coGhimTin");
+                    if (body.containsKey("coGhimTin") && body.get("coGhimTin") != null) {
+                        coGhimTin = boolVal(body, false, "coGhimTin");
+                    }
                     String base64 = str(body, "pdfBase64", "fileContentBase64");
                     if (base64 != null && !base64.isBlank()) {
                         newFileName = str(body, "fileName", "tenFileGoc");

@@ -375,6 +375,9 @@ public abstract class BaseApiServlet extends HttpServlet {
         if (resp.isCommitted()) {
             return;
         }
+        if (ErrorCodes.ERR_AUTH_003.getCode().equals(code) && resp.getHeader("Retry-After") == null) {
+            resp.setHeader("Retry-After", "60");
+        }
         resp.setStatus(httpStatus);
         resp.setContentType("application/json; charset=UTF-8");
         ApiResponse<Object> envelope = ApiResponse.fail(code, message, errors);

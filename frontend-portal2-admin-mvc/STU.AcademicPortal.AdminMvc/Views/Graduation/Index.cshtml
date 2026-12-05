@@ -163,7 +163,12 @@ else if (!isGvk)
               <td><strong>@c.MaSV</strong> – @c.HoTenSV</td>
               <td><strong>@c.TenChungChi</strong><div class="small text-muted">Số hiệu: <code>@c.SoHieu</code></div></td>
               <td>
-                <strong>@c.KetQua</strong> • <span class="small text-muted">@c.FileScan</span>
+                <strong>@c.KetQua</strong> •
+                @if (!string.IsNullOrWhiteSpace(c.FileScan))
+                {
+                  <a asp-controller="Files" asp-action="Get" asp-route-guid="@c.FileScan" target="_blank" class="small text-primary text-decoration-none"><i class="bi bi-file-earmark-image me-1"></i>@c.FileScan</a>
+                }
+                else { <span class="small text-muted">Không có tệp</span> }
                 @if (!string.IsNullOrWhiteSpace(c.LyDoTuChoi)) { <div class="small text-danger">Lý do từ chối: @c.LyDoTuChoi</div> }
               </td>
               <td class="text-center"><span class="badge @(c.TrangThaiCC=="Hợp lệ"?"badge-soft-green":c.TrangThaiCC=="Từ chối"?"badge-soft-danger":"badge-soft-warn")">@c.TrangThaiCC</span></td>
@@ -303,9 +308,9 @@ else if (!isGvk)
           </div>
         </div>
         <div class="row g-2">
-          <div class="col-4"><label class="form-label fw-semibold">Ngày mở ĐK đề tài</label><input name="ngayMoDK" value="01/05/2028" class="form-control form-control-sm" required /></div>
-          <div class="col-4"><label class="form-label fw-semibold">Hạn nộp luận văn</label><input name="hanNop" value="10/08/2028" class="form-control form-control-sm" required /></div>
-          <div class="col-4"><label class="form-label fw-semibold">Ngày bảo vệ</label><input name="ngayBaoVe" value="20/08/2028" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Ngày mở ĐK đề tài</label><input type="date" name="ngayMoDK" value="2028-05-01" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Hạn nộp luận văn</label><input type="date" name="hanNop" value="2028-08-10" class="form-control form-control-sm" required /></div>
+          <div class="col-4"><label class="form-label fw-semibold">Ngày bảo vệ</label><input type="date" name="ngayBaoVe" value="2028-08-20" class="form-control form-control-sm" required /></div>
         </div>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Tạo đợt Khóa luận</button></div>
@@ -326,8 +331,26 @@ else if (!isGvk)
         <div class="mb-2"><label class="form-label fw-semibold">Mã sinh viên *</label><input name="maSV" class="form-control form-control-sm" value="DH52302228" required /></div>
         <div class="mb-2"><label class="form-label fw-semibold">Tên đề tài *</label><input name="tenDeTai" class="form-control form-control-sm" required placeholder="Nhập tên đề tài khóa luận..." /></div>
         <div class="row g-2 mb-2">
-          <div class="col-6"><label class="form-label fw-semibold">GV Hướng dẫn *</label><input name="gvhd" class="form-control form-control-sm" value="ThS. Nguyễn Minh Tâm" required /></div>
-          <div class="col-6"><label class="form-label fw-semibold">GV Phản biện *</label><input name="gvpb" class="form-control form-control-sm" value="TS. Phạm Minh Đức" required /></div>
+          <div class="col-6">
+            <label class="form-label fw-semibold">GV Hướng dẫn (Mã GV) *</label>
+            @if (Model.Lecturers.Any())
+            {
+              <select name="gvhd" class="form-select form-select-sm" required>
+                @foreach (var g in Model.Lecturers) { <option value="@g.MaGV">@g.MaGV – @g.HoTen</option> }
+              </select>
+            }
+            else { <input name="gvhd" class="form-control form-control-sm" value="GV0142" required /> }
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold">GV Phản biện (Mã GV) *</label>
+            @if (Model.Lecturers.Any())
+            {
+              <select name="gvpb" class="form-select form-select-sm" required>
+                @foreach (var g in Model.Lecturers.Skip(1).Concat(Model.Lecturers.Take(1))) { <option value="@g.MaGV">@g.MaGV – @g.HoTen</option> }
+              </select>
+            }
+            else { <input name="gvpb" class="form-control form-control-sm" value="GV0089" required /> }
+          </div>
         </div>
         <div><label class="form-label fw-semibold">Hội đồng chấm bảo vệ *</label><input name="hoiDong" class="form-control form-control-sm" value="Hội đồng 01 – CNTT" required /></div>
       </div>

@@ -203,10 +203,13 @@ public class AppealAndApprovalServlet extends BaseApiServlet {
 
             if ("/api/v1/approvals".equals(sp)) {
                 // API-077: POST /api/v1/approvals/{maToTrinh}/decide (Unified SoD Decision Engine - SSD-03)
+                // Also admit proposal creators so self-approval attempts strictly return 403 ERR-RBAC-002 (AC-15 / BR-15).
                 if (segs.size() == 2 && "decide".equalsIgnoreCase(segs.get(1))) {
                     AuthPrincipal approver = AuthAndRbacFilter.requireAnyPermission(req,
                             "SV_STATUS_APPROVE", "LHP_CANCEL_APPROVE", "GRADE_UNLOCK_APPROVE",
-                            "ACAD_EVAL_TPDT_APPROVE", "ACAD_EVAL_BGH_DECIDE");
+                            "ACAD_EVAL_TPDT_APPROVE", "ACAD_EVAL_BGH_DECIDE",
+                            "SV_STATUS_REQUEST", "LHP_CANCEL_REQUEST", "GRADE_UNLOCK_REQUEST",
+                            "ACAD_EVAL_RUN", "GRAD_EVAL_RUN");
                     int maToTrinh = parseIntId(segs.get(0), "maToTrinh");
                     Map<String, Object> body = readJsonMap(req);
                     Map<String, Object> decided = AppealAndApprovalService.getInstance().decideApproval(

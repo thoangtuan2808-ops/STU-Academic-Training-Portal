@@ -44,62 +44,28 @@ public class StudentsController : Controller
         return RedirectToAction("Index");
     }
 
-    // VAL-11: Import Excel chuẩn .xlsx (OOXML) + Partial Commit
+    // VAL-11: Import Excel chuẩn .xlsx (OOXML) + Partial Commit qua multipart/form-data thật tới Java Core API
     [HttpPost, Authorize(Roles = "ROLE_DAOTAO_CV")]
     public async Task<IActionResult> ImportPartialCommit(IFormFile? xlsxFile)
     {
-        var actor = User.Identity?.Name ?? "";
-        var rows = new List<CreateStudentRequest>();
-        string fileName = xlsxFile?.FileName ?? "DanhSach_TanSinhVien_K26_CNTT.xlsx";
-
-        if (xlsxFile != null && xlsxFile.Length > 0)
+        if (xlsxFile == null || xlsxFile.Length == 0)
         {
-            if (xlsxFile.Length > 10 * 1024 * 1024)
-            {
-                TempData["Error"] = "ERR-FILE-002: Tệp Excel vượt quá dung lượng tối đa 10MB.";
-                return RedirectToAction("Index");
-            }
-            using var ms = new MemoryStream();
-            await xlsxFile.CopyToAsync(ms);
-            try
-            {
-                var parsed = SimpleXlsxHelper.ReadFirstSheetRows(ms.ToArray(), skipHeader: true);
-                if (parsed.Count > 5000)
-                {
-                    TempData["Error"] = "ERR-FILE-002: Tệp Excel vượt quá giới hạn tối đa 5.000 dòng/lần nạp.";
-                    return RedirectToAction("Index");
-                }
-                foreach (var cols in parsed)
-                {
-                    if (cols.Length >= 6)
-                    {
-                        rows.Add(new CreateStudentRequest
-                        {
-                            MaSV = cols[0], HoTen = cols[1], EmailTruong = cols[2],
-                            NgaySinh = cols[3], SoCCCD = cols[4], MaLopHC = cols[5]
-                        });
-                    }
-                }
-            }
-            catch (InvalidDataException ex)
-            {
-                TempData["Error"] = "ERR-FILE-001: " + ex.Message;
-                return RedirectToAction("Index");
-            }
+            TempData["Error"] = "Vui lòng chọn tệp Excel (.xlsx) danh sách tân sinh viên trước khi Import.";
+            return RedirectToAction("Index");
         }
-        else
+        if (!xlsxFile.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
         {
-            // Mẫu dữ liệu thử nhanh khi bấm nút Import không đính kèm tệp
-            rows.AddRange(new[]
-            {
-                new CreateStudentRequest { MaSV = "DH52600101", HoTen = "Trần Minh Quân", EmailTruong = "dh52600101@stu.edu.vn", NgaySinh = "2008-04-10", SoCCCD = "079208001122", MaLopHC = "D26_TH01" },
-                new CreateStudentRequest { MaSV = "DH42600102", HoTen = "Nguyễn Hải Nam", EmailTruong = "dh42600102@stu.edu.vn", NgaySinh = "2008-06-20", SoCCCD = "079208001133", MaLopHC = "D26_TH01" },
-                new CreateStudentRequest { MaSV = "DH52600103", HoTen = "Lê Ngọc Trâm", EmailTruong = "dh52600103@stu.edu.vn", NgaySinh = "2008-08-12", SoCCCD = "079308001144", MaLopHC = "D26_TH01" },
-                new CreateStudentRequest { MaSV = "DH52600104", HoTen = "Phạm Văn Hoàng", EmailTruong = "dh52600104@stu.edu.vn", NgaySinh = "2008-09-01", SoCCCD = "079205001234", MaLopHC = "D26_TH01" }
-            });
+            TempData["Error"] = "ERR-FILE-001: Hệ thống chỉ chấp nhận tệp Excel chuẩn OOXML (.xlsx).";
+            return RedirectToAction("Index");
+        }
+        if (xlsxFile.Length > 10 * 1024 * 1024)
+        {
+            TempData["Error"] = "ERR-FILE-002: Tệp Excel vượt quá dung lượng tối đa 10MB.";
+            return RedirectToAction("Index");
         }
 
-        var res = await _api.ImportStudentsPartialCommitAsync(actor, fileName, rows);
+        var payload = await UploadFilePayload.FromFormFileAsync(xlsxFile);
+        var res = await _api.ImportStudentsPartialCommitAsync(User.Identity?.Name ?? "", payload!);
         if (res.Success && res.Data != null)
         {
             TempData["ImportResultJson"] = JsonSerializer.Serialize(res.Data);
@@ -110,11 +76,18 @@ public class StudentsController : Controller
     }
 
     [HttpGet, Authorize(Roles = "ROLE_DAOTAO_CV")]
-    public IActionResult DownloadErrorReport()
+    public async Task<IActionResult> DownloadErrorReport()
     {
         if (TempData["ImportResultJson"] is not string json) return RedirectToAction("Index");
         TempData.Keep("ImportResultJson");
         var data = JsonSerializer.Deserialize<ImportPartialResultDto>(json);
+        if (!string.IsNullOrWhiteSpace(data?.ErrorReportFileGuid))
+        {
+            var bin = await _api.DownloadFileByGuidAsync(data.ErrorReportFileGuid);
+            if (bin.Success && bin.Bytes.Length > 0)
+                return File(bin.Bytes, SimpleXlsxHelper.ContentType, string.IsNullOrWhiteSpace(bin.FileName) ? "BaoCaoDongLoi.xlsx" : bin.FileName);
+        }
+
         var bytes = SimpleXlsxHelper.CreateXlsxBytes(
             "BaoCaoDongLoi",
             new[] { "DongExcel", "MaSV", "MaLopHC", "MaLoi", "NguyenNhanLoi" },
@@ -123,23 +96,22 @@ public class StudentsController : Controller
     }
 
     [HttpGet, Authorize(Roles = "ROLE_DAOTAO_CV")]
-    public IActionResult DownloadTemplate()
+    public async Task<IActionResult> DownloadTemplate()
     {
-        var bytes = SimpleXlsxHelper.CreateXlsxBytes(
-            "TanSinhVien",
-            new[] { "MaSV", "HoTen", "EmailTruong", "NgaySinh", "SoCCCD", "MaLopHC" },
-            new[]
-            {
-                new[] { "DH52600201", "Nguyễn Văn An", "dh52600201@stu.edu.vn", "2008-05-10", "079208009901", "D26_TH01" },
-                new[] { "DH52600202", "Trần Thị Bình", "dh52600202@stu.edu.vn", "2008-07-15", "079308009902", "D26_TH01" }
-            });
-        return File(bytes, SimpleXlsxHelper.ContentType, "BieuMau_Import_TanSinhVien.xlsx");
+        var bin = await _api.DownloadStudentImportTemplateAsync();
+        if (!bin.Success || bin.Bytes.Length == 0)
+        {
+            TempData["Error"] = string.IsNullOrWhiteSpace(bin.Message) ? "Không thể tải tệp biểu mẫu từ máy chủ." : bin.Message;
+            return RedirectToAction("Index");
+        }
+        return File(bin.Bytes, SimpleXlsxHelper.ContentType, string.IsNullOrWhiteSpace(bin.FileName) ? "MauImport_TanSinhVien_STU.xlsx" : bin.FileName);
     }
 
     [HttpPost, Authorize(Roles = "ROLE_DAOTAO_CV")]
     public async Task<IActionResult> RequestStatusChange(string maSV, string newStatus, string soQuyetDinh, string lyDo, IFormFile? fileMinhChung)
     {
-        var res = await _api.RequestStudentStatusChangeAsync(User.Identity?.Name ?? "", maSV, newStatus, soQuyetDinh, lyDo, fileMinhChung?.FileName);
+        var evidence = await UploadFilePayload.FromFormFileAsync(fileMinhChung);
+        var res = await _api.RequestStudentStatusChangeAsync(User.Identity?.Name ?? "", maSV, newStatus, soQuyetDinh, lyDo, evidence);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction("Index");
     }

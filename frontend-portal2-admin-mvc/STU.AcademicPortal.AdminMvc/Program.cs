@@ -11,6 +11,7 @@ var apiOptions = builder.Configuration.GetSection("JavaCoreApi").Get<JavaCoreApi
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add<ApiUnauthorizedFilter>();
 });
 
 builder.Services.AddHttpContextAccessor();

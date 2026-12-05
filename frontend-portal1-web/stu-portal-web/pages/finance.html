@@ -89,12 +89,12 @@
         </div>
         <div class="modal-body" style="font-size:13px;">
           <div class="mb-3">
-            <label class="form-label fw-semibold">Mã số BHXH (Đúng 10 chữ số) <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" id="bhyt-code" maxlength="10" placeholder="VD: 7923012345" required>
+            <label for="bhyt-code" class="form-label fw-semibold">Mã số BHXH (Đúng 10 chữ số) <span class="text-danger">*</span></label>
+            <input type="text" inputmode="numeric" class="form-control" id="bhyt-code" maxlength="10" placeholder="VD: 7923012345" required>
           </div>
           <div class="mb-2">
-            <label class="form-label fw-semibold">Ảnh chụp thẻ BHYT (.jpg/.png ≤ 5MB – Private Storage)</label>
-            <input type="file" class="form-control" accept=".jpg,.jpeg,.png">
+            <label for="bhyt-file" class="form-label fw-semibold">Ảnh chụp thẻ BHYT (.jpg/.png ≤ 5MB – Private Storage) <span class="text-danger">*</span></label>
+            <input type="file" class="form-control" id="bhyt-file" name="anhTheBHYT" accept=".jpg,.jpeg,.png" required>
           </div>
           <div class="text-muted" style="font-size:11.5px;">Sau khi Phòng CTSV duyệt Hợp lệ, hệ thống tự động bật <code>CoMienThuBHYT = 1</code> và trừ phí BHYT khỏi công nợ.</div>
         </div>

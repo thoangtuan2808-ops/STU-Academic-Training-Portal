@@ -6,8 +6,8 @@
 window.STU = window.STU || {};
 
 window.STU.CONFIG = {
-  // Đổi thành false khi đã bật Java Core API (Apache Tomcat / Spring Boot)
-  USE_MOCK: true,
+  // Pha 6: Kết nối trực tiếp Java Core API (Apache Tomcat 9 tại http://localhost:8080/api/v1)
+  USE_MOCK: false,
   API_BASE_URL: "http://localhost:8080/api/v1",
   TIMEZONE_OFFSET: "+07:00",
   APP_VERSION: "Năm học 2026–2027",
@@ -19,6 +19,7 @@ window.STU.CONFIG = {
   STORAGE_KEYS: {
     TOKEN: "stu_access_token",
     USER: "stu_current_user",
+    LAST_ACTIVITY: "stu_last_activity_at",
     MOCK_DB: "stu_mock_db_v2_0",
     RATE_LIMIT: "stu_login_rate_limit",
     OTP_STATE: "stu_otp_state"

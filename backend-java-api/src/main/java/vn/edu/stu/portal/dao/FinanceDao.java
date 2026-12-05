@@ -1016,7 +1016,9 @@ public class FinanceDao {
         m.put("ngayBatDau", TimeUtil.formatDate(rs.getDate("NgayBatDau")));
         m.put("ngayKetThuc", TimeUtil.formatDate(rs.getDate("NgayKetThuc")));
         m.put("ngayChotSoDK", TimeUtil.formatIso(rs.getTimestamp("NgayChotSoDK")));
-        m.put("ngayHanChotHocPhi", TimeUtil.formatDate(rs.getDate("NgayHanChotHocPhi")));
+        String hanChot = TimeUtil.formatDate(rs.getDate("NgayHanChotHocPhi"));
+        m.put("ngayHanChotHocPhi", hanChot);
+        m.put("ngayHanChot", hanChot);
         m.put("trangThaiDotDK", trangThaiDotDK);
         m.put("isLocked", isLocked);
         m.put("donGiaTinChi", nz(rs.getBigDecimal("DonGiaTinChi")));
@@ -1046,7 +1048,9 @@ public class FinanceDao {
         m.put("coKhoaCongHocPhi", rs.getBoolean("CoKhoaCongHocPhi"));
         m.put("maHocKy", rs.getString("MaHocKy"));
         m.put("namHoc", rs.getString("NamHoc"));
-        m.put("ngayHanChotHocPhi", TimeUtil.formatDate(rs.getDate("NgayHanChotHocPhi")));
+        String hanChot = TimeUtil.formatDate(rs.getDate("NgayHanChotHocPhi"));
+        m.put("ngayHanChotHocPhi", hanChot);
+        m.put("ngayHanChot", hanChot);
         m.put("donGiaTinChi", nz(rs.getBigDecimal("DonGiaTinChi")));
         m.put("mucPhiBHYT", nz(rs.getBigDecimal("MucPhiBHYT")));
         m.put("mucPhiBHTN", nz(rs.getBigDecimal("MucPhiBHTN")));

@@ -128,7 +128,7 @@ public final class AppConfig {
     }
 
     public String getDbUsername() {
-        return get("db.username", "STU_DB_USER", "stu_api_login");
+        return get("db.username", "STU_DB_USER", "stu_api_user");
     }
 
     public String getDbPassword() {

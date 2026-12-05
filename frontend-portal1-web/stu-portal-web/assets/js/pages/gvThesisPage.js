@@ -33,9 +33,10 @@ document.addEventListener("DOMContentLoaded", async () => {
           ? `<span class="badge bg-danger"><i class="bi bi-x-lg me-1"></i>Không ĐY (0 → 0.0/F)</span>`
           : `<span class="badge badge-soft-warn">Chờ GVHD duyệt BV</span>`;
 
-      const tkHtml = t.diemTongKetKL !== null
-        ? `<div class="fw-bold ${t.diemHe4 >= 1 ? "text-success" : "text-danger"} fs-6">${t.diemTongKetKL.toFixed(1)}</div><span class="badge ${t.diemHe4 >= 1 ? "badge-soft-green" : "bg-danger"}">${t.diemChu} (${t.diemHe4.toFixed(1)})</span>`
+      const tkHtml = (t.diemTongKetKL != null && t.diemHe4 != null)
+        ? `<div class="fw-bold ${Number(t.diemHe4) >= 1 ? "text-success" : "text-danger"} fs-6">${Number(t.diemTongKetKL).toFixed(1)}</div><span class="badge ${Number(t.diemHe4) >= 1 ? "badge-soft-green" : "bg-danger"}">${U.escapeHtml(t.diemChu || "")} (${Number(t.diemHe4).toFixed(1)})</span>`
         : `<span class="text-muted">—</span>`;
+      const hdVal = t.diemHD ?? t.diemHoiDong ?? "";
 
       return `
         <tr ${denied ? 'style="background:#FEF2F2;"' : allowed ? 'style="background:#F0FDF4;"' : ""}>
@@ -62,7 +63,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <input type="number" step="0.1" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto th-gvpb" style="width:66px;" data-id="${t.id}" value="${t.diemGVPB ?? ""}" ${!allowed ? "disabled" : ""}>
           </td>
           <td class="text-center">
-            <input type="number" step="0.1" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto th-hd" style="width:66px;" data-id="${t.id}" value="${t.diemHD ?? ""}" ${!allowed ? "disabled" : ""}>
+            <input type="number" step="0.1" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto th-hd" style="width:66px;" data-id="${t.id}" value="${hdVal}" ${!allowed ? "disabled" : ""}>
           </td>
           <td class="text-center">
             ${tkHtml}
@@ -91,10 +92,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     tbody.querySelectorAll("[data-save-grade]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = Number(btn.dataset.saveGrade);
-        const d1 = document.querySelector(`.th-gvhd[data-id="${id}"]`).value;
-        const d2 = document.querySelector(`.th-gvpb[data-id="${id}"]`).value;
-        const d3 = document.querySelector(`.th-hd[data-id="${id}"]`).value;
-        const res = await API.request("PUT", `/theses/registrations/${id}/grades`, { diemGVHD: d1, diemGVPB: d2, diemHD: d3 });
+        const raw1 = (document.querySelector(`.th-gvhd[data-id="${id}"]`).value ?? "").trim();
+        const raw2 = (document.querySelector(`.th-gvpb[data-id="${id}"]`).value ?? "").trim();
+        const raw3 = (document.querySelector(`.th-hd[data-id="${id}"]`).value ?? "").trim();
+        const diemGVHD = raw1 === "" ? null : Number(raw1);
+        const diemGVPB = raw2 === "" ? null : Number(raw2);
+        const diemHoiDong = raw3 === "" ? null : Number(raw3);
+        const res = await API.request("PUT", `/theses/registrations/${id}/grades`, { diemGVHD, diemGVPB, diemHD: diemHoiDong, diemHoiDong });
         if (!res.success) { U.showToast(res.message, "danger", "Thông báo"); return; }
         U.showToast(res.message, "success", "Đã lưu điểm");
         await loadTheses();

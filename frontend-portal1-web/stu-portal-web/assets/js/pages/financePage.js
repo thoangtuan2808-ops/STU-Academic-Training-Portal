@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const user = window.STU.AuthGuard.requireAuth({ allowWhenFeeLocked: true });
+  const user = window.STU.AuthGuard.requireAuth({ allowWhenFeeLocked: true, requiredAnyRoles: ["ROLE_SINHVIEN"] });
   if (!user) return;
   window.STU.Layout.renderShell("finance", user);
 
@@ -14,6 +14,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
     finData = res.data;
+    // Đồng bộ trạng thái mở khóa cổng học phí (BR-23) từ backend về session localStorage
+    const sess = API.getSession();
+    if (sess?.user && typeof finData.feeLocked === "boolean" && !!sess.user.feeLocked !== finData.feeLocked) {
+      sess.user.feeLocked = finData.feeLocked;
+      sess.user.scope = finData.feeLocked ? "FINANCE_ONLY" : "FULL";
+      API.setSession(sess.token, sess.user);
+      window.STU.Layout.renderShell("finance", sess.user);
+    }
     renderBanner();
     renderCurrentDebt();
     renderVietQrPanel();
@@ -158,17 +166,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
+    const qrVisualHtml = initTx.vietQrImageUrl
+      ? `<img src="${U.escapeHtml(initTx.vietQrImageUrl)}" alt="Mã VietQR ${U.escapeHtml(initTx.maThamChieuQR)}" style="width:154px;height:154px;object-fit:contain;background:#FFF;border-radius:10px;border:1px solid #CBD5E1;" id="vietqr-img-el"><div id="vietqr-svg-fallback" class="d-none">${U.buildVietQrSvg(initTx.maThamChieuQR, 148)}</div>`
+      : U.buildVietQrSvg(initTx.maThamChieuQR, 148);
+
     panel.innerHTML = `
       <div class="d-flex flex-column flex-sm-row gap-3 align-items-center p-3 rounded-3 mb-3" style="background:#EFF6FF;border:1px solid #BFDBFE;">
-        <div>${U.buildVietQrSvg(initTx.maThamChieuQR, 148)}</div>
+        <div>${qrVisualHtml}</div>
         <div style="font-size:12.5px;">
-          <div class="fw-bold" style="color:var(--stu-navy);">Ngân hàng Vietcombank (Napas247)</div>
-          <div class="text-muted">Chủ TK: <strong>TRƯỜNG ĐH CÔNG NGHỆ SÀI GÒN</strong></div>
-          <div class="mt-1">Số tài khoản: <strong>0071001234567</strong></div>
+          <div class="fw-bold" style="color:var(--stu-navy);">${U.escapeHtml(initTx.bankName || "Ngân hàng Vietcombank (Napas247)")}</div>
+          <div class="text-muted">Chủ TK: <strong>${U.escapeHtml(initTx.accountName || "TRƯỜNG ĐH CÔNG NGHỆ SÀI GÒN")}</strong></div>
+          <div class="mt-1">Số tài khoản: <strong>${U.escapeHtml(initTx.accountNo || "0071001234567")}</strong></div>
           <div>Số tiền: <strong class="text-danger fs-6">${U.formatVnd(initTx.soTien)}</strong></div>
           <div class="mt-1 p-1 px-2 rounded bg-white border d-flex align-items-center justify-content-between gap-2">
             <code class="fw-bold" style="color:var(--stu-navy);">${U.escapeHtml(initTx.maThamChieuQR)}</code>
-            <button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;" id="btn-copy-ref"><i class="bi bi-clipboard"></i> Chép</button>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;" id="btn-copy-ref"><i class="bi bi-clipboard"></i> Chép</button>
           </div>
         </div>
       </div>
@@ -176,31 +188,44 @@ document.addEventListener("DOMContentLoaded", async () => {
         <div class="fw-bold mb-2" style="font-size:12.5px;color:var(--stu-navy);">Xác nhận đã chuyển khoản</div>
         <div class="row g-2 mb-2">
           <div class="col-6">
-            <label class="form-label mb-1 fw-semibold" style="font-size:11.5px;">Số tiền đã chuyển (VNĐ)</label>
+            <label for="rcp-amount" class="form-label mb-1 fw-semibold" style="font-size:11.5px;">Số tiền đã chuyển (VNĐ)</label>
             <input type="number" class="form-control form-control-sm fw-bold" id="rcp-amount" value="${initTx.soTien}" min="1000" max="${cur.conNo}" required>
           </div>
           <div class="col-6">
-            <label class="form-label mb-1 fw-semibold" style="font-size:11.5px;">Ngày chuyển khoản</label>
+            <label for="rcp-date" class="form-label mb-1 fw-semibold" style="font-size:11.5px;">Ngày chuyển khoản</label>
             <input type="date" class="form-control form-control-sm" id="rcp-date" value="${U.nowIsoVietnam().substring(0, 10)}" required>
           </div>
         </div>
         <div class="mb-3">
-          <label class="form-label mb-1 fw-semibold" style="font-size:11.5px;">Ảnh chụp biên lai (.jpg / .png ≤ 5MB) <span class="text-danger">*</span></label>
-          <input type="file" class="form-control form-control-sm" id="rcp-file" accept=".jpg,.jpeg,.png">
+          <label for="rcp-file" class="form-label mb-1 fw-semibold" style="font-size:11.5px;">Ảnh chụp biên lai (.jpg / .png ≤ 5MB) <span class="text-danger">*</span></label>
+          <input type="file" class="form-control form-control-sm" id="rcp-file" name="anhBienLai" accept=".jpg,.jpeg,.png" ${window.STU.CONFIG.USE_MOCK ? "" : "required"}>
         </div>
         <button type="submit" class="btn btn-stu-navy w-100 py-2" style="font-size:13px;">
           <i class="bi bi-send-check me-2"></i>Gửi xác nhận chuyển khoản
         </button>
       </form>`;
 
+    const qrImg = document.getElementById("vietqr-img-el");
+    if (qrImg) {
+      qrImg.addEventListener("error", () => {
+        qrImg.classList.add("d-none");
+        document.getElementById("vietqr-svg-fallback")?.classList.remove("d-none");
+      });
+    }
+
     document.getElementById("btn-copy-ref").addEventListener("click", () => {
       navigator.clipboard?.writeText(initTx.maThamChieuQR);
       U.showToast(`Đã sao chép nội dung chuyển khoản: ${initTx.maThamChieuQR}`, "info");
     });
 
-    document.getElementById("form-submit-receipt").addEventListener("submit", async (e) => {
+    const receiptForm = document.getElementById("form-submit-receipt");
+    receiptForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const file = document.getElementById("rcp-file").files?.[0];
+      if (!file && !window.STU.CONFIG.USE_MOCK) {
+        U.showToast("Vui lòng chọn ảnh chụp biên lai chuyển khoản (.jpg / .png ≤ 5MB).", "danger");
+        return;
+      }
       if (file) {
         if (!/\.(jpe?g|png)$/i.test(file.name)) {
           U.showToast("Chỉ chấp nhận tệp ảnh định dạng .jpg hoặc .png.", "danger");
@@ -211,14 +236,30 @@ document.addEventListener("DOMContentLoaded", async () => {
           return;
         }
       }
-      const res = await API.post(`/vietqr-transactions/${initTx.maGiaoDichQR}/receipt`, {
-        soTienChuyen: document.getElementById("rcp-amount").value,
-        ngayChuyenKhoan: document.getElementById("rcp-date").value,
-        fileName: file ? file.name : `bienlai_${initTx.maThamChieuQR}.png`
-      });
-      if (!res.success) { U.showToast(res.message, "danger"); return; }
-      U.showToast(res.message, "success");
-      await loadFinance();
+
+      const submitBtn = receiptForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        let res;
+        if (window.STU.CONFIG.USE_MOCK) {
+          res = await API.post(`/vietqr-transactions/${initTx.maGiaoDichQR}/receipt`, {
+            soTienChuyen: document.getElementById("rcp-amount").value,
+            ngayChuyenKhoan: document.getElementById("rcp-date").value,
+            fileName: file ? file.name : `bienlai_${initTx.maThamChieuQR}.png`
+          });
+        } else {
+          const fd = new FormData();
+          fd.append("soTienChuyen", document.getElementById("rcp-amount").value);
+          fd.append("ngayChuyenKhoan", document.getElementById("rcp-date").value);
+          fd.append("anhBienLai", file);
+          res = await API.postForm(`/vietqr-transactions/${initTx.maGiaoDichQR}/receipt`, fd);
+        }
+        if (!res.success) { U.showToast(res.message, "danger"); return; }
+        U.showToast(res.message, "success");
+        await loadFinance();
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
   }
 
@@ -234,7 +275,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     tbody.innerHTML = txRows.map((t) => {
       const debt = paidDebts.find((d) => d.maCongNo === t.maCongNo);
-      const canDownload = t.trangThai === "Đã xác nhận" && debt?.soBienLai;
+      const canDownload = t.trangThai === "Đã xác nhận" && debt && (debt.soBienLai || Number(debt.conNo) <= 0);
       return `
         <tr>
           <td><strong>${U.escapeHtml(t.maHocKy)}</strong></td>
@@ -244,7 +285,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <td class="text-center"><span class="badge ${U.statusBadgeClass(t.trangThai)}">${U.escapeHtml(t.trangThai)}</span></td>
           <td class="text-center">
             ${canDownload
-              ? `<button class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11.5px;" data-open-receipt="${debt.maCongNo}"><i class="bi bi-file-pdf-fill me-1"></i>Tải biên lai</button>`
+              ? `<button class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11.5px;" data-open-receipt="${debt.maCongNo}"><i class="bi bi-file-pdf-fill me-1"></i>Tải BM-FIN-01.pdf</button>`
               : '<span class="text-muted" style="font-size:11.5px;">Chưa phát hành</span>'}
           </td>
         </tr>`;
@@ -254,9 +295,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function bindReceiptButtons() {
     document.querySelectorAll("[data-open-receipt]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const debt = finData.debts.find((d) => d.maCongNo === Number(btn.dataset.openReceipt));
         if (!debt) return;
+        if (!window.STU.CONFIG.USE_MOCK) {
+          await API.downloadFile(`/finance/debts/${debt.maCongNo}/receipt-pdf`, `BM-FIN-01_${debt.maHocKy || debt.maCongNo}.pdf`, true);
+          return;
+        }
         const sv = API.getSession().user;
         document.getElementById("bm-fin-content").innerHTML = `
           <div class="receipt-paper">
@@ -300,14 +345,46 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  document.getElementById("form-bhyt")?.addEventListener("submit", async (e) => {
+  const bhytForm = document.getElementById("form-bhyt");
+  bhytForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const maSoBHXH = document.getElementById("bhyt-code").value.trim();
-    const res = await API.post("/health-insurance/me", { maSoBHXH });
-    if (!res.success) { U.showToast(res.message, "danger"); return; }
-    U.showToast(res.message, "success");
-    bootstrap.Modal.getInstance(document.getElementById("bhytModal"))?.hide();
-    await loadFinance();
+    const file = document.getElementById("bhyt-file")?.files?.[0];
+    if (!file && !window.STU.CONFIG.USE_MOCK) {
+      U.showToast("Vui lòng đính kèm ảnh chụp thẻ BHYT (.jpg / .png ≤ 5MB).", "danger");
+      return;
+    }
+    if (file) {
+      if (!/\.(jpe?g|png)$/i.test(file.name)) {
+        U.showToast("Chỉ chấp nhận ảnh thẻ BHYT định dạng .jpg hoặc .png.", "danger");
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        U.showToast("Dung lượng ảnh thẻ BHYT vượt quá 5MB.", "danger");
+        return;
+      }
+    }
+    const submitBtn = bhytForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      let res;
+      if (window.STU.CONFIG.USE_MOCK) {
+        res = await API.post("/health-insurance/me", { maSoBHXH });
+      } else {
+        const fd = new FormData();
+        fd.append("maSoBHXH", maSoBHXH);
+        if (finData?.debts?.[0]?.maHocKy) fd.append("maHocKy", finData.debts[0].maHocKy);
+        fd.append("anhTheBHYT", file);
+        res = await API.postForm("/health-insurance/me", fd);
+      }
+      if (!res.success) { U.showToast(res.message, "danger"); return; }
+      U.showToast(res.message, "success");
+      bhytForm.reset();
+      bootstrap.Modal.getInstance(document.getElementById("bhytModal"))?.hide();
+      await loadFinance();
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   await loadFinance();
