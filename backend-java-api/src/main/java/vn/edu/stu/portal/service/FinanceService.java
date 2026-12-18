@@ -94,8 +94,7 @@ public class FinanceService {
             vm.put("debts", FinanceDao.getInstance().listAllDebts(conn, maHocKyParam));
             vm.put("policyExemptions", FinanceDao.getInstance().listPolicyExemptionsFromAudit(conn, maHocKyParam));
             vm.put("refunds", FinanceDao.getInstance().listRefunds(conn, maHocKyParam, null, "ALL"));
-            vm.put("payrolls", effectiveHK == null ? List.of()
-                    : FinanceDao.getInstance().computePayrollRows(conn, effectiveHK, maKhoaParam, null));
+            vm.put("payrolls", computePayrollRowsForSelection(conn, maHocKyParam, maKhoaParam, null, feeConfigs));
             return vm;
         }
     }
@@ -575,7 +574,7 @@ public class FinanceService {
         }
         final String effectiveAction = action;
 
-        return DataSourceProvider.inTransaction(conn -> {
+        Map<String, Object> reconciled = DataSourceProvider.inTransaction(conn -> {
             Map<String, Object> tx = FinanceDao.getInstance().findVietQrById(conn, maGiaoDichQR);
             if (tx == null) {
                 throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy giao dịch VietQR #" + maGiaoDichQR + ".");
@@ -701,6 +700,8 @@ public class FinanceService {
             out.put("fileBienLaiPDF", receiptFileGuid);
             return out;
         });
+        AnalyticsService.getInstance().invalidateCache();
+        return reconciled;
     }
 
     // ==================== API-067: Download Electronic Receipt PDF (BM-FIN-01) ====================
@@ -748,7 +749,7 @@ public class FinanceService {
             String qrRef = lastTx != null ? String.valueOf(lastTx.get("maThamChieuQR")) : ("CN-" + maCongNo);
             String bankId = lastTx != null ? String.valueOf(lastTx.get("maGDNganHang")) : "SETTLED";
             String reconciledAt = lastTx != null ? String.valueOf(lastTx.get("thoiGianDoiSoat")) : TimeUtil.nowIso();
-            String accountant = lastTx != null ? String.valueOf(lastTx.get("nguoiDoiSoat")) : "Phòng Kế toán STU";
+            String accountant = lastTx != null ? String.valueOf(lastTx.get("nguoiDoiSoat")) : "Phòng Kế toán – University Portal";
 
             ReceiptPdfGenerator.ReceiptData pdfData = buildReceiptData(
                     debt, qrRef, bankId, reconciledAt, accountant, (BigDecimal) debt.get("daThanhToan"), conNo);
@@ -848,14 +849,45 @@ public class FinanceService {
         boolean fullAccess = principal.hasAnyPermission("FIN_PAYROLL_SETTLE", "DASHBOARD_BI_VIEW", "AUDIT_VIEW");
         String gvScope = fullAccess ? null : principal.getMaTaiKhoan();
         try (Connection conn = DataSourceProvider.getConnection()) {
-            String maHK = (maHocKyRaw == null || maHocKyRaw.isBlank() || "ALL".equalsIgnoreCase(maHocKyRaw))
-                    ? StudentDao.getInstance().findCurrentActiveSemesterCode(conn)
-                    : maHocKyRaw.trim().toUpperCase(Locale.ROOT);
-            if (maHK == null) {
-                throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy học kỳ quyết toán thù lao.");
-            }
-            return FinanceDao.getInstance().computePayrollRows(conn, maHK, maKhoa, gvScope);
+            return computePayrollRowsForSelection(conn, maHocKyRaw, maKhoa, gvScope, null);
         }
+    }
+
+    private List<Map<String, Object>> computePayrollRowsForSelection(
+            Connection conn, String maHocKyRaw, String maKhoa, String gvScope,
+            List<Map<String, Object>> preloadedFeeConfigs) throws Exception {
+        if (maHocKyRaw != null && "ALL".equalsIgnoreCase(maHocKyRaw.trim())) {
+            List<Map<String, Object>> configs = preloadedFeeConfigs != null
+                    ? preloadedFeeConfigs
+                    : FinanceDao.getInstance().listAllFeeConfigs(conn);
+            List<Map<String, Object>> combined = new ArrayList<>();
+            for (Map<String, Object> cfg : configs) {
+                String hk = asStr(cfg.get("maHocKy"));
+                if (hk.isBlank()) continue;
+                List<Map<String, Object>> semRows = FinanceDao.getInstance().computePayrollRows(conn, hk, maKhoa, gvScope);
+                for (Map<String, Object> row : semRows) {
+                    int tiet = row.get("tongTietThucDay") instanceof Number ? ((Number) row.get("tongTietThucDay")).intValue() : 0;
+                    int ca = row.get("tongCaCoiThi") instanceof Number ? ((Number) row.get("tongCaCoiThi")).intValue() : 0;
+                    if (tiet > 0 || ca > 0) {
+                        combined.add(row);
+                    }
+                }
+            }
+            if (!combined.isEmpty()) {
+                return combined;
+            }
+            String fallbackHk = StudentDao.getInstance().findCurrentActiveSemesterCode(conn);
+            return fallbackHk == null ? List.of()
+                    : FinanceDao.getInstance().computePayrollRows(conn, fallbackHk, maKhoa, gvScope);
+        }
+
+        String maHK = (maHocKyRaw == null || maHocKyRaw.isBlank())
+                ? StudentDao.getInstance().findCurrentActiveSemesterCode(conn)
+                : maHocKyRaw.trim().toUpperCase(Locale.ROOT);
+        if (maHK == null) {
+            throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy học kỳ quyết toán thù lao.");
+        }
+        return FinanceDao.getInstance().computePayrollRows(conn, maHK, maKhoa, gvScope);
     }
 
     public byte[] exportPayrollXlsx(AuthPrincipal principal, String maHocKyRaw, String maKhoa) throws Exception {

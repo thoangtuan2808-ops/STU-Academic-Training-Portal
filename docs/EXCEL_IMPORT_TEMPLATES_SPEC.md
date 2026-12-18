@@ -1,4 +1,4 @@
-# Đặc Tả Biểu Mẫu Import Excel (`.xlsx`) — STU Academic Training Portal
+# Đặc Tả Biểu Mẫu Import Excel (`.xlsx`) — Hệ thống Cổng thông tin Đào tạo Đại học (University Portal)
 
 > Tài liệu này được rà soát **100% trực tiếp từ mã nguồn Java Core API và Cổng 2 ASP.NET Core MVC hiện hành** (không suy đoán), dùng làm chuẩn duy nhất khi chuẩn bị tệp Excel nạp dữ liệu thật sau khi khởi tạo CSDL sạch bằng `database/04_seed_core_only.sql`.
 

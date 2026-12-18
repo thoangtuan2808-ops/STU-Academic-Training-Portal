@@ -122,6 +122,61 @@ public final class DrlAndEvaluationUtil {
     }
 
     /**
+     * Classifies a cumulative average DRL score using STU's 6-level scale matching ValidationUtil.classifyDrl.
+     */
+    public static String classifyDrlAverage(BigDecimal avgScore) {
+        if (avgScore == null) return "Chưa xếp loại";
+        if (avgScore.compareTo(new BigDecimal("90")) >= 0) return "Xuất sắc";
+        if (avgScore.compareTo(new BigDecimal("80")) >= 0) return "Tốt";
+        if (avgScore.compareTo(new BigDecimal("65")) >= 0) return "Khá";
+        if (avgScore.compareTo(new BigDecimal("50")) >= 0) return "Trung bình";
+        if (avgScore.compareTo(new BigDecimal("35")) >= 0) return "Yếu";
+        return "Kém";
+    }
+
+    /**
+     * Computes student cumulative DRL summary across all semesters:
+     * - totalSemesters: total DRL forms across semesters
+     * - lockedSemesters: forms with TrangThaiDRL == 'Đã chốt cấp Trường'
+     * - averageDrl: HALF_UP 2-decimal average of TongDiem across locked semesters (0.00 if none locked)
+     * - overallRank: STU 6-level rank from averageDrl ('Chưa xếp loại' if none locked)
+     * - totalCtxhDays: uncapped cumulative CTXH days from SINH_VIEN.TongNgayCTXH
+     */
+    public static Map<String, Object> computeDrlSummary(List<Map<String, Object>> drlHistory, BigDecimal totalCtxhDays) {
+        int totalSemesters = drlHistory == null ? 0 : drlHistory.size();
+        int lockedSemesters = 0;
+        long lockedScoreSum = 0L;
+
+        if (drlHistory != null) {
+            for (Map<String, Object> row : drlHistory) {
+                if (row == null) continue;
+                String status = strVal(row.get("trangThaiDRL"));
+                if (!"Đã chốt cấp Trường".equals(status)) continue;
+                Object scoreObj = row.get("diemCap3_CTSV");
+                if (scoreObj == null) scoreObj = row.get("tongDiem");
+                if (scoreObj instanceof Number) {
+                    lockedSemesters++;
+                    lockedScoreSum += ValidationUtil.clampDrlTotal(((Number) scoreObj).intValue());
+                }
+            }
+        }
+
+        BigDecimal averageDrl = lockedSemesters == 0
+                ? ZERO_2
+                : BigDecimal.valueOf(lockedScoreSum).divide(BigDecimal.valueOf(lockedSemesters), 2, RoundingMode.HALF_UP);
+        String overallRank = lockedSemesters == 0 ? "Chưa xếp loại" : classifyDrlAverage(averageDrl);
+        BigDecimal ctxh = (totalCtxhDays == null ? BigDecimal.ZERO : totalCtxhDays).setScale(1, RoundingMode.HALF_UP);
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalSemesters", totalSemesters);
+        summary.put("lockedSemesters", lockedSemesters);
+        summary.put("averageDrl", averageDrl);
+        summary.put("overallRank", overallRank);
+        summary.put("totalCtxhDays", ctxh);
+        return summary;
+    }
+
+    /**
      * Exports BM-CTSV-01.xlsx (3-level DRL summary with 5-criteria breakdown & 6-level classification).
      */
     public static byte[] buildBmCtsv01Xlsx(String maHocKy, List<Map<String, Object>> rows) {

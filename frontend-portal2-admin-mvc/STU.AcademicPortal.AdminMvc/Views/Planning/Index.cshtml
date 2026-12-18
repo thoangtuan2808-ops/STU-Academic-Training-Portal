@@ -5,6 +5,12 @@
     string activeTab = ViewBag.ActiveTab as string ?? "sections";
     bool isPdt = User.IsInRole("ROLE_DAOTAO_CV");
     var underEnrolledCount = Model.Sections.Count(s => s.SiSoHienTai < s.SiSoToiThieu && s.TrangThaiLHP != "Đã hủy");
+    static string ToDatetimeLocal(string? iso)
+    {
+        if (string.IsNullOrWhiteSpace(iso)) return string.Empty;
+        var s = iso.Trim();
+        return s.Length >= 16 && s[10] == 'T' ? s.Substring(0, 16) : s;
+    }
 }
 
 <ul class="nav nav-pills mb-3 gap-2">
@@ -266,12 +272,12 @@ else if (activeTab == "phases")
         <form asp-action="UpdateRegistrationSchedule" method="post" class="small">
           <input type="hidden" name="maHocKy" value="@Model.CurrentSemester.MaHocKy" />
           <div class="row g-2 mb-2">
-            <div class="col-6"><label class="form-label fw-semibold">Bắt đầu Đợt chính thức</label><input type="datetime-local" name="dotChinhStart" value="@Model.CurrentSemester.DotChinhStart" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
-            <div class="col-6"><label class="form-label fw-semibold">Kết thúc Đợt chính thức</label><input type="datetime-local" name="dotChinhEnd" value="@Model.CurrentSemester.DotChinhEnd" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
+            <div class="col-6"><label class="form-label fw-semibold">Bắt đầu Đợt chính thức</label><input type="datetime-local" name="dotChinhStart" value="@ToDatetimeLocal(Model.CurrentSemester.DotChinhStart)" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
+            <div class="col-6"><label class="form-label fw-semibold">Kết thúc Đợt chính thức</label><input type="datetime-local" name="dotChinhEnd" value="@ToDatetimeLocal(Model.CurrentSemester.DotChinhEnd)" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
           </div>
           <div class="row g-2 mb-3">
-            <div class="col-6"><label class="form-label fw-semibold">Bắt đầu Đợt điều chỉnh</label><input type="datetime-local" name="dotDieuChinhStart" value="@Model.CurrentSemester.DotDieuChinhStart" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
-            <div class="col-6"><label class="form-label fw-semibold">Kết thúc Đợt điều chỉnh</label><input type="datetime-local" name="dotDieuChinhEnd" value="@Model.CurrentSemester.DotDieuChinhEnd" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
+            <div class="col-6"><label class="form-label fw-semibold">Bắt đầu Đợt điều chỉnh</label><input type="datetime-local" name="dotDieuChinhStart" value="@ToDatetimeLocal(Model.CurrentSemester.DotDieuChinhStart)" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
+            <div class="col-6"><label class="form-label fw-semibold">Kết thúc Đợt điều chỉnh</label><input type="datetime-local" name="dotDieuChinhEnd" value="@ToDatetimeLocal(Model.CurrentSemester.DotDieuChinhEnd)" class="form-control form-control-sm" disabled="@(!isPdt)" /></div>
           </div>
           @if (isPdt)
           {

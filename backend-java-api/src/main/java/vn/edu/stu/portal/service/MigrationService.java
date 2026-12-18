@@ -4,6 +4,7 @@ import vn.edu.stu.portal.common.AppException;
 import vn.edu.stu.portal.common.ErrorCodes;
 import vn.edu.stu.portal.common.ExcelReportUtil;
 import vn.edu.stu.portal.common.FileStorageService;
+import vn.edu.stu.portal.common.GradeCalculationUtil;
 import vn.edu.stu.portal.common.ValidationUtil;
 import vn.edu.stu.portal.config.DataSourceProvider;
 import vn.edu.stu.portal.config.JsonUtil;
@@ -12,6 +13,8 @@ import vn.edu.stu.portal.dao.MigrationDao;
 import vn.edu.stu.portal.security.AuthPrincipal;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -355,18 +358,137 @@ public class MigrationService {
         }
     }
 
+    private static final BigDecimal MAX_HE_SO_HOC_PHI = new BigDecimal("9.99");
+    private static final Locale VI_LOCALE = Locale.forLanguageTag("vi-VN");
+
+    /**
+     * Parsed and validated representation of a Migration Step 1 Excel row (columns 0..13),
+     * backward-compatible with legacy 6-column spreadsheets (columns 0..5).
+     */
+    public static final class Step1CurriculumRow {
+        private final String maCTK;
+        private final String maNganh;
+        private final String nienKhoa;
+        private final String maMonHoc;
+        private final int soTinChi;
+        private final String tenMonHoc;
+        private final int hocKyDuKien;
+        private final String loaiHocPhan;
+        private final int soTietLT;
+        private final int soTietTH;
+        private final BigDecimal heSoHocPhi;
+        private final String tyTrongQtGkCk;
+        private final boolean coTienQuyetKL;
+        private final boolean coMonThayTheTN;
+
+        public Step1CurriculumRow(String maCTK, String maNganh, String nienKhoa,
+                                  String maMonHoc, int soTinChi, String tenMonHoc,
+                                  int hocKyDuKien, String loaiHocPhan,
+                                  int soTietLT, int soTietTH,
+                                  BigDecimal heSoHocPhi, String tyTrongQtGkCk,
+                                  boolean coTienQuyetKL, boolean coMonThayTheTN) {
+            this.maCTK = maCTK;
+            this.maNganh = maNganh;
+            this.nienKhoa = nienKhoa;
+            this.maMonHoc = maMonHoc;
+            this.soTinChi = soTinChi;
+            this.tenMonHoc = tenMonHoc;
+            this.hocKyDuKien = hocKyDuKien;
+            this.loaiHocPhan = loaiHocPhan;
+            this.soTietLT = soTietLT;
+            this.soTietTH = soTietTH;
+            this.heSoHocPhi = heSoHocPhi;
+            this.tyTrongQtGkCk = tyTrongQtGkCk;
+            this.coTienQuyetKL = coTienQuyetKL;
+            this.coMonThayTheTN = coMonThayTheTN;
+        }
+
+        public String getMaCTK() { return maCTK; }
+        public String getMaNganh() { return maNganh; }
+        public String getNienKhoa() { return nienKhoa; }
+        public String getMaMonHoc() { return maMonHoc; }
+        public int getSoTinChi() { return soTinChi; }
+        public String getTenMonHoc() { return tenMonHoc; }
+        public int getHocKyDuKien() { return hocKyDuKien; }
+        public String getLoaiHocPhan() { return loaiHocPhan; }
+        public int getSoTietLT() { return soTietLT; }
+        public int getSoTietTH() { return soTietTH; }
+        public BigDecimal getHeSoHocPhi() { return heSoHocPhi; }
+        public String getTyTrongQtGkCk() { return tyTrongQtGkCk; }
+        public boolean isCoTienQuyetKL() { return coTienQuyetKL; }
+        public boolean isCoMonThayTheTN() { return coMonThayTheTN; }
+    }
+
+    /**
+     * Parses and validates Migration Step 1 columns 0..13 (with 100% backward compatibility for 6-column files).
+     */
+    public static Step1CurriculumRow parseStep1Row(ExcelReportUtil.ExcelRowData row, String defaultNienKhoa) {
+        // Columns 0..5: MaCTK | MaNganh | NienKhoa | MaMonHoc | SoTinChi | [TenMonHoc]
+        // Columns 6..13: [HocKyDuKien] | [LoaiHocPhan] | [SoTietLT] | [SoTietTH] | [HeSoHocPhi] | [TyTrongQT_GK_CK] | [CoTienQuyetKL] | [CoMonThayTheTN]
+        String maCTK = reqCol(row, 0, "MaCTK").toUpperCase(Locale.ROOT);
+        String maNganh = reqCol(row, 1, "MaNganh").toUpperCase(Locale.ROOT);
+        String nkFallback = (defaultNienKhoa == null || defaultNienKhoa.isBlank()) ? "D23" : defaultNienKhoa.trim();
+        String nk = row.get(2).isEmpty() ? nkFallback : row.get(2);
+        String maMon = reqCol(row, 3, "MaMonHoc").toUpperCase(Locale.ROOT);
+        int soTC = parseStep1SoTinChi(row.get(4));
+        String tenMon = row.get(5);
+
+        int hocKyDuKien = parseStep1HocKyDuKien(row.get(6));
+        String loaiHocPhan = parseStep1LoaiHocPhan(row.get(7));
+
+        String rawLt = row.get(8);
+        String rawTh = row.get(9);
+        int soTietLT;
+        int soTietTH;
+        if (rawLt.isEmpty() && rawTh.isEmpty()) {
+            soTietLT = soTC * 15;
+            soTietTH = 0;
+        } else {
+            soTietLT = rawLt.isEmpty() ? 0 : parseStep1NonNegativeInt(rawLt, "SoTietLT");
+            soTietTH = rawTh.isEmpty() ? 0 : parseStep1NonNegativeInt(rawTh, "SoTietTH");
+            if (soTietLT + soTietTH <= 0) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001,
+                        "Tổng số tiết lý thuyết và thực hành (SoTietLT + SoTietTH) phải lớn hơn 0 (CK_MON_HOC_SoTiet).");
+            }
+        }
+
+        BigDecimal heSoHocPhi = parseStep1HeSoHocPhi(row.get(10));
+        String tyTrongQtGkCk = parseStep1Weights(row.get(11));
+        boolean coTienQuyetKL = parseStep1BooleanFlag(row.get(12), "CoTienQuyetKL");
+        boolean coMonThayTheTN = parseStep1BooleanFlag(row.get(13), "CoMonThayTheTN");
+
+        return new Step1CurriculumRow(
+                maCTK, maNganh, nk, maMon, soTC, tenMon,
+                hocKyDuKien, loaiHocPhan, soTietLT, soTietTH,
+                heSoHocPhi, tyTrongQtGkCk, coTienQuyetKL, coMonThayTheTN
+        );
+    }
+
     private void executeSingleMigrationRow(java.sql.Connection conn, int step, String nienKhoa,
                                            ExcelReportUtil.ExcelRowData row) throws Exception {
         switch (step) {
             case 1: {
-                // Template: MaCTK | MaNganh | NienKhoa | MaMonHoc | SoTinChi | [TenMonHoc]
-                String maCTK = reqCol(row, 0, "MaCTK").toUpperCase(Locale.ROOT);
-                String maNganh = reqCol(row, 1, "MaNganh").toUpperCase(Locale.ROOT);
-                String nk = row.get(2).isEmpty() ? (nienKhoa == null ? "D23" : nienKhoa) : row.get(2);
-                String maMon = reqCol(row, 3, "MaMonHoc").toUpperCase(Locale.ROOT);
-                int soTC = parsePositiveInt(row.get(4), 3);
-                String tenMon = row.get(5);
-                MigrationDao.getInstance().upsertStep1CurriculumItem(conn, maCTK, maNganh, nk, maMon, soTC, tenMon);
+                // Template (0..13): MaCTK | MaNganh | NienKhoa | MaMonHoc | SoTinChi | [TenMonHoc]
+                //                 | [HocKyDuKien] | [LoaiHocPhan] | [SoTietLT] | [SoTietTH]
+                //                 | [HeSoHocPhi] | [TyTrongQT_GK_CK] | [CoTienQuyetKL] | [CoMonThayTheTN]
+                Step1CurriculumRow item = parseStep1Row(row, nienKhoa);
+                MigrationDao.getInstance().upsertStep1CurriculumItem(
+                        conn,
+                        item.getMaCTK(),
+                        item.getMaNganh(),
+                        item.getNienKhoa(),
+                        item.getMaMonHoc(),
+                        item.getSoTinChi(),
+                        item.getTenMonHoc(),
+                        item.getHocKyDuKien(),
+                        item.getLoaiHocPhan(),
+                        item.getSoTietLT(),
+                        item.getSoTietTH(),
+                        item.getHeSoHocPhi(),
+                        item.getTyTrongQtGkCk(),
+                        item.isCoTienQuyetKL(),
+                        item.isCoMonThayTheTN()
+                );
                 break;
             }
             case 2: {
@@ -471,14 +593,113 @@ public class MigrationService {
         }
     }
 
-    private static int parsePositiveInt(String raw, int fallback) {
-        if (raw == null || raw.isBlank()) return fallback;
+    private static int parseStep1SoTinChi(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return 3;
+        }
         try {
             int n = Integer.parseInt(raw.trim());
-            return n > 0 ? n : fallback;
+            if (n <= 0) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001,
+                        "Số tín chỉ [SoTinChi] phải là số nguyên dương (> 0), giá trị nhận được: [" + raw.trim() + "].");
+            }
+            return n;
         } catch (NumberFormatException e) {
-            return fallback;
+            throw AppException.of(ErrorCodes.ERR_VAL_001,
+                    "Số tín chỉ [SoTinChi] phải là số nguyên dương (> 0), giá trị nhận được: [" + raw.trim() + "].");
         }
+    }
+
+    private static int parseStep1HocKyDuKien(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return 1;
+        }
+        try {
+            int hk = Integer.parseInt(raw.trim());
+            if (hk < 1 || hk > 12) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001,
+                        "Học kỳ dự kiến [HocKyDuKien] phải là số nguyên trong khoảng [1..12], giá trị nhận được: [" + raw.trim() + "].");
+            }
+            return hk;
+        } catch (NumberFormatException e) {
+            throw AppException.of(ErrorCodes.ERR_VAL_001,
+                    "Học kỳ dự kiến [HocKyDuKien] phải là số nguyên trong khoảng [1..12], giá trị nhận được: [" + raw.trim() + "].");
+        }
+    }
+
+    private static String parseStep1LoaiHocPhan(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "Bắt buộc";
+        }
+        String normalized = Normalizer.normalize(raw.trim().replaceAll("\\s+", " "), Normalizer.Form.NFC)
+                .toLowerCase(VI_LOCALE);
+        if ("bắt buộc".equals(normalized)) {
+            return "Bắt buộc";
+        }
+        if ("tự chọn".equals(normalized)) {
+            return "Tự chọn";
+        }
+        throw AppException.of(ErrorCodes.ERR_VAL_001,
+                "Loại học phần [LoaiHocPhan] chỉ chấp nhận 'Bắt buộc' hoặc 'Tự chọn', giá trị nhận được: [" + raw.trim() + "].");
+    }
+
+    private static int parseStep1NonNegativeInt(String raw, String colName) {
+        try {
+            int n = Integer.parseInt(raw.trim());
+            if (n < 0) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001,
+                        "Cột [" + colName + "] phải là số nguyên >= 0, giá trị nhận được: [" + raw.trim() + "].");
+            }
+            return n;
+        } catch (NumberFormatException e) {
+            throw AppException.of(ErrorCodes.ERR_VAL_001,
+                    "Cột [" + colName + "] phải là số nguyên >= 0, giá trị nhận được: [" + raw.trim() + "].");
+        }
+    }
+
+    private static BigDecimal parseStep1HeSoHocPhi(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return new BigDecimal("1.00");
+        }
+        String normalized = raw.trim().replace(',', '.');
+        try {
+            BigDecimal val = new BigDecimal(normalized);
+            if (val.compareTo(BigDecimal.ONE) < 0) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001,
+                        "Hệ số học phí [HeSoHocPhi] phải >= 1.00, giá trị nhận được: [" + raw.trim() + "].");
+            }
+            if (val.compareTo(MAX_HE_SO_HOC_PHI) > 0) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001,
+                        "Hệ số học phí [HeSoHocPhi] không được vượt quá 9.99 (DECIMAL(3,2)), giá trị nhận được: [" + raw.trim() + "].");
+            }
+            return val.setScale(2, RoundingMode.HALF_UP);
+        } catch (NumberFormatException e) {
+            throw AppException.of(ErrorCodes.ERR_VAL_001,
+                    "Hệ số học phí [HeSoHocPhi] không đúng định dạng số thập phân >= 1.00, giá trị nhận được: [" + raw.trim() + "].");
+        }
+    }
+
+    private static String parseStep1Weights(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "20-30-50";
+        }
+        GradeCalculationUtil.GradeWeights weights = GradeCalculationUtil.parseWeights(raw.trim());
+        return weights.getQt() + "-" + weights.getGk() + "-" + weights.getCk();
+    }
+
+    private static boolean parseStep1BooleanFlag(String raw, String colName) {
+        if (raw == null || raw.isBlank()) {
+            return false;
+        }
+        String normalized = raw.trim().toLowerCase(Locale.ROOT);
+        if ("1".equals(normalized) || "true".equals(normalized)) {
+            return true;
+        }
+        if ("0".equals(normalized) || "false".equals(normalized)) {
+            return false;
+        }
+        throw AppException.of(ErrorCodes.ERR_VAL_001,
+                "Cột [" + colName + "] chỉ chấp nhận 0, 1, true hoặc false, giá trị nhận được: [" + raw.trim() + "].");
     }
 
     private static int parseNonNegInt(String raw, int fallback) {

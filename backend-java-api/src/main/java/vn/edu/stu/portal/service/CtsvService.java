@@ -298,16 +298,28 @@ public class CtsvService {
     public Map<String, Object> getMyCtsvOverview(AuthPrincipal principal, String maHocKyRaw) throws Exception {
         String maSV = principal.getMaTaiKhoan();
         try (Connection conn = DataSourceProvider.getConnection()) {
-            String maHK = CtsvDao.getInstance().resolveActiveSemesterCode(conn, maHocKyRaw);
-            if (maHK == null) {
-                throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy học kỳ đang hoạt động.");
-            }
             Map<String, Object> sv = StudentDao.getInstance().findStudentById(conn, maSV);
             if (sv == null) {
                 throw AppException.of(ErrorCodes.ERR_RBAC_001, "Chỉ tài khoản Sinh viên mới có quyền truy cập mục CTSV sinh viên.");
             }
+            List<Map<String, Object>> drlHistory = CtsvDao.getInstance().listStudentDrlHistory(conn, maSV);
+            Map<String, Object> drlSummary = DrlAndEvaluationUtil.computeDrlSummary(
+                    drlHistory, (BigDecimal) sv.get("tongNgayCTXH"));
+
+            boolean explicitSemester = maHocKyRaw != null && !maHocKyRaw.isBlank();
+            String maHK = CtsvDao.getInstance().resolveActiveSemesterCode(conn, maHocKyRaw);
+            if (maHK == null) {
+                throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy học kỳ đang hoạt động.");
+            }
+
             Map<String, Object> drlForm = CtsvDao.getInstance().findDrlByStudentAndSemester(conn, maSV, maHK);
+            if (!explicitSemester && drlForm == null && !drlHistory.isEmpty()) {
+                maHK = String.valueOf(drlHistory.get(0).get("maHocKy"));
+                drlForm = drlHistory.get(0);
+            }
+
             List<Map<String, Object>> activities = CtsvDao.getInstance().listStudentActivities(conn, maSV, maHK);
+            List<Map<String, Object>> allActivities = CtsvDao.getInstance().listStudentActivities(conn, maSV, "ALL");
             Map<String, Object> cfg = buildDrlPeriodConfigMap(conn, maHK);
 
             int rawM3 = 0;
@@ -318,6 +330,9 @@ public class CtsvService {
                 if (d != null) ctxhKyNay = ctxhKyNay.add(d);
             }
             int diemCongMuc3 = Math.min(20, rawM3);
+            if (drlForm != null && drlForm.get("diemCongMuc3") instanceof Number) {
+                diemCongMuc3 = Math.max(diemCongMuc3, ((Number) drlForm.get("diemCongMuc3")).intValue());
+            }
 
             Map<String, Object> residence = null;
             if (drlForm != null && drlForm.get("loaiCuTru") != null) {
@@ -337,10 +352,15 @@ public class CtsvService {
             out.put("periodConfig", cfg);
             out.put("residence", residence);
             out.put("activities", activities);
+            out.put("allActivities", allActivities);
             out.put("diemCongMuc3", diemCongMuc3);
             out.put("ctxhKyNay", ctxhKyNay);
             out.put("tongNgayCTXH", sv.get("tongNgayCTXH"));
             out.put("drlForm", drlForm);
+            out.put("currentDrl", drlForm);
+            out.put("drl", drlForm);
+            out.put("drlHistory", drlHistory);
+            out.put("drlSummary", drlSummary);
             out.put("hanChamCap1", cfg.get("hanCap1SV"));
             return out;
         }
@@ -363,17 +383,16 @@ public class CtsvService {
             throw AppException.of(ErrorCodes.ERR_VAL_001, "Địa chỉ cư trú phải dài từ 5 đến 250 ký tự.");
         }
 
-        // Enforce VAL-10: VNeID image (.jpg/.png, <= 5MB, Magic Bytes) -> GUID Private Storage
-        String storedGuid;
+        // Enforce VAL-10: VNeID image (.jpg/.png, <= 5MB, Magic Bytes) -> GUID Private Storage.
+        // If updating an already-declared residence without uploading a new file, preserve existing AnhVNeID in DB.
+        String uploadedGuid = null;
         if (imageBytes != null && imageBytes.length > 0) {
             FileStorageService.StoredFile stored = FileStorageService.getInstance()
                     .store(imageFileName == null ? "vneid.png" : imageFileName,
                             imageBytes, FileStorageService.FileCategory.VNEID_RESIDENCE);
-            storedGuid = stored.getGuidFileName();
-        } else {
-            throw AppException.of(ErrorCodes.ERR_VAL_001,
-                    "Bắt buộc tải lên tệp ảnh minh chứng cư trú VNeID (.jpg / .png <= 5MB – VAL-10).");
+            uploadedGuid = stored.getGuidFileName();
         }
+        final String finalUploadedGuid = uploadedGuid;
 
         return DataSourceProvider.inTransaction(conn -> {
             Map<String, Object> sv = StudentDao.getInstance().findStudentById(conn, maSV);
@@ -401,18 +420,24 @@ public class CtsvService {
                 throw new AppException(409, ErrorCodes.ERR_CTSV_001.getCode(),
                         "Phiếu ĐRL đã chốt cấp Trường, không thể cập nhật khai báo cư trú.");
             }
+            String existingAnhVNeId = strObj(drl.get("anhVNeID"));
+            if (finalUploadedGuid == null && existingAnhVNeId.isEmpty()) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001,
+                        "Bắt buộc tải lên tệp ảnh minh chứng cư trú VNeID (.jpg / .png <= 5MB – VAL-10).");
+            }
+            String effectiveAnhVNeId = finalUploadedGuid != null ? finalUploadedGuid : existingAnhVNeId;
             boolean kqSHCD = Boolean.TRUE.equals(drl.get("kqSHCD"));
             boolean kqKhamSK = Boolean.TRUE.equals(drl.get("kqKhamSK"));
             // Residence now declared -> remove -10 residence penalty immediately (BR-17)
             int newTruM2 = DrlAndEvaluationUtil.calculateDiemTruMuc2(kqSHCD, kqKhamSK, false);
 
-            CtsvDao.getInstance().updateResidenceDeclaration(conn, maPhieu, loaiCuTru, diaChi, storedGuid, newTruM2);
+            CtsvDao.getInstance().updateResidenceDeclaration(conn, maPhieu, loaiCuTru, diaChi, finalUploadedGuid, newTruM2);
             Map<String, Object> updated = CtsvDao.getInstance().findDrlById(conn, maPhieu);
 
             AuditLogDao.getInstance().insert(conn, maSV, null,
                     "Sinh viên khai báo Cư trú (VNeID)", "PHIEU_DIEM_REN_LUYEN", String.valueOf(maPhieu),
                     Map.of("trangThaiCuTru", String.valueOf(drl.get("trangThaiCuTru")), "diemTruMuc2", drl.get("diemTruMuc2")),
-                    Map.of("loaiCuTru", loaiCuTru, "trangThaiCuTru", "Đạt", "anhVNeID", storedGuid, "diemTruMuc2", newTruM2),
+                    Map.of("loaiCuTru", loaiCuTru, "trangThaiCuTru", "Đạt", "anhVNeID", effectiveAnhVNeId, "diemTruMuc2", newTruM2),
                     "Khai báo Nội/Ngoại trú kèm ảnh VNeID lưu Private Storage (API-091 / NFR-02).");
             return updated;
         });
@@ -667,13 +692,21 @@ public class CtsvService {
                                                  Integer m1, Integer m2, Integer m3Input, Integer m4, Integer m5,
                                                  boolean isDraft, String minhChungName, byte[] minhChungBytes)
             throws Exception {
+        return submitMyDrlLevel1(principal, maHocKyRaw, m1, m2, m3Input, m4, m5, isDraft, minhChungName, minhChungBytes, null);
+    }
+
+    public Map<String, Object> submitMyDrlLevel1(AuthPrincipal principal, String maHocKyRaw,
+                                                 Integer m1, Integer m2, Integer m3Input, Integer m4, Integer m5,
+                                                 boolean isDraft, String minhChungName, byte[] minhChungBytes,
+                                                 String minhChungM5Note)
+            throws Exception {
         String maSV = principal.getMaTaiKhoan();
         if (m1 == null || m2 == null || m4 == null || m5 == null) {
             throw AppException.of(ErrorCodes.ERR_VAL_001,
                     "Vui lòng nhập đầy đủ điểm 5 tiêu chí ĐRL (M1, M2, M4, M5 – VAL-07).");
         }
 
-        // Optional Section 5 achievement evidence (<= 5MB .jpg/.png/.pdf)
+        // Optional Section 5 achievement evidence (<= 5MB .jpg/.png/.pdf) or text reference note
         String storedM5Guid = null;
         if (minhChungBytes != null && minhChungBytes.length > 0) {
             FileStorageService.StoredFile stored = FileStorageService.getInstance()
@@ -682,6 +715,16 @@ public class CtsvService {
             storedM5Guid = stored.getGuidFileName();
         }
         final String finalM5Guid = storedM5Guid;
+        final String cleanM5Note;
+        if (minhChungM5Note != null) {
+            String trimmedNote = minhChungM5Note.trim();
+            if (trimmedNote.length() > 255) {
+                throw AppException.of(ErrorCodes.ERR_VAL_001, "Ghi chú minh chứng Mục 5 tối đa 255 ký tự.");
+            }
+            cleanM5Note = trimmedNote;
+        } else {
+            cleanM5Note = null;
+        }
 
         return DataSourceProvider.inTransaction(conn -> {
             Map<String, Object> sv = StudentDao.getInstance().findStudentById(conn, maSV);
@@ -731,6 +774,14 @@ public class CtsvService {
             c1Node.put("tong", totalC1);
             if (finalM5Guid != null) {
                 c1Node.put("minhChungM5", finalM5Guid);
+                chiTiet.put("minhChungM5", finalM5Guid);
+            } else if (cleanM5Note != null) {
+                if (cleanM5Note.isEmpty()) {
+                    chiTiet.remove("minhChungM5");
+                } else {
+                    c1Node.put("minhChungM5", cleanM5Note);
+                    chiTiet.put("minhChungM5", cleanM5Note);
+                }
             }
             chiTiet.put("c1", c1Node);
 
@@ -843,7 +894,7 @@ public class CtsvService {
     public Map<String, Object> ctsvLockSingleDrl(AuthPrincipal actor, long maPhieuDRL, Integer diemChotInput,
                                                  Integer m1, Integer m2, Integer m3, Integer m4, Integer m5)
             throws Exception {
-        return DataSourceProvider.inTransaction(conn -> {
+        Map<String, Object> locked = DataSourceProvider.inTransaction(conn -> {
             Map<String, Object> drl = CtsvDao.getInstance().findDrlById(conn, maPhieuDRL);
             if (drl == null) {
                 throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy phiếu ĐRL #" + maPhieuDRL + ".");
@@ -886,6 +937,7 @@ public class CtsvService {
             }
 
             String xepLoai = ValidationUtil.classifyDrl(finalScore);
+            chiTiet.put("ngayChot", TimeUtil.DATE_FORMATTER.format(TimeUtil.today()));
             CtsvDao.getInstance().saveDrlLevel3Lock(conn, maPhieuDRL, finalScore, xepLoai, JsonUtil.toJson(chiTiet));
 
             Map<String, Object> updated = CtsvDao.getInstance().findDrlById(conn, maPhieuDRL);
@@ -896,6 +948,8 @@ public class CtsvService {
                     "Chốt ĐRL Cấp 3 & xếp loại 6 mức (BR-18 / API-095).");
             return updated;
         });
+        AnalyticsService.getInstance().invalidateCache();
+        return locked;
     }
 
     /**
@@ -905,7 +959,7 @@ public class CtsvService {
      */
     public Map<String, Object> ctsvLockSemesterDrl(AuthPrincipal actor, String maHocKyRaw,
                                                    List<Long> explicitFormIds) throws Exception {
-        return DataSourceProvider.inTransaction(conn -> {
+        Map<String, Object> result = DataSourceProvider.inTransaction(conn -> {
             String maHK = CtsvDao.getInstance().resolveActiveSemesterCode(conn, maHocKyRaw);
             if (maHK == null) {
                 throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy học kỳ [" + maHocKyRaw + "].");
@@ -956,6 +1010,7 @@ public class CtsvService {
                 Map<String, Object> chiTiet = f.get("chiTietDiem") instanceof Map<?, ?>
                         ? new LinkedHashMap<>((Map<String, Object>) f.get("chiTietDiem"))
                         : new LinkedHashMap<>();
+                chiTiet.put("ngayChot", TimeUtil.DATE_FORMATTER.format(TimeUtil.today()));
                 CtsvDao.getInstance().saveDrlLevel3Lock(conn, id, score, xepLoai, JsonUtil.toJson(chiTiet));
                 Map<String, Object> summary = new LinkedHashMap<>();
                 summary.put("maPhieuDRL", id);
@@ -977,6 +1032,8 @@ public class CtsvService {
             out.put("items", lockedItems);
             return out;
         });
+        AnalyticsService.getInstance().invalidateCache();
+        return result;
     }
 
     public byte[] exportBmCtsv01Xlsx(String maHocKyRaw, String maLopHC) throws Exception {

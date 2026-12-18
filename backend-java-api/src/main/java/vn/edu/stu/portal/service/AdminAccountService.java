@@ -204,8 +204,11 @@ public class AdminAccountService {
         if (rows.size() > FileStorageService.FileCategory.EXCEL_STAFF_LECTURERS.getMaxRows()) {
             throw AppException.of(ErrorCodes.ERR_FILE_002, "Danh sách import CBNV vượt quá giới hạn tối đa 1.000 dòng/lần nạp.");
         }
+        
 
         int successCount = 0;
+        int tontai=0;
+        List<String> tontaiCode= new ArrayList<String>();
         List<ExcelReportUtil.ImportErrorRow> errorRows = new ArrayList<>();
 
         for (int i = 0; i < rows.size(); i++) {
@@ -224,12 +227,18 @@ public class AdminAccountService {
                 }
             }
             String maKhoa = asStr(r.get("maKhoa"));
-
+            
             try {
                 createStaff(actor, maCBNV, hoTen, email, phongBan, chucDanh, maRole, maKhoa);
                 successCount++;
             } catch (AppException ex) {
-                errorRows.add(new ExcelReportUtil.ImportErrorRow(rowNum, maCBNV, phongBan, ex.getCode(), ex.getMessage()));
+            	if(ErrorCodes.ERR_DATA_001.getCode().equals(ex.getCode())) {
+            		tontai++;
+            		 if (!maCBNV.isEmpty()) {
+                         tontaiCode.add(maCBNV.toUpperCase(Locale.ROOT));
+                     }
+            	}
+            	 errorRows.add(new ExcelReportUtil.ImportErrorRow(rowNum, maCBNV, phongBan, ex.getCode(), ex.getMessage()));
             } catch (Exception ex) {
                 errorRows.add(new ExcelReportUtil.ImportErrorRow(rowNum, maCBNV, phongBan,
                         ErrorCodes.ERR_VAL_001.getCode(), "Lỗi dữ liệu dòng: " + ex.getMessage()));
@@ -245,6 +254,12 @@ public class AdminAccountService {
             errorReportGuid = stored.getGuidFileName();
             errorReportUrl = "/api/v1/files/" + errorReportGuid;
         }
+        int otherErrors = errorRows.size() - tontai;
+        String summaryMessage = "Import CBNV: thêm mới " + successCount + "/" + rows.size() + " dòng"
+                + (tontai > 0
+                ? (" — Đã có CBNV (" + tontai + " mã: " + String.join(", ", tontaiCode) + ")")
+                : "")
+                + (errorRows.isEmpty() ? "." : (", lỗi " + errorRows.size() + " dòng."));
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("fileName", fileName == null ? "Import_CBNV.xlsx" : fileName);

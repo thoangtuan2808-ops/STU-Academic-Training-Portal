@@ -251,13 +251,27 @@ public class ApprovalDao {
         String ngayLap = TimeUtil.formatIso(rs.getTimestamp("NgayLap"));
         String maThamChieu = rs.getString("MaThamChieu");
 
+        String chiTietDeXuatRaw = rs.getNString("ChiTietDeXuat");
+        String chiTietDeXuatDisplay = chiTietDeXuatRaw;
+        Map<String, Object> gradeSpec = parseGradeProposalJson(chiTietDeXuatRaw);
+        if (gradeSpec != null && gradeSpec.get("loaiDiemSua") != null && gradeSpec.get("diemDeXuat") != null) {
+            String loai = String.valueOf(gradeSpec.get("loaiDiemSua")).trim();
+            String deXuat = String.valueOf(gradeSpec.get("diemDeXuat")).trim();
+            chiTietDeXuatDisplay = loai + ": " + deXuat;
+            m.put("loaiDiemSua", loai);
+            m.put("diemCu", gradeSpec.get("diemCu"));
+            m.put("diemDeXuat", gradeSpec.get("diemDeXuat"));
+            if (gradeSpec.get("maSV") != null) m.put("maSV", gradeSpec.get("maSV"));
+            if (gradeSpec.get("maLHP") != null) m.put("maLHP", gradeSpec.get("maLHP"));
+        }
+
         m.put("maToTrinh", rs.getInt("MaToTrinh"));
         m.put("loaiToTrinh", rs.getNString("LoaiToTrinh"));
         m.put("maThamChieu", maThamChieu);
         m.put("doiTuong", maThamChieu); // Portal 2 alias
         m.put("tieuDe", rs.getNString("TieuDe"));
         m.put("chiTietCu", rs.getNString("ChiTietCu"));
-        m.put("chiTietDeXuat", rs.getNString("ChiTietDeXuat"));
+        m.put("chiTietDeXuat", chiTietDeXuatDisplay);
         m.put("lyDo", rs.getNString("LyDo"));
         m.put("soQuyetDinh", rs.getString("SoQuyetDinh"));
         m.put("nguoiLap", rs.getString("NguoiLap"));
@@ -293,6 +307,18 @@ public class ApprovalDao {
             }
         }
         return List.of(trimmed);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> parseGradeProposalJson(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (!trimmed.startsWith("{")) return null;
+        try {
+            return JsonUtil.mapper().readValue(trimmed, Map.class);
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private static int bindParams(PreparedStatement ps, List<Object> params) throws SQLException {

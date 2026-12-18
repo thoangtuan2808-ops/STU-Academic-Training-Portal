@@ -163,6 +163,53 @@ class Phase5CtsvGradBiTest {
         assertEquals(new BigDecimal("22.5"), ctxh, "TongNgayCTXH must accumulate without cap (BR-19)");
     }
 
+    @Test
+    void testDrlCumulativeSummaryCalculationAndSixLevelRanking() {
+        // 6 historical locked semesters (matching DH52302228 D23 migration: 88,90,92,91,94,93 -> avg 91.33 Xuất sắc)
+        // plus 1 open HK1_2627 form that must NOT be counted in lockedSemesters / averageDrl
+        List<Map<String, Object>> history = List.of(
+                Map.of("maHocKy", "HK1_2627", "tongDiem", 70, "trangThaiDRL", "Sinh viên đang chấm"),
+                Map.of("maHocKy", "HK2_2526", "diemCap3_CTSV", 93, "tongDiem", 93, "trangThaiDRL", "Đã chốt cấp Trường"),
+                Map.of("maHocKy", "HK1_2526", "diemCap3_CTSV", 94, "tongDiem", 94, "trangThaiDRL", "Đã chốt cấp Trường"),
+                Map.of("maHocKy", "HK2_2425", "diemCap3_CTSV", 91, "tongDiem", 91, "trangThaiDRL", "Đã chốt cấp Trường"),
+                Map.of("maHocKy", "HK1_2425", "diemCap3_CTSV", 92, "tongDiem", 92, "trangThaiDRL", "Đã chốt cấp Trường"),
+                Map.of("maHocKy", "HK2_2324", "diemCap3_CTSV", 90, "tongDiem", 90, "trangThaiDRL", "Đã chốt cấp Trường"),
+                Map.of("maHocKy", "HK1_2324", "diemCap3_CTSV", 88, "tongDiem", 88, "trangThaiDRL", "Đã chốt cấp Trường")
+        );
+
+        Map<String, Object> summary = DrlAndEvaluationUtil.computeDrlSummary(history, new BigDecimal("17.5"));
+        assertEquals(7, summary.get("totalSemesters"));
+        assertEquals(6, summary.get("lockedSemesters"));
+        assertEquals(new BigDecimal("91.33"), summary.get("averageDrl"));
+        assertEquals("Xuất sắc", summary.get("overallRank"));
+        assertEquals(new BigDecimal("17.5"), summary.get("totalCtxhDays"));
+
+        // HALF_UP rounding boundary check: (89 + 90) / 2 = 89.50 -> Tốt (not 90)
+        Map<String, Object> halfUp = DrlAndEvaluationUtil.computeDrlSummary(List.of(
+                Map.of("tongDiem", 89, "trangThaiDRL", "Đã chốt cấp Trường"),
+                Map.of("tongDiem", 90, "trangThaiDRL", "Đã chốt cấp Trường")
+        ), new BigDecimal("5.0"));
+        assertEquals(new BigDecimal("89.50"), halfUp.get("averageDrl"));
+        assertEquals("Tốt", halfUp.get("overallRank"));
+
+        // 0 locked semesters -> averageDrl = 0.00
+        Map<String, Object> noneLocked = DrlAndEvaluationUtil.computeDrlSummary(List.of(
+                Map.of("tongDiem", 85, "trangThaiDRL", "Chờ CVHT duyệt")
+        ), BigDecimal.ZERO);
+        assertEquals(1, noneLocked.get("totalSemesters"));
+        assertEquals(0, noneLocked.get("lockedSemesters"));
+        assertEquals(new BigDecimal("0.00"), noneLocked.get("averageDrl"));
+        assertEquals("Chưa xếp loại", noneLocked.get("overallRank"));
+
+        // All 6-level rank thresholds on BigDecimal average
+        assertEquals("Xuất sắc", DrlAndEvaluationUtil.classifyDrlAverage(new BigDecimal("90.00")));
+        assertEquals("Tốt", DrlAndEvaluationUtil.classifyDrlAverage(new BigDecimal("80.00")));
+        assertEquals("Khá", DrlAndEvaluationUtil.classifyDrlAverage(new BigDecimal("65.00")));
+        assertEquals("Trung bình", DrlAndEvaluationUtil.classifyDrlAverage(new BigDecimal("50.00")));
+        assertEquals("Yếu", DrlAndEvaluationUtil.classifyDrlAverage(new BigDecimal("35.00")));
+        assertEquals("Kém", DrlAndEvaluationUtil.classifyDrlAverage(new BigDecimal("34.99")));
+    }
+
     // ==================== 3. BR-20: Academic Warning, Dismissal, Scholarship & Dynamic Pre-Graduation ====================
 
     @Test

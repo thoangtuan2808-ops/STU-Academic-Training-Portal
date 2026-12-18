@@ -12,7 +12,7 @@ public class DashboardController : Controller
     public DashboardController(IJavaCoreApiClient api) => _api = api;
 
     [HttpGet]
-    public async Task<IActionResult> Index(string semester = "HK1_2627", string faculty = "ALL", string cohort = "ALL")
+    public async Task<IActionResult> Index(string semester = "HK1_2627", string faculty = "ALL", string cohort = "ALL", bool refresh = false)
     {
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
         bool allowedBi = roles.Any(r => r is "ROLE_BANGIAMHIEU" or "ROLE_DAOTAO_TRUONG" or "ROLE_DAOTAO_CV" or "ROLE_KETOAN" or "ROLE_CTSV");
@@ -25,7 +25,7 @@ public class DashboardController : Controller
         }
 
         var actor = User.Identity?.Name ?? "";
-        var res = await _api.GetDashboardBiAsync(semester, faculty, cohort, actor, roles);
+        var res = await _api.GetDashboardBiAsync(semester, faculty, cohort, actor, roles, refresh);
         if (!res.Success && !string.IsNullOrWhiteSpace(res.Message))
             TempData["Error"] = res.Message;
 

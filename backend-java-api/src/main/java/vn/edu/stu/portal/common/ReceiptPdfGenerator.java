@@ -121,7 +121,7 @@ public final class ReceiptPdfGenerator {
             Color borderCol = new Color(203, 213, 225);
 
             // Header Block
-            Paragraph org = new Paragraph(f.text("TRƯỜNG ĐẠI HỌC CÔNG NGHỆ SÀI GÒN (STU)"), f.subtitle);
+            Paragraph org = new Paragraph(f.text("UNIVERSITY PORTAL – HỆ THỐNG ĐÀO TẠO ĐẠI HỌC"), f.subtitle);
             org.setAlignment(Element.ALIGN_CENTER);
             doc.add(org);
 
@@ -205,7 +205,7 @@ public final class ReceiptPdfGenerator {
             doc.add(sigTable);
 
             Paragraph footerNote = new Paragraph(
-                    f.text("Ghi chú: Biên lai điện tử được khởi tạo tự động bởi STU Academic Training Portal (Java Core API) "
+                    f.text("Ghi chú: Biên lai điện tử được khởi tạo tự động bởi Hệ thống Cổng thông tin Đào tạo Đại học – University Portal "
                             + "và lưu trữ bảo mật bất biến (BR-22). Mã đối chiếu sao kê: " + safe(d.maGDNganHang) + "."),
                     f.small);
             footerNote.setSpacingBefore(18f);

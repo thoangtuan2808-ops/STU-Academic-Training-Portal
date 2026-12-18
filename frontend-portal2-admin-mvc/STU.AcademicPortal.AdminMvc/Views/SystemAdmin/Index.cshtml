@@ -17,511 +17,578 @@
 }
 
 <ul class="nav nav-pills mb-3 gap-2">
-  @if (isIt)
-  {
-    <li class="nav-item">
-      <a class="nav-link @(activeTab=="provision"?"active":"")" asp-action="Index" asp-route-tab="provision">
-        <i class="bi bi-person-plus-fill me-1"></i>Cấp tài khoản SV &amp; GV
-        @if (Model.PendingAccounts.Any()) { <span class="badge bg-warning text-dark ms-1">@Model.PendingAccounts.Count</span> }
-      </a>
-    </li>
-    <li class="nav-item"><a class="nav-link @(activeTab=="staff"?"active":"")" asp-action="Index" asp-route-tab="staff"><i class="bi bi-people-fill me-1"></i>CBNV &amp; Kiêm nhiệm</a></li>
-    <li class="nav-item"><a class="nav-link @(activeTab=="roles"?"active":"")" asp-action="Index" asp-route-tab="roles"><i class="bi bi-key-fill me-1"></i>Vai trò &amp; 68 Quyền RBAC</a></li>
-  }
-  @if (canAudit)
-  {
-    <li class="nav-item"><a class="nav-link @(activeTab=="audit"?"active":"")" asp-action="Index" asp-route-tab="audit"><i class="bi bi-shield-lock-fill me-1"></i>Nhật ký kiểm toán</a></li>
-  }
-  <li class="nav-item"><a class="nav-link @(activeTab=="migration"?"active":"")" asp-action="Index" asp-route-tab="migration"><i class="bi bi-database-up me-1"></i>Migration 6 bước Go-live</a></li>
-  @if (isIt)
-  {
-    <li class="nav-item"><a class="nav-link @(activeTab=="backups"?"active":"")" asp-action="Index" asp-route-tab="backups"><i class="bi bi-hdd-stack-fill me-1"></i>Sao lưu &amp; Phục hồi</a></li>
-  }
+    @if (isIt)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(activeTab == "provision" ? "active" : "")" asp-action="Index" asp-route-tab="provision">
+                <i class="bi bi-person-plus-fill me-1"></i>Cấp tài khoản SV &amp; GV
+                @if (Model.PendingAccounts.Any())
+                {
+                    <span class="badge bg-warning text-dark ms-1">@Model.PendingAccounts.Count</span>
+                }
+            </a>
+        </li>
+        <li class="nav-item"><a class="nav-link @(activeTab == "staff" ? "active" : "")" asp-action="Index" asp-route-tab="staff"><i class="bi bi-people-fill me-1"></i>CBNV &amp; Kiêm nhiệm</a></li>
+        <li class="nav-item"><a class="nav-link @(activeTab == "roles" ? "active" : "")" asp-action="Index" asp-route-tab="roles"><i class="bi bi-key-fill me-1"></i>Vai trò &amp; 68 Quyền RBAC</a></li>
+    }
+    @if (canAudit)
+    {
+        <li class="nav-item"><a class="nav-link @(activeTab == "audit" ? "active" : "")" asp-action="Index" asp-route-tab="audit"><i class="bi bi-shield-lock-fill me-1"></i>Nhật ký kiểm toán</a></li>
+    }
+    <li class="nav-item"><a class="nav-link @(activeTab == "migration" ? "active" : "")" asp-action="Index" asp-route-tab="migration"><i class="bi bi-database-up me-1"></i>Migration 6 bước Go-live</a></li>
+    @if (isIt)
+    {
+        <li class="nav-item"><a class="nav-link @(activeTab == "backups" ? "active" : "")" asp-action="Index" asp-route-tab="backups"><i class="bi bi-hdd-stack-fill me-1"></i>Sao lưu &amp; Phục hồi</a></li>
+    }
 </ul>
 
 @if (activeTab == "provision" && isIt)
 {
-  <div class="stu-card overflow-hidden">
-    <div class="stu-card-header" style="background:#F8FAFC;">
-      <div>
-        <span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Sinh viên &amp; Giảng viên mới chờ cấp tài khoản đăng nhập</span>
-        <div class="small text-muted">Tự động tổng hợp hồ sơ mới từ Phòng Đào tạo và các yêu cầu kích hoạt đã gửi sang Trung tâm CNTT.</div>
-      </div>
-      <div class="d-flex flex-wrap gap-2">
-        <form asp-action="BulkProvision" method="post" class="d-inline">
-          <input type="hidden" name="doiTuongFilter" value="Sinh viên" />
-          <button type="submit" class="btn btn-sm btn-outline-primary" @(Model.PendingAccounts.All(x => x.DoiTuong != "Sinh viên") ? "disabled" : "")>Cấp TK Sinh viên</button>
-        </form>
-        <form asp-action="BulkProvision" method="post" class="d-inline">
-          <input type="hidden" name="doiTuongFilter" value="Giảng viên" />
-          <button type="submit" class="btn btn-sm btn-outline-success" @(Model.PendingAccounts.All(x => x.DoiTuong != "Giảng viên") ? "disabled" : "")>Cấp TK Giảng viên</button>
-        </form>
-        <form asp-action="BulkProvision" method="post" class="d-inline">
-          <input type="hidden" name="doiTuongFilter" value="ALL" />
-          <button type="submit" class="btn btn-sm btn-stu-navy" @(!Model.PendingAccounts.Any() ? "disabled" : "")><i class="bi bi-lightning-fill me-1"></i>Cấp tất cả hàng loạt (@Model.PendingAccounts.Count)</button>
-        </form>
-      </div>
+    <div class="stu-card overflow-hidden">
+        <div class="stu-card-header" style="background:#F8FAFC;">
+            <div>
+                <span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Sinh viên &amp; Giảng viên mới chờ cấp tài khoản đăng nhập</span>
+                <div class="small text-muted">Tự động tổng hợp hồ sơ mới từ Phòng Đào tạo và các yêu cầu kích hoạt đã gửi sang Trung tâm CNTT.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <form asp-action="BulkProvision" method="post" class="d-inline">
+                    <input type="hidden" name="doiTuongFilter" value="Sinh viên" />
+                    <button type="submit" class="btn btn-sm btn-outline-primary" @(Model.PendingAccounts.All(x => x.DoiTuong != "Sinh viên") ? "disabled" : "")>Cấp TK Sinh viên</button>
+                </form>
+                <form asp-action="BulkProvision" method="post" class="d-inline">
+                    <input type="hidden" name="doiTuongFilter" value="Giảng viên" />
+                    <button type="submit" class="btn btn-sm btn-outline-success" @(Model.PendingAccounts.All(x => x.DoiTuong != "Giảng viên") ? "disabled" : "")>Cấp TK Giảng viên</button>
+                </form>
+                <form asp-action="BulkProvision" method="post" class="d-inline">
+                    <input type="hidden" name="doiTuongFilter" value="ALL" />
+                    <button type="submit" class="btn btn-sm btn-stu-navy" @(!Model.PendingAccounts.Any() ? "disabled" : "")><i class="bi bi-lightning-fill me-1"></i>Cấp tất cả hàng loạt (@Model.PendingAccounts.Count)</button>
+                </form>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-stu mb-0">
+                <thead><tr><th>Mã tài khoản</th><th>Họ và tên</th><th>Email trường</th><th class="text-center">Đối tượng</th><th>Đơn vị / Lớp</th><th>Nguồn yêu cầu</th><th class="text-center">Trạng thái</th></tr></thead>
+                <tbody>
+                    @if (!Model.PendingAccounts.Any())
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-check-circle-fill text-success me-1"></i>Tất cả hồ sơ Sinh viên và Giảng viên hiện có đều đã được kích hoạt tài khoản.</td></tr>
+                    }
+                    @foreach (var p in Model.PendingAccounts)
+                    {
+                        <tr>
+                            <td><strong style="color:var(--stu-navy);">@p.MaTaiKhoan</strong></td>
+                            <td class="fw-semibold">@p.HoTen</td>
+                            <td>@p.EmailTruong</td>
+                            <td class="text-center"><span class="badge @(p.DoiTuong == "Sinh viên" ? "badge-soft-blue" : "badge-soft-teal")">@p.DoiTuong</span></td>
+                            <td>@p.DonViLop</td>
+                            <td class="small">@p.NguonYeuCau</td>
+                            <td class="text-center"><span class="badge @(p.TrangThai == "Chờ IT cấp TK" ? "badge-soft-blue" : "badge-soft-warn")">@p.TrangThai</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
-    <div class="table-responsive">
-      <table class="table table-stu mb-0">
-        <thead><tr><th>Mã tài khoản</th><th>Họ và tên</th><th>Email trường</th><th class="text-center">Đối tượng</th><th>Đơn vị / Lớp</th><th>Nguồn yêu cầu</th><th class="text-center">Trạng thái</th></tr></thead>
-        <tbody>
-          @if (!Model.PendingAccounts.Any())
-          {
-            <tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-check-circle-fill text-success me-1"></i>Tất cả hồ sơ Sinh viên và Giảng viên hiện có đều đã được kích hoạt tài khoản.</td></tr>
-          }
-          @foreach (var p in Model.PendingAccounts)
-          {
-            <tr>
-              <td><strong style="color:var(--stu-navy);">@p.MaTaiKhoan</strong></td>
-              <td class="fw-semibold">@p.HoTen</td>
-              <td>@p.EmailTruong</td>
-              <td class="text-center"><span class="badge @(p.DoiTuong=="Sinh viên"?"badge-soft-blue":"badge-soft-teal")">@p.DoiTuong</span></td>
-              <td>@p.DonViLop</td>
-              <td class="small">@p.NguonYeuCau</td>
-              <td class="text-center"><span class="badge @(p.TrangThai=="Chờ IT cấp TK"?"badge-soft-blue":"badge-soft-warn")">@p.TrangThai</span></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </div>
 }
 else if (activeTab == "staff" && isIt)
 {
-  <div class="stu-card mb-3">
-    <div class="stu-card-header" style="background:#F8FAFC;">
-      <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-file-earmark-excel text-success me-1"></i>Import hàng loạt Cán bộ nhân viên (.xlsx – Partial Commit)</span>
-      <a asp-action="DownloadStaffTemplate" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:11.5px;"><i class="bi bi-download me-1"></i>Tải file mẫu CBNV (.xlsx)</a>
+    var staffImp = ViewBag.StaffImportResult as ImportPartialResultDto;
+    <div class="stu-card mb-3">
+        <div class="stu-card-header" style="background:#F8FAFC;">
+            <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-file-earmark-excel text-success me-1"></i>Import hàng loạt Cán bộ nhân viên (.xlsx – Partial Commit)</span>
+            <a asp-action="DownloadStaffTemplate" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:11.5px;"><i class="bi bi-download me-1"></i>Tải file mẫu CBNV (.xlsx)</a>
+        </div>
+        <form asp-action="ImportStaff" method="post" enctype="multipart/form-data" class="p-3 d-flex flex-wrap gap-2 align-items-center small">
+            <input type="file" name="xlsxFile" accept=".xlsx" class="form-control form-control-sm" style="max-width:380px;" required />
+            <button type="submit" class="btn btn-sm btn-stu-teal"><i class="bi bi-upload me-1"></i>Import CBNV (.xlsx)</button>
+            <span class="text-muted">Hệ thống tự động kiểm tra định dạng email <code>@@stu.edu.vn</code> và mã CBNV trùng lặp.</span>
+        </form>
+        @if (staffImp != null && staffImp.Errors.Any())
+        {
+            <div class="px-3 pb-3 small">
+                <div class="alert alert-warning py-2 px-3 mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span>
+                        <strong>Kết quả Import (@staffImp.FileName):</strong>
+                        Thành công <strong class="text-success">@staffImp.SuccessRows</strong>/@staffImp.TotalRows dòng •
+                        Đã có CBNV (trùng): <strong class="text-danger">@staffImp.SkippedDuplicates</strong> •
+                        Tổng dòng bỏ qua: <strong class="text-danger">@staffImp.ErrorRows</strong>
+                    </span>
+                    @if (!string.IsNullOrWhiteSpace(staffImp.ErrorReportFileGuid))
+                    {
+                        <a asp-controller="Files" asp-action="Get" asp-route-guid="@staffImp.ErrorReportFileGuid"
+                           class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11.5px;">
+                            <i class="bi bi-download me-1"></i>Tải BaoCaoDongLoi.xlsx
+                        </a>
+                    }
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr><th>Dòng Excel</th><th>Mã CBNV</th><th>Phòng ban</th><th>Mã lỗi</th><th>Nguyên nhân</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var err in staffImp.Errors)
+                            {
+                                <tr>
+                                    <td class="text-center">@err.RowNumber</td>
+                                    <td><strong>@err.MaSV</strong></td>
+                                    <td>@err.MaLopHC</td>
+                                    <td><code>@err.ErrorCode</code></td>
+                                    <td class="text-danger">@err.Reason</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
     </div>
-    <form asp-action="ImportStaff" method="post" enctype="multipart/form-data" class="p-3 d-flex flex-wrap gap-2 align-items-center small">
-      <input type="file" name="xlsxFile" accept=".xlsx" class="form-control form-control-sm" style="max-width:380px;" required />
-      <button type="submit" class="btn btn-sm btn-stu-teal"><i class="bi bi-upload me-1"></i>Import CBNV (.xlsx)</button>
-      <span class="text-muted">Hệ thống tự động kiểm tra định dạng email <code>@@stu.edu.vn</code> và mã CBNV trùng lặp.</span>
-    </form>
-  </div>
 
-  <div class="stu-card overflow-hidden">
-    <div class="stu-card-header">
-      <span class="fw-bold small" style="color:var(--stu-navy);">Danh mục Cán bộ nhân viên &amp; Phân công Đa vai trò kiêm nhiệm</span>
-      <div class="d-flex gap-2">
-        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#multiRoleModal"><i class="bi bi-person-gear me-1"></i>Gán đa vai trò (CBNV / GV)</button>
-        <button class="btn btn-sm btn-stu-navy" data-bs-toggle="modal" data-bs-target="#addStaffModal"><i class="bi bi-plus-lg me-1"></i>Cấp TK CBNV</button>
-      </div>
-    </div>
-    <div class="table-responsive">
-      <table class="table table-sm table-stu mb-0">
-        <thead><tr><th>Mã CBNV / Họ tên</th><th>Phòng ban / Chức danh</th><th>Vai trò đang nắm giữ</th><th class="text-center">Trạng thái</th><th class="text-center">Thao tác</th></tr></thead>
-        <tbody>
-          @foreach (var s in Model.Staffs)
-          {
-            <tr>
-              <td><strong>@s.MaCBNV</strong> – @s.HoTen<div class="small text-muted">@s.EmailTruong</div></td>
-              <td>@s.PhongBan @(s.MaKhoa != null ? $"({s.MaKhoa})" : "")<div class="small text-muted">@s.ChucDanh</div></td>
-              <td>@foreach (var r in s.Roles) { <span class="badge badge-soft-blue me-1">@r</span> }</td>
-              <td class="text-center"><span class="badge @(s.TrangThaiTK=="Đang hoạt động"?"badge-soft-green":"badge-soft-danger")">@s.TrangThaiTK</span></td>
-              <td class="text-center">
-                @if (s.MaCBNV != "IT_ADMIN")
-                {
-                  <form asp-action="ToggleStaffStatus" method="post" class="d-inline">
-                    <input type="hidden" name="maCBNV" value="@s.MaCBNV" />
-                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;">@(s.TrangThaiCongTac=="Đang công tác"?"Báo nghỉ việc":"Kích hoạt lại")</button>
-                  </form>
+    <div class="stu-card overflow-hidden">
+        <div class="stu-card-header">
+            <span class="fw-bold small" style="color:var(--stu-navy);">Danh mục Cán bộ nhân viên &amp; Phân công Đa vai trò kiêm nhiệm</span>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#multiRoleModal"><i class="bi bi-person-gear me-1"></i>Gán đa vai trò (CBNV / GV)</button>
+                <button class="btn btn-sm btn-stu-navy" data-bs-toggle="modal" data-bs-target="#addStaffModal"><i class="bi bi-plus-lg me-1"></i>Cấp TK CBNV</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-stu mb-0">
+                <thead><tr><th>Mã CBNV / Họ tên</th><th>Phòng ban / Chức danh</th><th>Vai trò đang nắm giữ</th><th class="text-center">Trạng thái</th><th class="text-center">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model.Staffs)
+                    {
+                        <tr>
+                            <td><strong>@s.MaCBNV</strong> – @s.HoTen<div class="small text-muted">@s.EmailTruong</div></td>
+                            <td>@s.PhongBan @(s.MaKhoa != null ? $"({s.MaKhoa})" : "")<div class="small text-muted">@s.ChucDanh</div></td>
+                            <td>@foreach (var r in s.Roles) {
+                                <span class="badge badge-soft-blue me-1">@r</span>
+                            }
+                        </td>
+                        <td class="text-center"><span class="badge @(s.TrangThaiTK == "Đang hoạt động" ? "badge-soft-green" : "badge-soft-danger")">@s.TrangThaiTK</span></td>
+                        <td class="text-center">
+                            @if (s.MaCBNV != "IT_ADMIN")
+                            {
+                                <form asp-action="ToggleStaffStatus" method="post" class="d-inline">
+                                    <input type="hidden" name="maCBNV" value="@s.MaCBNV" />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;">@(s.TrangThaiCongTac == "Đang công tác" ? "Báo nghỉ việc" : "Kích hoạt lại")</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
                 }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+            </tbody>
+        </table>
     </div>
-  </div>
+</div>
 }
 else if (activeTab == "roles" && isIt)
 {
-  <div class="row g-3">
-    <div class="col-lg-5">
-      <div class="stu-card overflow-hidden">
-        <div class="stu-card-header">
-          <span class="fw-bold small" style="color:var(--stu-navy);">Danh mục Vai trò hệ thống (@Model.Roles.Count)</span>
-          <button class="btn btn-sm btn-stu-navy py-0 px-2" data-bs-toggle="modal" data-bs-target="#createRoleModal">+ Tạo Vai trò mới</button>
-        </div>
-        <div class="table-responsive">
-          <table class="table table-sm table-stu mb-0">
-            <thead><tr><th>Vai trò</th><th class="text-center">Số quyền</th><th class="text-center">TK</th><th class="text-center">Trạng thái</th></tr></thead>
-            <tbody>
-              @foreach (var r in Model.Roles)
-              {
-                bool activeR = selectedRole != null && r.MaRole == selectedRole.MaRole;
-                <tr class="@(activeR ? "table-primary bg-opacity-10" : "")">
-                  <td>
-                    <a asp-action="Index" asp-route-tab="roles" asp-route-selectedRole="@r.MaRole" class="fw-bold text-decoration-none" style="color:var(--stu-navy);">@r.TenVaiTro</a>
-                    <div class="small text-muted"><code>@r.MaRole</code></div>
-                  </td>
-                  <td class="text-center"><span class="badge badge-soft-blue">@r.SoQuyenGan / @Model.AllPermissions.Count</span></td>
-                  <td class="text-center fw-semibold">@r.SoTaiKhoan.ToString("N0")</td>
-                  <td class="text-center">
-                    <form asp-action="ToggleRoleStatus" method="post" class="d-inline">
-                      <input type="hidden" name="maRole" value="@r.MaRole" />
-                      <button type="submit" class="btn btn-sm @(r.TrangThai=="Đang áp dụng"?"btn-outline-success":"btn-outline-secondary") py-0 px-2" style="font-size:10.5px;">@r.TrangThai</button>
-                    </form>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-lg-7">
-      @if (selectedRole != null)
-      {
-        var grouped = Model.AllPermissions.GroupBy(p => p.NhomPhanHe).ToList();
-        <div class="stu-card overflow-hidden">
-          <div class="stu-card-header" style="background:#F8FAFC;">
-            <div>
-              <span class="fw-bold small" style="color:var(--stu-navy);">Ma trận 68 Quyền chi tiết – @selectedRole.TenVaiTro (<code>@selectedRole.MaRole</code>)</span>
-              <div class="small text-muted">@selectedRole.MoTa</div>
-            </div>
-            <div class="d-flex gap-1">
-              <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;" onclick="toggleAllPerms(true)">Chọn tất cả</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;" onclick="toggleAllPerms(false)">Bỏ chọn</button>
-            </div>
-          </div>
-          <form asp-action="SaveRolePermissions" method="post" class="p-3 small">
-            <input type="hidden" name="maRole" value="@selectedRole.MaRole" />
-            <div style="max-height:520px;overflow-y:auto;" class="pe-1">
-              @foreach (var grp in grouped)
-              {
-                <div class="mb-3 border rounded p-2 bg-light bg-opacity-50">
-                  <div class="fw-bold mb-2 pb-1 border-bottom" style="color:var(--stu-navy);">@grp.Key (@grp.Count() quyền)</div>
-                  <div class="row g-1">
-                    @foreach (var perm in grp)
-                    {
-                      bool isChecked = selectedRole.AssignedPermissions.Contains(perm.MaQuyen);
-                      <div class="col-md-6">
-                        <div class="form-check m-0">
-                          <input class="form-check-input perm-chk" type="checkbox" name="permissions" value="@perm.MaQuyen" id="p_@perm.MaQuyen" checked="@isChecked" />
-                          <label class="form-check-label" for="p_@perm.MaQuyen" style="font-size:12px;">
-                            <code>@perm.MaQuyen</code> – @perm.TenQuyen
-                          </label>
-                        </div>
-                      </div>
-                    }
-                  </div>
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="stu-card overflow-hidden">
+                <div class="stu-card-header">
+                    <span class="fw-bold small" style="color:var(--stu-navy);">Danh mục Vai trò hệ thống (@Model.Roles.Count)</span>
+                    <button class="btn btn-sm btn-stu-navy py-0 px-2" data-bs-toggle="modal" data-bs-target="#createRoleModal">+ Tạo Vai trò mới</button>
                 </div>
-              }
+                <div class="table-responsive">
+                    <table class="table table-sm table-stu mb-0">
+                        <thead><tr><th>Vai trò</th><th class="text-center">Số quyền</th><th class="text-center">TK</th><th class="text-center">Trạng thái</th></tr></thead>
+                        <tbody>
+                            @foreach (var r in Model.Roles)
+                            {
+                                bool activeR = selectedRole != null && r.MaRole == selectedRole.MaRole;
+                                <tr class="@(activeR ? "table-primary bg-opacity-10" : "")">
+                                    <td>
+                                        <a asp-action="Index" asp-route-tab="roles" asp-route-selectedRole="@r.MaRole" class="fw-bold text-decoration-none" style="color:var(--stu-navy);">@r.TenVaiTro</a>
+                                        <div class="small text-muted"><code>@r.MaRole</code></div>
+                                    </td>
+                                    <td class="text-center"><span class="badge badge-soft-blue">@r.SoQuyenGan / @Model.AllPermissions.Count</span></td>
+                                    <td class="text-center fw-semibold">@r.SoTaiKhoan.ToString("N0")</td>
+                                    <td class="text-center">
+                                        <form asp-action="ToggleRoleStatus" method="post" class="d-inline">
+                                            <input type="hidden" name="maRole" value="@r.MaRole" />
+                                            <button type="submit" class="btn btn-sm @(r.TrangThai == "Đang áp dụng" ? "btn-outline-success" : "btn-outline-secondary") py-0 px-2" style="font-size:10.5px;">@r.TrangThai</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
-            <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
-              <span class="text-muted">Đã gán hiện tại: <strong>@selectedRole.SoQuyenGan / @Model.AllPermissions.Count</strong> quyền nguyên tử</span>
-              <button type="submit" class="btn btn-sm btn-stu-navy px-4"><i class="bi bi-save me-1"></i>Lưu phân quyền vai trò</button>
-            </div>
-          </form>
         </div>
-      }
+
+        <div class="col-lg-7">
+            @if (selectedRole != null)
+            {
+                var grouped = Model.AllPermissions.GroupBy(p => p.NhomPhanHe).ToList();
+                <div class="stu-card overflow-hidden">
+                    <div class="stu-card-header" style="background:#F8FAFC;">
+                        <div>
+                            <span class="fw-bold small" style="color:var(--stu-navy);">Ma trận 68 Quyền chi tiết – @selectedRole.TenVaiTro (<code>@selectedRole.MaRole</code>)</span>
+                            <div class="small text-muted">@selectedRole.MoTa</div>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;" onclick="toggleAllPerms(true)">Chọn tất cả</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;" onclick="toggleAllPerms(false)">Bỏ chọn</button>
+                        </div>
+                    </div>
+                    <form asp-action="SaveRolePermissions" method="post" class="p-3 small">
+                        <input type="hidden" name="maRole" value="@selectedRole.MaRole" />
+                        <div style="max-height:520px;overflow-y:auto;" class="pe-1">
+                            @foreach (var grp in grouped)
+                            {
+                                <div class="mb-3 border rounded p-2 bg-light bg-opacity-50">
+                                    <div class="fw-bold mb-2 pb-1 border-bottom" style="color:var(--stu-navy);">@grp.Key (@grp.Count() quyền)</div>
+                                    <div class="row g-1">
+                                        @foreach (var perm in grp)
+                                        {
+                                            bool isChecked = selectedRole.AssignedPermissions.Contains(perm.MaQuyen);
+                                            <div class="col-md-6">
+                                                <div class="form-check m-0">
+                                                    <input class="form-check-input perm-chk" type="checkbox" name="permissions" value="@perm.MaQuyen" id="p_@perm.MaQuyen" checked="@isChecked" />
+                                                    <label class="form-check-label" for="p_@perm.MaQuyen" style="font-size:12px;">
+                                                        <code>@perm.MaQuyen</code> – @perm.TenQuyen
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Đã gán hiện tại: <strong>@selectedRole.SoQuyenGan / @Model.AllPermissions.Count</strong> quyền nguyên tử</span>
+                            <button type="submit" class="btn btn-sm btn-stu-navy px-4"><i class="bi bi-save me-1"></i>Lưu phân quyền vai trò</button>
+                        </div>
+                    </form>
+                </div>
+            }
+        </div>
     </div>
-  </div>
 }
 else if (activeTab == "audit" && canAudit)
 {
-  <div class="stu-card overflow-hidden">
-    <div class="stu-card-header flex-wrap gap-2">
-      <span class="fw-bold small" style="color:var(--stu-navy);">Nhật ký kiểm toán hệ thống (Chỉ đọc • Không thể sửa/xóa)</span>
-      <form method="get" asp-action="Index" class="d-flex flex-wrap gap-2 align-items-center">
-        <input type="hidden" name="tab" value="audit" />
-        <input name="auditKeyword" value="@auditKeyword" class="form-control form-control-sm" style="width:210px;" placeholder="Tìm người dùng, bảng, nội dung..." />
-        <select name="auditAction" class="form-select form-select-sm" style="width:185px;">
-          <option value="ALL" selected="@(auditAction == "ALL")">Tất cả loại nghiệp vụ</option>
-          <option value="VIETQR" selected="@(auditAction == "VIETQR")">Đối soát VietQR / Tài chính</option>
-          <option value="DIEM" selected="@(auditAction == "DIEM")">Điều chỉnh điểm / Ghép phách</option>
-          <option value="PHAN_QUYEN" selected="@(auditAction == "PHAN_QUYEN")">Phân quyền / Tài khoản</option>
-          <option value="MIGRATION" selected="@(auditAction == "MIGRATION")">Migration / Sao lưu</option>
-        </select>
-        <button type="submit" class="btn btn-sm btn-stu-blue">Lọc Audit</button>
-        <span class="badge badge-soft-slate">@Model.AuditLogs.Count bản ghi</span>
-      </form>
+    <div class="stu-card overflow-hidden">
+        <div class="stu-card-header flex-wrap gap-2">
+            <span class="fw-bold small" style="color:var(--stu-navy);">Nhật ký kiểm toán hệ thống (Chỉ đọc • Không thể sửa/xóa)</span>
+            <form method="get" asp-action="Index" class="d-flex flex-wrap gap-2 align-items-center">
+                <input type="hidden" name="tab" value="audit" />
+                <input name="auditKeyword" value="@auditKeyword" class="form-control form-control-sm" style="width:210px;" placeholder="Tìm người dùng, bảng, nội dung..." />
+                <select name="auditAction" class="form-select form-select-sm" style="width:185px;">
+                    <option value="ALL" selected="@(auditAction == "ALL")">Tất cả loại nghiệp vụ</option>
+                    <option value="VIETQR" selected="@(auditAction == "VIETQR")">Đối soát VietQR / Tài chính</option>
+                    <option value="DIEM" selected="@(auditAction == "DIEM")">Điều chỉnh điểm / Ghép phách</option>
+                    <option value="PHAN_QUYEN" selected="@(auditAction == "PHAN_QUYEN")">Phân quyền / Tài khoản</option>
+                    <option value="MIGRATION" selected="@(auditAction == "MIGRATION")">Migration / Sao lưu</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-stu-blue">Lọc Audit</button>
+                <span class="badge badge-soft-slate">@Model.AuditLogs.Count bản ghi</span>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-stu mb-0">
+                <thead><tr><th>Mã</th><th>Thời gian</th><th>Người lập / Duyệt</th><th>Nghiệp vụ &amp; Bảng tác động</th><th>Ghi chú</th><th class="text-center">So sánh JSON</th></tr></thead>
+                <tbody>
+                    @foreach (var log in Model.AuditLogs)
+                    {
+                        <tr>
+                            <td><code>#@log.MaLog</code></td>
+                            <td class="text-muted text-nowrap">@log.ThoiGian</td>
+                            <td><strong>@log.NguoiThucHien</strong> @(log.NguoiPheDuyet != null ? $"→ {log.NguoiPheDuyet}" : "")</td>
+                            <td><strong>@log.NghiepVu</strong><div class="small text-muted"><code>@log.BangTacDong</code></div></td>
+                            <td class="small">@log.LyDo</td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
+                                        data-title="#@log.MaLog – @log.NghiepVu (@log.BangTacDong)"
+                                        data-before="@log.DuLieuCu"
+                                        data-after="@log.DuLieuMoi"
+                                        onclick="openDiffModal(this)">
+                                    <i class="bi bi-layout-split me-1"></i>JSON Diff
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
-    <div class="table-responsive">
-      <table class="table table-sm table-stu mb-0">
-        <thead><tr><th>Mã</th><th>Thời gian</th><th>Người lập / Duyệt</th><th>Nghiệp vụ &amp; Bảng tác động</th><th>Ghi chú</th><th class="text-center">So sánh JSON</th></tr></thead>
-        <tbody>
-          @foreach (var log in Model.AuditLogs)
-          {
-            <tr>
-              <td><code>#@log.MaLog</code></td>
-              <td class="text-muted text-nowrap">@log.ThoiGian</td>
-              <td><strong>@log.NguoiThucHien</strong> @(log.NguoiPheDuyet != null ? $"→ {log.NguoiPheDuyet}" : "")</td>
-              <td><strong>@log.NghiepVu</strong><div class="small text-muted"><code>@log.BangTacDong</code></div></td>
-              <td class="small">@log.LyDo</td>
-              <td class="text-center">
-                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
-                        data-title="#@log.MaLog – @log.NghiepVu (@log.BangTacDong)"
-                        data-before="@log.DuLieuCu"
-                        data-after="@log.DuLieuMoi"
-                        onclick="openDiffModal(this)">
-                  <i class="bi bi-layout-split me-1"></i>JSON Diff
-                </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </div>
 }
 else if (activeTab == "migration")
 {
-  <div class="stu-card overflow-hidden mb-3">
-    <div class="stu-card-header" style="background:#F8FAFC;">
-      <div>
-        <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-database-up text-primary me-1"></i>Cổng Chuyển đổi Dữ liệu Lịch sử 6 bước Go-live (Chuẩn .xlsx)</span>
-        <div class="small text-muted">Mỗi đơn vị nghiệp vụ chịu trách nhiệm nạp tệp Excel bước phụ trách; Trưởng P.ĐT nghiệm thu biên bản; Admin IT khóa vĩnh viễn sau Go-live.</div>
-      </div>
-      <div class="d-flex gap-2 align-items-center">
-        @if (Model.TpdtApprovedMigration) { <span class="badge badge-soft-teal"><i class="bi bi-check2-circle me-1"></i>TP.ĐT đã nghiệm thu (@Model.SoBienBanNghiemThu)</span> }
-        <span class="badge @(Model.MigrationLocked?"bg-danger":"badge-soft-green")">@(Model.MigrationLocked ? "ĐÃ KHÓA VĨNH VIỄN" : "Đang mở giai đoạn Go-live")</span>
-      </div>
-    </div>
-
-    <div class="p-3">
-      <div class="row g-3">
-        @foreach (var st in Model.MigrationSteps)
-        {
-          bool canUploadThisStep = !Model.MigrationLocked && (
-              (st.OwnerRole == "ROLE_DAOTAO_CV" && isPdtCv) ||
-              (st.OwnerRole == "ROLE_CTSV" && isCtsv) ||
-              (st.OwnerRole == "ROLE_KETOAN" && isKt)
-          );
-          <div class="col-lg-6">
-            <div class="border rounded-3 p-3 h-100 @(canUploadThisStep ? "bg-white border-primary" : "bg-light bg-opacity-50")">
-              <div class="d-flex justify-content-between align-items-start mb-2">
-                <div>
-                  <span class="badge badge-soft-blue me-1">Bước @st.StepNumber</span>
-                  <strong style="color:var(--stu-navy);">@st.Name</strong>
-                  <div class="small text-muted mt-1">Đơn vị phụ trách: <strong>@st.Owner</strong></div>
-                </div>
-                <span class="badge badge-soft-green">@st.LoadedRecords.ToString("N0") dòng</span>
-              </div>
-              <div class="small text-muted mb-2">
-                Trạng thái: <strong class="text-success">@st.Status</strong>
-                @if (!string.IsNullOrWhiteSpace(st.LastImportedFile)) { <span> • Tệp gần nhất: <code>@st.LastImportedFile</code></span> }
-              </div>
-              <div class="d-flex flex-wrap gap-2 align-items-center">
-                <a asp-action="DownloadMigrationTemplate" asp-route-stepNumber="@st.StepNumber" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:11px;"><i class="bi bi-download me-1"></i>File mẫu B@(st.StepNumber)</a>
-                @if (canUploadThisStep)
-                {
-                  <form asp-action="ImportMigrationStep" method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-1 align-items-center flex-fill">
-                    <input type="hidden" name="stepNumber" value="@st.StepNumber" />
-                    <input name="nienKhoa" value="D23-D26" class="form-control form-control-sm" style="width:82px;" placeholder="Khóa" />
-                    <input type="file" name="xlsxFile" accept=".xlsx" class="form-control form-control-sm flex-fill" required />
-                    <button type="submit" class="btn btn-sm btn-stu-navy text-nowrap py-1 px-2">Nạp .xlsx</button>
-                  </form>
-                }
-                else
-                {
-                  <span class="small text-muted fst-italic">@(Model.MigrationLocked ? "Đã khóa sau Go-live" : $"Chỉ {st.Owner} được nạp bước này")</span>
-                }
-              </div>
+    <div class="stu-card overflow-hidden mb-3">
+        <div class="stu-card-header" style="background:#F8FAFC;">
+            <div>
+                <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-database-up text-primary me-1"></i>Cổng Chuyển đổi Dữ liệu Lịch sử 6 bước Go-live (Chuẩn .xlsx)</span>
+                <div class="small text-muted">Mỗi đơn vị nghiệp vụ chịu trách nhiệm nạp tệp Excel bước phụ trách; Trưởng P.ĐT nghiệm thu biên bản; Admin IT khóa vĩnh viễn sau Go-live.</div>
             </div>
-          </div>
-        }
-      </div>
+            <div class="d-flex gap-2 align-items-center">
+                @if (Model.TpdtApprovedMigration)
+                {
+                    <span class="badge badge-soft-teal"><i class="bi bi-check2-circle me-1"></i>TP.ĐT đã nghiệm thu (@Model.SoBienBanNghiemThu)</span>
+                }
+                <span class="badge @(Model.MigrationLocked ? "bg-danger" : "badge-soft-green")">@(Model.MigrationLocked ? "ĐÃ KHÓA VĨNH VIỄN" : "Đang mở giai đoạn Go-live")</span>
+            </div>
+        </div>
 
-      <div class="mt-3 pt-3 border-top row g-3 align-items-center small">
-        <div class="col-lg-4">
-          <div class="fw-bold mb-1" style="color:var(--stu-navy);">1. Đối chiếu &amp; Tính lại GPA / CPA toàn trường (CV. PĐT)</div>
-          <form asp-action="RecalculateCpa" method="post">
-            <button type="submit" class="btn btn-sm btn-stu-blue w-100" disabled="@(!isPdtCv || Model.MigrationLocked)">
-              <i class="bi bi-calculator me-1"></i>Chạy tính lại GPA / CPA đối soát 100%
-            </button>
-          </form>
+        <div class="p-3">
+            <div class="row g-3">
+                @foreach (var st in Model.MigrationSteps)
+                {
+                    bool canUploadThisStep = !Model.MigrationLocked && (
+                        (st.OwnerRole == "ROLE_DAOTAO_CV" && isPdtCv) ||
+                        (st.OwnerRole == "ROLE_CTSV" && isCtsv) ||
+                        (st.OwnerRole == "ROLE_KETOAN" && isKt)
+                    );
+                    <div class="col-lg-6">
+                        <div class="border rounded-3 p-3 h-100 @(canUploadThisStep ? "bg-white border-primary" : "bg-light bg-opacity-50")">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <span class="badge badge-soft-blue me-1">Bước @st.StepNumber</span>
+                                    <strong style="color:var(--stu-navy);">@st.Name</strong>
+                                    <div class="small text-muted mt-1">Đơn vị phụ trách: <strong>@st.Owner</strong></div>
+                                </div>
+                                <span class="badge badge-soft-green">@st.LoadedRecords.ToString("N0") dòng</span>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                Trạng thái: <strong class="text-success">@st.Status</strong>
+                                @if (!string.IsNullOrWhiteSpace(st.LastImportedFile))
+                                {
+                                    <span> • Tệp gần nhất: <code>@st.LastImportedFile</code></span>
+                                }
+                            </div>
+                            @if (st.StepNumber == 1)
+                            {
+                                <div class="small text-muted mb-2" style="font-size:11.5px;">
+                                    Chuẩn 14 cột (<code>0..13</code>, tương thích ngược 6 cột cũ):
+                                    <code>MaCTK</code>, <code>MaNganh</code>, <code>NienKhoa</code>, <code>MaMonHoc</code>, <code>SoTinChi</code>, <code>TenMonHoc</code>,
+                                    <code>HocKyDuKien</code>, <code>LoaiHocPhan</code>, <code>SoTietLT</code>, <code>SoTietTH</code>, <code>HeSoHocPhi</code>,
+                                    <code>TyTrongQT_GK_CK</code>, <code>CoTienQuyetKL</code>, <code>CoMonThayTheTN</code>.
+                                </div>
+                            }
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <a asp-action="DownloadMigrationTemplate" asp-route-stepNumber="@st.StepNumber" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:11px;"><i class="bi bi-download me-1"></i>File mẫu B@(st.StepNumber)</a>
+                                @if (canUploadThisStep)
+                                {
+                                    <form asp-action="ImportMigrationStep" method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-1 align-items-center flex-fill">
+                                        <input type="hidden" name="stepNumber" value="@st.StepNumber" />
+                                        <input name="nienKhoa" value="D23-D26" class="form-control form-control-sm" style="width:82px;" placeholder="Khóa" />
+                                        <input type="file" name="xlsxFile" accept=".xlsx" class="form-control form-control-sm flex-fill" required />
+                                        <button type="submit" class="btn btn-sm btn-stu-navy text-nowrap py-1 px-2">Nạp .xlsx</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted fst-italic">@(Model.MigrationLocked ? "Đã khóa sau Go-live" : $"Chỉ {st.Owner} được nạp bước này")</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="mt-3 pt-3 border-top row g-3 align-items-center small">
+                <div class="col-lg-4">
+                    <div class="fw-bold mb-1" style="color:var(--stu-navy);">1. Đối chiếu &amp; Tính lại GPA / CPA toàn trường (CV. PĐT)</div>
+                    <form asp-action="RecalculateCpa" method="post">
+                        <button type="submit" class="btn btn-sm btn-stu-blue w-100" disabled="@(!isPdtCv || Model.MigrationLocked)">
+                            <i class="bi bi-calculator me-1"></i>Chạy tính lại GPA / CPA đối soát 100%
+                        </button>
+                    </form>
+                </div>
+                <div class="col-lg-4">
+                    <div class="fw-bold mb-1" style="color:var(--stu-navy);">2. Ký Nghiệm thu Dữ liệu Go-live (Trưởng P.ĐT)</div>
+                    <form asp-action="ApproveMigrationTpdt" method="post" class="d-flex gap-1">
+                        <input name="soBienBan" value="@(Model.SoBienBanNghiemThu ?? "BB-NT-GOLIVE-2026-01")" class="form-control form-control-sm" placeholder="Số biên bản nghiệm thu *" disabled="@(!isTpdt || Model.MigrationLocked)" required />
+                        <button type="submit" class="btn btn-sm btn-stu-teal text-nowrap" disabled="@(!isTpdt || Model.MigrationLocked)">Nghiệm thu</button>
+                    </form>
+                </div>
+                <div class="col-lg-4">
+                    <div class="fw-bold mb-1 text-danger">3. Khóa vĩnh viễn công cụ Migration (Admin IT)</div>
+                    <form asp-action="LockMigration" method="post" class="d-flex gap-1">
+                        <input name="soBienBan" value="@(Model.SoBienBanNghiemThu ?? "BB-NT-GOLIVE-2026-01")" class="form-control form-control-sm" placeholder="Số biên bản *" disabled="@(!isIt || Model.MigrationLocked)" required />
+                        <button type="submit" class="btn btn-sm btn-danger text-nowrap fw-semibold" disabled="@(!isIt || Model.MigrationLocked)">
+                            <i class="bi bi-lock-fill me-1"></i>Khóa vĩnh viễn
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
-        <div class="col-lg-4">
-          <div class="fw-bold mb-1" style="color:var(--stu-navy);">2. Ký Nghiệm thu Dữ liệu Go-live (Trưởng P.ĐT)</div>
-          <form asp-action="ApproveMigrationTpdt" method="post" class="d-flex gap-1">
-            <input name="soBienBan" value="@(Model.SoBienBanNghiemThu ?? "BB-NT-GOLIVE-2026-01")" class="form-control form-control-sm" placeholder="Số biên bản nghiệm thu *" disabled="@(!isTpdt || Model.MigrationLocked)" required />
-            <button type="submit" class="btn btn-sm btn-stu-teal text-nowrap" disabled="@(!isTpdt || Model.MigrationLocked)">Nghiệm thu</button>
-          </form>
-        </div>
-        <div class="col-lg-4">
-          <div class="fw-bold mb-1 text-danger">3. Khóa vĩnh viễn công cụ Migration (Admin IT)</div>
-          <form asp-action="LockMigration" method="post" class="d-flex gap-1">
-            <input name="soBienBan" value="@(Model.SoBienBanNghiemThu ?? "BB-NT-GOLIVE-2026-01")" class="form-control form-control-sm" placeholder="Số biên bản *" disabled="@(!isIt || Model.MigrationLocked)" required />
-            <button type="submit" class="btn btn-sm btn-danger text-nowrap fw-semibold" disabled="@(!isIt || Model.MigrationLocked)">
-              <i class="bi bi-lock-fill me-1"></i>Khóa vĩnh viễn
-            </button>
-          </form>
-        </div>
-      </div>
     </div>
-  </div>
 }
 else if (activeTab == "backups" && isIt)
 {
-  <div class="stu-card p-3 mb-3 small" style="background:#EFF6FF;border:1px solid #BFDBFE;">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <div>
-        <strong style="color:var(--stu-navy);"><i class="bi bi-clock-history text-primary me-1"></i>Lịch Sao lưu Tự động (NFR-03):</strong>
-        Full Backup hàng ngày lúc <strong>01:00 AM</strong> • Transaction Log Backup mỗi <strong>15 phút</strong> • Cam kết <strong>RPO ≤ 15 phút</strong>, <strong>RTO ≤ 2 giờ</strong>.
-      </div>
-      <span class="badge badge-soft-green"><i class="bi bi-check-circle-fill me-1"></i>Dịch vụ Backup đang hoạt động</span>
+    <div class="stu-card p-3 mb-3 small" style="background:#EFF6FF;border:1px solid #BFDBFE;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <strong style="color:var(--stu-navy);"><i class="bi bi-clock-history text-primary me-1"></i>Lịch Sao lưu Tự động (NFR-03):</strong>
+                Full Backup hàng ngày lúc <strong>01:00 AM</strong> • Transaction Log Backup mỗi <strong>15 phút</strong> • Cam kết <strong>RPO ≤ 15 phút</strong>, <strong>RTO ≤ 2 giờ</strong>.
+            </div>
+            <span class="badge badge-soft-green"><i class="bi bi-check-circle-fill me-1"></i>Dịch vụ Backup đang hoạt động</span>
+        </div>
     </div>
-  </div>
 
-  <div class="stu-card overflow-hidden">
-    <div class="stu-card-header" style="background:#F8FAFC;">
-      <span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Bản Sao lưu &amp; Phục hồi Cơ sở dữ liệu (Point-in-Time Recovery)</span>
-      <form asp-action="CreateBackup" method="post" class="d-inline-flex gap-2">
-        <select name="loaiSaoLuu" class="form-select form-select-sm" style="width:210px;">
-          <option value="FULL">Sao lưu đầy đủ (Full Backup)</option>
-          <option value="PRE_DKHP">Snapshot trước mở ĐKHP</option>
-          <option value="PRE_MERGE">Snapshot trước Ghép phách</option>
-        </select>
-        <button type="submit" class="btn btn-sm btn-stu-navy"><i class="bi bi-hdd-fill me-1"></i>Tạo bản sao lưu ngay</button>
-      </form>
+    <div class="stu-card overflow-hidden">
+        <div class="stu-card-header" style="background:#F8FAFC;">
+            <span class="fw-bold small" style="color:var(--stu-navy);">Danh sách Bản Sao lưu &amp; Phục hồi Cơ sở dữ liệu (Point-in-Time Recovery)</span>
+            <form asp-action="CreateBackup" method="post" class="d-inline-flex gap-2">
+                <select name="loaiSaoLuu" class="form-select form-select-sm" style="width:210px;">
+                    <option value="FULL">Sao lưu đầy đủ (Full Backup)</option>
+                    <option value="PRE_DKHP">Snapshot trước mở ĐKHP</option>
+                    <option value="PRE_MERGE">Snapshot trước Ghép phách</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-stu-navy"><i class="bi bi-hdd-fill me-1"></i>Tạo bản sao lưu ngay</button>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-stu mb-0">
+                <thead><tr><th>Tệp sao lưu</th><th>Loại sao lưu</th><th>Thời gian thực hiện</th><th>Người thực hiện</th><th class="text-end">Dung lượng</th><th class="text-center">Phục hồi</th></tr></thead>
+                <tbody>
+                    @foreach (var bk in Model.Backups)
+                    {
+                        <tr>
+                            <td><strong>@bk.TenBanSaoLuu</strong></td>
+                            <td><span class="badge badge-soft-blue">@bk.LoaiSaoLuu</span></td>
+                            <td class="small">@bk.ThoiGian</td>
+                            <td class="small text-muted">@bk.NguoiThucHien</td>
+                            <td class="text-end fw-semibold">@bk.DungLuong</td>
+                            <td class="text-center">
+                                <form asp-action="RestoreBackup" method="post" class="d-inline" onsubmit="return confirm('Xác nhận phục hồi cơ sở dữ liệu về bản sao lưu @bk.TenBanSaoLuu?');">
+                                    <input type="hidden" name="backupId" value="@bk.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;"><i class="bi bi-arrow-counterclockwise me-1"></i>Phục hồi</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
-    <div class="table-responsive">
-      <table class="table table-sm table-stu mb-0">
-        <thead><tr><th>Tệp sao lưu</th><th>Loại sao lưu</th><th>Thời gian thực hiện</th><th>Người thực hiện</th><th class="text-end">Dung lượng</th><th class="text-center">Phục hồi</th></tr></thead>
-        <tbody>
-          @foreach (var bk in Model.Backups)
-          {
-            <tr>
-              <td><strong>@bk.TenBanSaoLuu</strong></td>
-              <td><span class="badge badge-soft-blue">@bk.LoaiSaoLuu</span></td>
-              <td class="small">@bk.ThoiGian</td>
-              <td class="small text-muted">@bk.NguoiThucHien</td>
-              <td class="text-end fw-semibold">@bk.DungLuong</td>
-              <td class="text-center">
-                <form asp-action="RestoreBackup" method="post" class="d-inline" onsubmit="return confirm('Xác nhận phục hồi cơ sở dữ liệu về bản sao lưu @bk.TenBanSaoLuu?');">
-                  <input type="hidden" name="backupId" value="@bk.Id" />
-                  <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;"><i class="bi bi-arrow-counterclockwise me-1"></i>Phục hồi</button>
-                </form>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </div>
 }
 
 <!-- Modal Nạp CBNV mới -->
 <div class="modal fade" id="addStaffModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <form asp-action="CreateStaff" method="post" class="modal-content">
-      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Cấp tài khoản Cán bộ nhân viên</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body small">
-        <div class="row g-2 mb-2">
-          <div class="col-5"><label class="form-label fw-semibold">Mã CBNV *</label><input name="maCBNV" class="form-control form-control-sm" placeholder="VD: GVK_KT" required /></div>
-          <div class="col-7"><label class="form-label fw-semibold">Họ và tên *</label><input name="hoTen" class="form-control form-control-sm" required /></div>
-        </div>
-        <div class="mb-2"><label class="form-label fw-semibold">Email trường (@@stu.edu.vn) *</label><input type="email" name="email" class="form-control form-control-sm" required /></div>
-        <div class="row g-2 mb-2">
-          <div class="col-6"><label class="form-label fw-semibold">Phòng ban *</label><input name="phongBan" class="form-control form-control-sm" required /></div>
-          <div class="col-6"><label class="form-label fw-semibold">Chức danh</label><input name="chucDanh" class="form-control form-control-sm" value="Chuyên viên" /></div>
-        </div>
-        <div class="row g-2">
-          <div class="col-7">
-            <label class="form-label fw-semibold">Vai trò hệ thống *</label>
-            <select name="role" class="form-select form-select-sm">
-              <option value="ROLE_DAOTAO_CV">Chuyên viên Phòng Đào tạo</option>
-              <option value="ROLE_GIAOVUKHOA">Giáo vụ Khoa</option>
-              <option value="ROLE_KETOAN">Phòng Kế toán</option>
-              <option value="ROLE_CTSV">Phòng Công tác Sinh viên</option>
-              <option value="ROLE_DAOTAO_TRUONG">Trưởng Phòng Đào tạo</option>
-              <option value="ROLE_BANGIAMHIEU">Ban Giám hiệu</option>
-              <option value="ROLE_ADMIN_IT">Trung tâm CNTT</option>
-            </select>
-          </div>
-          <div class="col-5"><label class="form-label fw-semibold">Mã Khoa (nếu GVK)</label><input name="maKhoa" class="form-control form-control-sm" placeholder="CNTT / QTKD" /></div>
-        </div>
-      </div>
-      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Cấp tài khoản</button></div>
-    </form>
-  </div>
+    <div class="modal-dialog modal-dialog-centered">
+        <form asp-action="CreateStaff" method="post" class="modal-content">
+            <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Cấp tài khoản Cán bộ nhân viên</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body small">
+                <div class="row g-2 mb-2">
+                    <div class="col-5"><label class="form-label fw-semibold">Mã CBNV *</label><input name="maCBNV" class="form-control form-control-sm" placeholder="VD: GVK_KT" required /></div>
+                    <div class="col-7"><label class="form-label fw-semibold">Họ và tên *</label><input name="hoTen" class="form-control form-control-sm" required /></div>
+                </div>
+                <div class="mb-2"><label class="form-label fw-semibold">Email trường (@@stu.edu.vn) *</label><input type="email" name="email" class="form-control form-control-sm" required /></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label fw-semibold">Phòng ban *</label><input name="phongBan" class="form-control form-control-sm" required /></div>
+                    <div class="col-6"><label class="form-label fw-semibold">Chức danh</label><input name="chucDanh" class="form-control form-control-sm" value="Chuyên viên" /></div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-7">
+                        <label class="form-label fw-semibold">Vai trò hệ thống *</label>
+                        <select name="role" class="form-select form-select-sm">
+                            <option value="ROLE_DAOTAO_CV">Chuyên viên Phòng Đào tạo</option>
+                            <option value="ROLE_GIAOVUKHOA">Giáo vụ Khoa</option>
+                            <option value="ROLE_KETOAN">Phòng Kế toán</option>
+                            <option value="ROLE_CTSV">Phòng Công tác Sinh viên</option>
+                            <option value="ROLE_DAOTAO_TRUONG">Trưởng Phòng Đào tạo</option>
+                            <option value="ROLE_BANGIAMHIEU">Ban Giám hiệu</option>
+                            <option value="ROLE_ADMIN_IT">Trung tâm CNTT</option>
+                        </select>
+                    </div>
+                    <div class="col-5"><label class="form-label fw-semibold">Mã Khoa (nếu GVK)</label><input name="maKhoa" class="form-control form-control-sm" placeholder="CNTT / QTKD" /></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Cấp tài khoản</button></div>
+        </form>
+    </div>
 </div>
 
 <!-- Modal Gán đa vai trò kiêm nhiệm (Hỗ trợ cả CBNV & Giảng viên) -->
 <div class="modal fade" id="multiRoleModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <form asp-action="UpdateStaffRoles" method="post" class="modal-content">
-      <div class="modal-header" style="background:var(--stu-blue);color:#FFF;"><h6 class="modal-title fw-bold">Gán đa vai trò kiêm nhiệm (CBNV &amp; Giảng viên)</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body small">
-        <div class="mb-2">
-          <label class="form-label fw-semibold">Chọn tài khoản cán bộ hoặc giảng viên *</label>
-          <select name="maTaiKhoan" class="form-select form-select-sm">
-            <optgroup label="Cán bộ nhân viên phòng ban">
-              @foreach (var s in Model.Staffs) { <option value="@s.MaCBNV">@s.MaCBNV – @s.HoTen (@s.PhongBan)</option> }
-            </optgroup>
-            <optgroup label="Giảng viên kiêm nhiệm quản trị (VD: GV + Trưởng P.ĐT / BGH / CVHT)">
-              @foreach (var g in Model.Lecturers) { <option value="@g.MaGV">@g.MaGV – @g.HoTen (Khoa @g.MaKhoa)</option> }
-            </optgroup>
-          </select>
-        </div>
-        <label class="form-label fw-semibold">Chọn các vai trò kiêm nhiệm (Giữ Ctrl để chọn nhiều) *</label>
-        <select name="roles" multiple class="form-select form-select-sm" size="7" required>
-          @foreach (var r in Model.Roles.Where(x => x.MaRole != "ROLE_SINHVIEN"))
-          {
-            <option value="@r.MaRole">@r.TenVaiTro (@r.MaRole)</option>
-          }
-        </select>
-      </div>
-      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-blue">Lưu phân quyền</button></div>
-    </form>
-  </div>
+    <div class="modal-dialog modal-dialog-centered">
+        <form asp-action="UpdateStaffRoles" method="post" class="modal-content">
+            <div class="modal-header" style="background:var(--stu-blue);color:#FFF;"><h6 class="modal-title fw-bold">Gán đa vai trò kiêm nhiệm (CBNV &amp; Giảng viên)</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body small">
+                <div class="mb-2">
+                    <label class="form-label fw-semibold">Chọn tài khoản cán bộ hoặc giảng viên *</label>
+                    <select name="maTaiKhoan" class="form-select form-select-sm">
+                        <optgroup label="Cán bộ nhân viên phòng ban">
+                            @foreach (var s in Model.Staffs)
+                            {
+                                <option value="@s.MaCBNV">@s.MaCBNV – @s.HoTen (@s.PhongBan)</option>
+                            }
+                        </optgroup>
+                        <optgroup label="Giảng viên kiêm nhiệm quản trị (VD: GV + Trưởng P.ĐT / BGH / CVHT)">
+                            @foreach (var g in Model.Lecturers)
+                            {
+                                <option value="@g.MaGV">@g.MaGV – @g.HoTen (Khoa @g.MaKhoa)</option>
+                            }
+                        </optgroup>
+                    </select>
+                </div>
+                <label class="form-label fw-semibold">Chọn các vai trò kiêm nhiệm (Giữ Ctrl để chọn nhiều) *</label>
+                <select name="roles" multiple class="form-select form-select-sm" size="7" required>
+                    @foreach (var r in Model.Roles.Where(x => x.MaRole != "ROLE_SINHVIEN"))
+                    {
+                        <option value="@r.MaRole">@r.TenVaiTro (@r.MaRole)</option>
+                    }
+                </select>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-blue">Lưu phân quyền</button></div>
+        </form>
+    </div>
 </div>
 
 <!-- Modal Tạo Vai trò mới -->
 <div class="modal fade" id="createRoleModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <form asp-action="CreateRole" method="post" class="modal-content">
-      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Tạo Nhóm Vai trò mới</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body small">
-        <div class="mb-2"><label class="form-label fw-semibold">Mã vai trò *</label><input name="maRole" class="form-control form-control-sm" placeholder="VD: ROLE_THANHTRA" required /></div>
-        <div class="mb-2"><label class="form-label fw-semibold">Tên vai trò hiển thị *</label><input name="tenVaiTro" class="form-control form-control-sm" placeholder="VD: Ban Thanh tra Đào tạo" required /></div>
-        <div><label class="form-label fw-semibold">Mô tả phạm vi</label><textarea name="moTa" rows="2" class="form-control form-control-sm" placeholder="Mô tả chức năng của vai trò..."></textarea></div>
-      </div>
-      <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Tạo vai trò</button></div>
-    </form>
-  </div>
+    <div class="modal-dialog modal-dialog-centered">
+        <form asp-action="CreateRole" method="post" class="modal-content">
+            <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold">Tạo Nhóm Vai trò mới</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body small">
+                <div class="mb-2"><label class="form-label fw-semibold">Mã vai trò *</label><input name="maRole" class="form-control form-control-sm" placeholder="VD: ROLE_THANHTRA" required /></div>
+                <div class="mb-2"><label class="form-label fw-semibold">Tên vai trò hiển thị *</label><input name="tenVaiTro" class="form-control form-control-sm" placeholder="VD: Ban Thanh tra Đào tạo" required /></div>
+                <div><label class="form-label fw-semibold">Mô tả phạm vi</label><textarea name="moTa" rows="2" class="form-control form-control-sm" placeholder="Mô tả chức năng của vai trò..."></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-sm btn-stu-navy">Tạo vai trò</button></div>
+        </form>
+    </div>
 </div>
 
 <!-- Modal JSON Diff 2 cột cho AUDIT_LOG -->
 <div class="modal fade" id="auditDiffModal" tabindex="-1">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold" id="diffTitle">So sánh Dữ liệu Trước – Sau</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body small">
-        <div class="row g-3">
-          <div class="col-md-6">
-            <div class="fw-bold text-danger mb-1"><i class="bi bi-dash-circle me-1"></i>Dữ liệu Trước khi thay đổi (DuLieuCu)</div>
-            <pre id="diffBefore" class="p-3 border border-danger-subtle rounded bg-danger-subtle bg-opacity-25 mb-0" style="white-space:pre-wrap;min-height:130px;font-size:12px;"></pre>
-          </div>
-          <div class="col-md-6">
-            <div class="fw-bold text-success mb-1"><i class="bi bi-plus-circle me-1"></i>Dữ liệu Sau khi thay đổi (DuLieuMoi)</div>
-            <pre id="diffAfter" class="p-3 border border-success-subtle rounded bg-success-subtle bg-opacity-25 mb-0" style="white-space:pre-wrap;min-height:130px;font-size:12px;"></pre>
-          </div>
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background:var(--stu-navy);color:#FFF;"><h6 class="modal-title fw-bold" id="diffTitle">So sánh Dữ liệu Trước – Sau</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body small">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="fw-bold text-danger mb-1"><i class="bi bi-dash-circle me-1"></i>Dữ liệu Trước khi thay đổi (DuLieuCu)</div>
+                        <pre id="diffBefore" class="p-3 border border-danger-subtle rounded bg-danger-subtle bg-opacity-25 mb-0" style="white-space:pre-wrap;min-height:130px;font-size:12px;"></pre>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="fw-bold text-success mb-1"><i class="bi bi-plus-circle me-1"></i>Dữ liệu Sau khi thay đổi (DuLieuMoi)</div>
+                        <pre id="diffAfter" class="p-3 border border-success-subtle rounded bg-success-subtle bg-opacity-25 mb-0" style="white-space:pre-wrap;min-height:130px;font-size:12px;"></pre>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
     </div>
-  </div>
 </div>
 
 @section Scripts {
-<script>
-  function toggleAllPerms(state) {
-    document.querySelectorAll('.perm-chk').forEach(cb => cb.checked = state);
-  }
-  function formatMaybeJson(txt) {
-    if (!txt) return '(Trống)';
-    try { return JSON.stringify(JSON.parse(txt), null, 2); } catch (e) { return txt; }
-  }
-  function openDiffModal(btn) {
-    document.getElementById('diffTitle').textContent = 'So sánh Audit Log ' + btn.dataset.title;
-    document.getElementById('diffBefore').textContent = formatMaybeJson(btn.dataset.before);
-    document.getElementById('diffAfter').textContent = formatMaybeJson(btn.dataset.after);
-    new bootstrap.Modal(document.getElementById('auditDiffModal')).show();
-  }
-</script>
+    <script>
+        function toggleAllPerms(state) {
+            document.querySelectorAll('.perm-chk').forEach(cb => cb.checked = state);
+        }
+        function formatMaybeJson(txt) {
+            if (!txt) return '(Trống)';
+            try { return JSON.stringify(JSON.parse(txt), null, 2); } catch (e) { return txt; }
+        }
+        function openDiffModal(btn) {
+            document.getElementById('diffTitle').textContent = 'So sánh Audit Log ' + btn.dataset.title;
+            document.getElementById('diffBefore').textContent = formatMaybeJson(btn.dataset.before);
+            document.getElementById('diffAfter').textContent = formatMaybeJson(btn.dataset.after);
+            new bootstrap.Modal(document.getElementById('auditDiffModal')).show();
+        }
+    </script>
 }

@@ -68,7 +68,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const avatarGuid = (sv.anhTheGuid || "").trim();
   const CFG = window.STU.CONFIG;
   const session = API.getSession();
-  if (avatarGuid && !CFG.USE_MOCK && session?.token) {
+  if (avatarGuid && session?.token) {
     const imgEl = document.getElementById("pf-avatar-img");
     const placeholderEl = document.getElementById("pf-avatar-placeholder");
     if (imgEl && placeholderEl) {

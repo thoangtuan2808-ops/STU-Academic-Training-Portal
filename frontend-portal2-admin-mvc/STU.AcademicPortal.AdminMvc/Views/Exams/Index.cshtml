@@ -172,7 +172,7 @@ else if (activeTab == "nominations")
                             @if (isGvk)
                             {
                                 <td class="text-center">
-                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" style="font-size:11.5px;" onclick="document.getElementById('nomMaLhp').value='@n.MaLHP';document.getElementById('nomMaLhp').focus();">Sửa đề cử</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 me-1 btn-edit-nom" style="font-size:11.5px;" data-lhp="@n.MaLHP">Sửa đề cử</button>
                                     @if (!n.DaBanGiaoDeThi)
                                     {
                                         <form asp-action="ConfirmPaperHandover" method="post" class="d-inline">
@@ -229,22 +229,30 @@ else
                             </td>
                             <td class="text-center"><span class="badge @(a.TrangThaiPK.Contains("Chờ")?"badge-soft-warn":"badge-soft-green")">@a.TrangThaiPK</span></td>
                             <td class="text-center">
-                                @if (a.TrangThaiPK == "Chờ chấm phúc khảo" && (isPdt || isGvk))
-                                {
-                                    <form asp-action="ProcessAppeal" method="post" class="d-inline-flex gap-1 align-items-center">
-                                        <input type="hidden" name="maDonPK" value="@a.MaDonPK" />
-                                        <input type="number" step="0.1" min="0" max="10" name="diemMoi" value="@a.DiemCu.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-center" style="width:64px;" required />
-                                        <input name="ghiChu" class="form-control form-control-sm" style="width:140px;" placeholder="Ghi chú biên bản..." />
-                                        <button type="submit" class="btn btn-sm btn-stu-teal py-1 px-2" style="font-size:11px;">Cập nhật</button>
-                                    </form>
-                                }
-                                else if (isPdt && a.DiemMoi.HasValue && a.DiemMoi.Value != a.DiemCu)
-                                {
-                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
-                                            onclick="prefillUnlock('@a.MaSV','@a.MaLHP','CK','@a.DiemCu.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)','@a.DiemMoi.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)',@a.MaDonPK,'Điều chỉnh điểm thi cuối kỳ theo kết quả phúc khảo đơn #@a.MaDonPK')">
-                                        Lập Tờ trình sửa điểm
-                                    </button>
-                                }
+                                <div class="d-flex flex-column gap-1 align-items-center">
+                                    @if (a.TrangThaiPK == "Chờ chấm phúc khảo" && (isPdt || isGvk))
+                                    {
+                                        <form asp-action="ProcessAppeal" method="post" class="d-inline-flex gap-1 align-items-center">
+                                            <input type="hidden" name="maDonPK" value="@a.MaDonPK" />
+                                            <input type="number" step="0.1" min="0" max="10" name="diemMoi" value="@((a.DiemMoi ?? a.DiemCu).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))" class="form-control form-control-sm text-center" style="width:64px;" required />
+                                            <input name="ghiChu" class="form-control form-control-sm" style="width:140px;" placeholder="Ghi chú biên bản..." />
+                                            <button type="submit" class="btn btn-sm btn-stu-teal py-1 px-2" style="font-size:11px;">Cập nhật</button>
+                                        </form>
+                                    }
+                                    @if (isPdt && a.TrangThaiPK == "Chờ chấm phúc khảo" && a.DiemMoi.HasValue && a.DiemMoi.Value != a.DiemCu)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-prefill-unlock" style="font-size:11px;"
+                                                data-msv="@a.MaSV"
+                                                data-lhp="@a.MaLHP"
+                                                data-loai="CK"
+                                                data-dcu="@a.DiemCu.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-dmoi="@a.DiemMoi.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-donid="@a.MaDonPK"
+                                                data-lydo="@($"Điều chỉnh điểm thi cuối kỳ theo kết quả phúc khảo đơn #{a.MaDonPK}")">
+                                            <i class="bi bi-unlock me-1"></i>Lập Tờ trình sửa điểm
+                                        </button>
+                                    }
+                                </div>
                             </td>
                         </tr>
                     }
@@ -287,6 +295,30 @@ else
 
 @section Scripts {
 <script>
+  document.addEventListener('click', function (e) {
+    var editBtn = e.target.closest('.btn-edit-nom');
+    if (editBtn) {
+      var input = document.getElementById('nomMaLhp');
+      if (input) {
+        input.value = editBtn.dataset.lhp || '';
+        input.focus();
+      }
+      return;
+    }
+    var ulBtn = e.target.closest('.btn-prefill-unlock');
+    if (ulBtn) {
+      prefillUnlock(
+        ulBtn.dataset.msv || '',
+        ulBtn.dataset.lhp || '',
+        ulBtn.dataset.loai || 'CK',
+        ulBtn.dataset.dcu || '',
+        ulBtn.dataset.dmoi || '',
+        ulBtn.dataset.donid || '',
+        ulBtn.dataset.lydo || ''
+      );
+    }
+  });
+
   function prefillUnlock(msv, lhp, loai, dCu, dMoi, donId, lyDo) {
     document.getElementById('ulMaSv').value = msv;
     document.getElementById('ulMaLhp').value = lhp;

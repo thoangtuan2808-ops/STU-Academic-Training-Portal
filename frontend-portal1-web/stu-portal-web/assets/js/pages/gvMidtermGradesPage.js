@@ -153,29 +153,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const submitBtn = unlockForm.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
-      let res;
-      if (window.STU.CONFIG.USE_MOCK) {
-        res = await API.post("/grade-appeals/unlock-requests", {
-          maDK_KQHT: Number(document.getElementById("ul-madk").value),
-          maLHP: currentClass.maLHP,
-          maSV: document.getElementById("ul-masv").value,
-          loaiDiemSua: document.getElementById("ul-type").value,
-          diemCu: Number(document.getElementById("ul-old-val").value),
-          diemDeXuat: Number(document.getElementById("ul-new-val").value),
-          lyDoSuaDiem: document.getElementById("ul-reason").value,
-          files: selectedFiles.length ? selectedFiles.map((f) => f.name) : ["minhchung_baithi_1.jpg"]
-        });
-      } else {
-        const fd = new FormData();
-        fd.append("maDK_KQHT", document.getElementById("ul-madk").value);
-        fd.append("maLHP", currentClass.maLHP);
-        fd.append("maSV", document.getElementById("ul-masv").value);
-        fd.append("loaiDiemSua", document.getElementById("ul-type").value);
-        fd.append("diemDeXuat", document.getElementById("ul-new-val").value);
-        fd.append("lyDoSuaDiem", document.getElementById("ul-reason").value.trim());
-        selectedFiles.forEach((f) => fd.append("files", f));
-        res = await API.postForm("/grade-appeals/unlock-requests", fd);
-      }
+      const fd = new FormData();
+      fd.append("maDK_KQHT", document.getElementById("ul-madk").value);
+      fd.append("maLHP", currentClass.maLHP);
+      fd.append("maSV", document.getElementById("ul-masv").value);
+      fd.append("loaiDiemSua", document.getElementById("ul-type").value);
+      fd.append("diemDeXuat", document.getElementById("ul-new-val").value);
+      fd.append("lyDoSuaDiem", document.getElementById("ul-reason").value.trim());
+      selectedFiles.forEach((f) => fd.append("files", f));
+      const res = await API.postForm("/grade-appeals/unlock-requests", fd);
       if (!res.success) { U.showToast(res.message, "danger"); return; }
       U.showToast(res.message, "success", "Đã gửi tờ trình");
       unlockForm.reset();

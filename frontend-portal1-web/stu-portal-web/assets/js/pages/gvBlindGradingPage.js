@@ -162,29 +162,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Export real BM-EXAM-02.xlsx (5 anonymous columns) via Java Core API
   document.getElementById("btn-export-bm02").addEventListener("click", async () => {
     if (!activeBag) return;
-    if (!window.STU.CONFIG.USE_MOCK) {
-      await API.downloadFile(
-        `/exams/bags/${encodeURIComponent(activeBag.maTuiBaiThi)}/grades/export`,
-        `BM-EXAM-02_${activeBag.maTuiBaiThi}.xlsx`,
-        false
-      );
-      return;
-    }
-    const header = "STT,MaTuiBaiThi,SoPhachAnDanh,DiemThiPhach,GhiChuBaiThi\n";
-    const body = activeBag.items.map((it) => `${it.stt},${it.maTuiBaiThi},${it.soPhachAnDanh},${it.vangThi ? "VANG" : (it.diemThiPhach ?? "")},"${(it.ghiChuBaiThi || "").replace(/"/g, '""')}"`).join("\n");
-    const blob = new Blob(["\uFEFF" + header + body], { type: "text/csv;charset=utf-8;" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `BangChamPhach_${activeBag.maTuiBaiThi}_AnDanh.csv`;
-    a.click();
-    U.showToast("Đã xuất tệp bảng chấm phách ẩn danh.", "info", "Xuất tệp");
-  });
-
-  // Optional cross-check
-  document.getElementById("btn-test-br13")?.addEventListener("click", async () => {
-    const otherBag = user.maTaiKhoan === "GV0142" ? "TUI_261_CS315_01" : "TUI_261_CS301_01";
-    const res = await API.get(`/exams/bags/${otherBag}/grades`);
-    U.showToast(res.message, "danger", `${res.code} (HTTP ${res.status})`);
+    await API.downloadFile(
+      `/exams/bags/${encodeURIComponent(activeBag.maTuiBaiThi)}/grades/export`,
+      `BM-EXAM-02_${activeBag.maTuiBaiThi}.xlsx`,
+      false
+    );
   });
 
   await loadBags();

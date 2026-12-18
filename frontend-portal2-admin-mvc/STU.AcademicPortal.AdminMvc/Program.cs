@@ -43,18 +43,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 builder.Services.AddAuthorization();
 
-if (apiOptions.UseMockMode)
+builder.Services.AddHttpClient<IJavaCoreApiClient, JavaCoreApiClient>(client =>
 {
-    builder.Services.AddSingleton<IJavaCoreApiClient, MockJavaCoreApiClient>();
-}
-else
-{
-    builder.Services.AddHttpClient<IJavaCoreApiClient, JavaCoreApiClient>(client =>
-    {
-        client.BaseAddress = new Uri(apiOptions.BaseUrl.TrimEnd('/') + "/");
-        client.Timeout = TimeSpan.FromSeconds(apiOptions.TimeoutSeconds > 0 ? apiOptions.TimeoutSeconds : 30);
-    });
-}
+    client.BaseAddress = new Uri(apiOptions.BaseUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(apiOptions.TimeoutSeconds > 0 ? apiOptions.TimeoutSeconds : 30);
+});
 
 var app = builder.Build();
 

@@ -262,7 +262,7 @@ public final class AppConfig {
     }
 
     public String getVietQrAccountName() {
-        return get("vietqr.accountName", "STU_VIETQR_ACCOUNT_NAME", "TRUONG DAI HOC CONG NGHE SAI GON");
+        return get("vietqr.accountName", "STU_VIETQR_ACCOUNT_NAME", "UNIVERSITY PORTAL");
     }
 
     // ---- Background Scheduler ----

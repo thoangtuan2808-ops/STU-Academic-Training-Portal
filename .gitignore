@@ -14,6 +14,13 @@ backend-java-api/target/
 # Private Storage (ảnh thẻ, PDF, biên lai VietQR, backup CSDL)
 private-storage/
 
+# Báo cáo Word nặng, ảnh chụp/sơ đồ báo cáo & dữ liệu import cục bộ (không đẩy lên repo source)
+docs/BaoCao_*.docx
+docs/demo-viva/
+docs/diagrams/
+docs/report-diagrams/
+data-import/
+
 # OS / Editor
 Thumbs.db
 .DS_Store

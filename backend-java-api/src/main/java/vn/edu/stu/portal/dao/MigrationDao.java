@@ -41,6 +41,32 @@ public class MigrationDao {
     // ==================== STEP 1: Master Data & Curricula ====================
     public void upsertStep1CurriculumItem(Connection conn, String maCTK, String maNganh, String nienKhoa,
                                           String maMonHoc, int soTinChi, String tenMonHoc) throws SQLException {
+        int safeCredits = Math.max(1, soTinChi);
+        upsertStep1CurriculumItem(
+                conn,
+                maCTK,
+                maNganh,
+                nienKhoa,
+                maMonHoc,
+                safeCredits,
+                tenMonHoc,
+                1,
+                "Bắt buộc",
+                safeCredits * 15,
+                0,
+                new BigDecimal("1.00"),
+                "20-30-50",
+                false,
+                false
+        );
+    }
+
+    public void upsertStep1CurriculumItem(Connection conn, String maCTK, String maNganh, String nienKhoa,
+                                          String maMonHoc, int soTinChi, String tenMonHoc,
+                                          int hocKyDuKien, String loaiHocPhan,
+                                          int soTietLT, int soTietTH,
+                                          BigDecimal heSoHocPhi, String tyTrongQtGkCk,
+                                          boolean coTienQuyetKL, boolean coMonThayTheTN) throws SQLException {
         // Verify NGANH exists and fetch MaKhoa
         String maKhoa = null;
         try (PreparedStatement ps = conn.prepareStatement("SELECT MaKhoa FROM dbo.NGANH WHERE MaNganh = ?")) {
@@ -55,6 +81,21 @@ public class MigrationDao {
             throw AppException.of(ErrorCodes.ERR_VAL_001, "Ngành đào tạo [" + maNganh + "] chưa tồn tại trong danh mục NGANH.");
         }
 
+        int safeCredits = Math.max(1, soTinChi);
+        int safeLt = Math.max(0, soTietLT);
+        int safeTh = Math.max(0, soTietTH);
+        if (safeLt + safeTh <= 0) {
+            safeLt = safeCredits * 15;
+            safeTh = 0;
+        }
+        BigDecimal safeHeSo = (heSoHocPhi == null || heSoHocPhi.compareTo(BigDecimal.ONE) < 0)
+                ? new BigDecimal("1.00")
+                : heSoHocPhi.setScale(2, RoundingMode.HALF_UP);
+        String safeTyTrong = (tyTrongQtGkCk == null || tyTrongQtGkCk.isBlank()) ? "20-30-50" : tyTrongQtGkCk.trim();
+        int safeHocKy = (hocKyDuKien >= 1 && hocKyDuKien <= 12) ? hocKyDuKien : 1;
+        String safeLoaiHp = "Tự chọn".equals(loaiHocPhan) ? "Tự chọn" : "Bắt buộc";
+        boolean hasTenMon = tenMonHoc != null && !tenMonHoc.isBlank();
+
         // Ensure CHUONG_TRINH_KHUNG exists
         if (!exists(conn, "SELECT TOP (1) 1 FROM dbo.CHUONG_TRINH_KHUNG WHERE MaCTK = ?", maCTK)) {
             String insCtk = "INSERT INTO dbo.CHUONG_TRINH_KHUNG "
@@ -68,22 +109,52 @@ public class MigrationDao {
             }
         }
 
-        // Ensure MON_HOC exists
+        // Idempotent Upsert MON_HOC
         if (!exists(conn, "SELECT TOP (1) 1 FROM dbo.MON_HOC WHERE MaMonHoc = ?", maMonHoc)) {
             String insMh = "INSERT INTO dbo.MON_HOC "
                     + "(MaMonHoc, MaKhoa, TenMonHoc, SoTinChi, SoTietLT, SoTietTH, HeSoHocPhi, TyTrongQT_GK_CK, TrangThai) "
-                    + "VALUES (?, ?, ?, ?, ?, 15, 1.00, '20-30-50', N'Đang áp dụng')";
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, N'Đang áp dụng')";
             try (PreparedStatement ps = conn.prepareStatement(insMh)) {
                 ps.setString(1, maMonHoc);
                 ps.setString(2, maKhoa);
-                ps.setNString(3, (tenMonHoc == null || tenMonHoc.isBlank()) ? ("Học phần " + maMonHoc) : tenMonHoc);
-                ps.setInt(4, Math.max(1, soTinChi));
-                ps.setInt(5, Math.max(15, soTinChi * 15));
+                ps.setNString(3, hasTenMon ? tenMonHoc.trim() : ("Học phần " + maMonHoc));
+                ps.setInt(4, safeCredits);
+                ps.setInt(5, safeLt);
+                ps.setInt(6, safeTh);
+                ps.setBigDecimal(7, safeHeSo);
+                ps.setString(8, safeTyTrong);
+                ps.executeUpdate();
+            }
+        } else if (hasTenMon) {
+            String updMh = "UPDATE dbo.MON_HOC "
+                    + "SET TenMonHoc = ?, SoTinChi = ?, SoTietLT = ?, SoTietTH = ?, HeSoHocPhi = ?, TyTrongQT_GK_CK = ? "
+                    + "WHERE MaMonHoc = ?";
+            try (PreparedStatement ps = conn.prepareStatement(updMh)) {
+                ps.setNString(1, tenMonHoc.trim());
+                ps.setInt(2, safeCredits);
+                ps.setInt(3, safeLt);
+                ps.setInt(4, safeTh);
+                ps.setBigDecimal(5, safeHeSo);
+                ps.setString(6, safeTyTrong);
+                ps.setString(7, maMonHoc);
+                ps.executeUpdate();
+            }
+        } else {
+            String updMhNoName = "UPDATE dbo.MON_HOC "
+                    + "SET SoTinChi = ?, SoTietLT = ?, SoTietTH = ?, HeSoHocPhi = ?, TyTrongQT_GK_CK = ? "
+                    + "WHERE MaMonHoc = ?";
+            try (PreparedStatement ps = conn.prepareStatement(updMhNoName)) {
+                ps.setInt(1, safeCredits);
+                ps.setInt(2, safeLt);
+                ps.setInt(3, safeTh);
+                ps.setBigDecimal(4, safeHeSo);
+                ps.setString(5, safeTyTrong);
+                ps.setString(6, maMonHoc);
                 ps.executeUpdate();
             }
         }
 
-        // Upsert CT_CHUONG_TRINH_KHUNG
+        // Idempotent Upsert CT_CHUONG_TRINH_KHUNG
         boolean ctExists;
         try (PreparedStatement ps = conn.prepareStatement(
                 "SELECT TOP (1) 1 FROM dbo.CT_CHUONG_TRINH_KHUNG WHERE MaCTK = ? AND MaMonHoc = ?")) {
@@ -96,9 +167,26 @@ public class MigrationDao {
         if (!ctExists) {
             try (PreparedStatement ps = conn.prepareStatement(
                     "INSERT INTO dbo.CT_CHUONG_TRINH_KHUNG (MaCTK, MaMonHoc, HocKyDuKien, LoaiHocPhan, CoTienQuyetKL, CoMonThayTheTN) "
-                            + "VALUES (?, ?, 1, N'Bắt buộc', 0, 0)")) {
+                            + "VALUES (?, ?, ?, ?, ?, ?)")) {
                 ps.setString(1, maCTK);
                 ps.setString(2, maMonHoc);
+                ps.setInt(3, safeHocKy);
+                ps.setNString(4, safeLoaiHp);
+                ps.setBoolean(5, coTienQuyetKL);
+                ps.setBoolean(6, coMonThayTheTN);
+                ps.executeUpdate();
+            }
+        } else {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE dbo.CT_CHUONG_TRINH_KHUNG "
+                            + "SET HocKyDuKien = ?, LoaiHocPhan = ?, CoTienQuyetKL = ?, CoMonThayTheTN = ? "
+                            + "WHERE MaCTK = ? AND MaMonHoc = ?")) {
+                ps.setInt(1, safeHocKy);
+                ps.setNString(2, safeLoaiHp);
+                ps.setBoolean(3, coTienQuyetKL);
+                ps.setBoolean(4, coMonThayTheTN);
+                ps.setString(5, maCTK);
+                ps.setString(6, maMonHoc);
                 ps.executeUpdate();
             }
         }

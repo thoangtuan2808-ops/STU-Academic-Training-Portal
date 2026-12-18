@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using STU.AcademicPortal.AdminMvc.Models;
@@ -41,7 +42,10 @@ public class SystemAdminController : Controller
             : selectedRole;
         ViewBag.AuditKeyword = auditKeyword ?? "";
         ViewBag.AuditAction = auditAction ?? "ALL";
-
+        if (TempData["StaffImportResultJson"] is string staffImportJson)
+        {
+            ViewBag.StaffImportResult = JsonSerializer.Deserialize<ImportPartialResultDto>(staffImportJson);
+        }
         return View(vm);
     }
 
@@ -90,8 +94,20 @@ public class SystemAdminController : Controller
 
         var payload = await UploadFilePayload.FromFormFileAsync(xlsxFile);
         var res = await _api.ImportStaffPartialCommitAsync(User.Identity?.Name ?? "", payload!);
-        TempData[res.Success ? "Success" : "Error"] = res.Message;
+        if (res.Success && res.Data != null)
+        {
+            TempData["StaffImportResultJson"] = JsonSerializer.Serialize(res.Data);
+            if (res.Data.SuccessRows == 0 && res.Data.ErrorRows > 0)
+                TempData["Error"] = res.Message;
+            else
+                TempData["Success"] = res.Message;
+        }
+        else
+        {
+            TempData["Error"] = res.Message;
+        }
         return RedirectToAction("Index", new { tab = "staff" });
+        
     }
 
     [HttpPost, Authorize(Roles = "ROLE_ADMIN_IT")]
@@ -137,16 +153,31 @@ public class SystemAdminController : Controller
     [HttpGet]
     public IActionResult DownloadMigrationTemplate(int stepNumber)
     {
-        var (sheet, headers, row) = stepNumber switch
+        var (sheet, headers, rows) = stepNumber switch
         {
-            1 => ("B1_DanhMuc_CTK", new[] { "MaCTK", "MaNganh", "NienKhoa", "MaMonHoc", "SoTinChi" }, new[] { "CTK_CNTT_K23", "CNTT", "D23", "CS301", "3" }),
-            2 => ("B2_HoSo_SV", new[] { "MaSV", "HoTen", "EmailTruong", "MaLopHC", "MaCTK", "TrangThaiHocVu" }, new[] { "DH52309901", "Nguyễn Văn Mẫu", "dh52309901@student.stu.edu.vn", "D23_TH01", "CTK_CNTT_K23", "Đang học" }),
-            3 => ("B3_LichSu_Diem", new[] { "MaSV", "MaHocKy", "MaMonHoc", "DiemQT", "DiemGK", "DiemCK", "DiemTongKet" }, new[] { "DH52309901", "HK1_2324", "CS101", "8.5", "8.0", "8.5", "8.4" }),
-            4 => ("B4_DRL_CTXH", new[] { "MaSV", "MaHocKy", "DiemDRL_Chot", "SoNgayCTXH_TichLuy" }, new[] { "DH52309901", "HK2_2526", "88", "8.5" }),
-            5 => ("B5_ChungChi_KL", new[] { "MaSV", "MaLoaiCC", "SoHieu", "KetQua", "TrangThai" }, new[] { "DH52309901", "CC_TOEIC_D23", "ETS-2026-0991", "680 điểm", "Hợp lệ" }),
-            _ => ("B6_CongNo_TonDong", new[] { "MaSV", "MaHocKy", "SoTienNoTon", "GhiChu" }, new[] { "DH52309901", "HK2_2526", "3250000", "Nợ học phí chuyển kỳ Go-live" })
+            1 => (
+                "B1_DanhMuc_CTK",
+                new[]
+                {
+                    "MaCTK", "MaNganh", "NienKhoa", "MaMonHoc", "SoTinChi", "TenMonHoc",
+                    "HocKyDuKien", "LoaiHocPhan", "SoTietLT", "SoTietTH", "HeSoHocPhi",
+                    "TyTrongQT_GK_CK", "CoTienQuyetKL", "CoMonThayTheTN"
+                },
+                new[]
+                {
+                    new[] { "CTK_CNTT_K23", "CNTT", "D23", "CS301", "3", "Phân tích Thiết kế Hệ thống Thông tin", "5", "Bắt buộc", "30", "15", "1.00", "20-30-50", "1", "0" },
+                    new[] { "CTK_CNTT_K23", "CNTT", "D23", "CS410", "3", "An toàn & Bảo mật Ứng dụng Web", "7", "Tự chọn", "30", "15", "1.25", "30-0-70", "0", "1" },
+                    new[] { "CTK_CNTT_K23", "CNTT", "D23", "CS450", "4", "Đồ án Chuyên ngành CNTT", "7", "Bắt buộc", "0", "60", "1.35", "20-30-50", "1", "0" },
+                    new[] { "CTK_CNTT_K23", "CNTT", "D23", "CS499", "10", "Khóa luận Tốt nghiệp", "8", "Bắt buộc", "0", "150", "1.50", "30-30-40", "0", "0" }
+                }
+            ),
+            2 => ("B2_HoSo_SV", new[] { "MaSV", "HoTen", "EmailTruong", "MaLopHC", "MaCTK", "TrangThaiHocVu" }, new[] { new[] { "DH52309901", "Nguyễn Văn Mẫu", "dh52309901@student.stu.edu.vn", "D23_TH01", "CTK_CNTT_K23", "Đang học" } }),
+            3 => ("B3_LichSu_Diem", new[] { "MaSV", "MaHocKy", "MaMonHoc", "DiemQT", "DiemGK", "DiemCK", "DiemTongKet" }, new[] { new[] { "DH52309901", "HK1_2324", "CS101", "8.5", "8.0", "8.5", "8.4" } }),
+            4 => ("B4_DRL_CTXH", new[] { "MaSV", "MaHocKy", "DiemDRL_Chot", "SoNgayCTXH_TichLuy" }, new[] { new[] { "DH52309901", "HK2_2526", "88", "8.5" } }),
+            5 => ("B5_ChungChi_KL", new[] { "MaSV", "MaLoaiCC", "SoHieu", "KetQua", "TrangThai" }, new[] { new[] { "DH52309901", "CC_TOEIC_D23", "ETS-2026-0991", "680 điểm", "Hợp lệ" } }),
+            _ => ("B6_CongNo_TonDong", new[] { "MaSV", "MaHocKy", "SoTienNoTon", "GhiChu" }, new[] { new[] { "DH52309901", "HK2_2526", "3250000", "Nợ học phí chuyển kỳ Go-live" } })
         };
-        var bytes = SimpleXlsxHelper.CreateXlsxBytes(sheet, headers, new[] { row });
+        var bytes = SimpleXlsxHelper.CreateXlsxBytes(sheet, headers, rows);
         return File(bytes, SimpleXlsxHelper.ContentType, $"Mau_Migration_Buoc{stepNumber}.xlsx");
     }
 

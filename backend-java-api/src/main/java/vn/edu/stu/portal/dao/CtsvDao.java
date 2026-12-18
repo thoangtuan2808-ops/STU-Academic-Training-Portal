@@ -129,14 +129,16 @@ public class CtsvDao {
 
     private static final String SELECT_DRL_BASE =
             "SELECT p.MaPhieuDRL, p.MaSV, sv.HoTen, sv.MaLopHC, lhc.MaCVHT AS CurrentLopCVHT, "
-                    + "p.MaHocKy, p.MaCVHT, p.DiemSan, p.KqSHCD, p.KqKhamSK, "
+                    + "p.MaHocKy, hk.NamHoc, hk.NgayBatDau AS SemesterNgayBatDau, hk.NgayKetThuc AS SemesterNgayKetThuc, "
+                    + "p.MaCVHT, p.DiemSan, p.KqSHCD, p.KqKhamSK, "
                     + "p.LoaiCuTru, p.DiaChiCuTru, p.TrangThaiCuTru, p.AnhVNeID, "
                     + "p.DiemTruMuc2, p.DiemCongMuc3, p.ChiTietDiemJSON, "
                     + "p.DiemCap1_SV, p.DiemCap2_CVHT, p.DiemCap3_CTSV, p.XepLoaiDRL, p.GhiChuCVHT, p.TrangThaiDRL, "
                     + "p.MaSoBHXH, p.AnhTheBHYT, p.CoMienThuBHYT, p.TrangThaiBHYT, sv.TrangThaiHocVu, sv.TongNgayCTXH, sv.CPA_ToanKhoa "
                     + "FROM dbo.PHIEU_DIEM_REN_LUYEN p "
                     + "INNER JOIN dbo.SINH_VIEN sv ON sv.MaSV = p.MaSV "
-                    + "INNER JOIN dbo.LOP_HANH_CHINH lhc ON lhc.MaLopHC = sv.MaLopHC ";
+                    + "INNER JOIN dbo.LOP_HANH_CHINH lhc ON lhc.MaLopHC = sv.MaLopHC "
+                    + "INNER JOIN dbo.NAM_HOC_HOC_KY hk ON hk.MaHocKy = p.MaHocKy ";
 
     public Map<String, Object> findDrlById(Connection conn, long maPhieuDRL) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(SELECT_DRL_BASE + " WHERE p.MaPhieuDRL = ?")) {
@@ -155,6 +157,20 @@ public class CtsvDao {
                 return rs.next() ? mapDrlRow(rs) : null;
             }
         }
+    }
+
+    public List<Map<String, Object>> listStudentDrlHistory(Connection conn, String maSV) throws SQLException {
+        String sql = SELECT_DRL_BASE + " WHERE p.MaSV = ? ORDER BY hk.NgayBatDau DESC, p.MaHocKy DESC";
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, maSV);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(mapDrlRow(rs));
+                }
+            }
+        }
+        return out;
     }
 
     public List<Map<String, Object>> listDrlForms(Connection conn, String maHocKy, String maLopHC,
@@ -573,6 +589,15 @@ public class CtsvDao {
     }
 
     public List<Map<String, Object>> listPolicyExemptionsForOverview(Connection conn, String maHocKy) throws SQLException {
+        List<Map<String, Object>> auditRows = FinanceDao.getInstance().listPolicyExemptionsFromAudit(conn, maHocKy);
+        Map<String, Map<String, Object>> auditBySv = new LinkedHashMap<>();
+        for (Map<String, Object> ar : auditRows) {
+            String sv = ar.get("maSV") == null ? "" : String.valueOf(ar.get("maSV")).trim().toUpperCase();
+            if (!sv.isEmpty()) {
+                auditBySv.putIfAbsent(sv, ar);
+            }
+        }
+
         String sql = "SELECT cn.MaCongNo, cn.MaSV, sv.HoTen, sv.MaLopHC, cn.HocPhiTC, cn.TienMienGiam "
                 + "FROM dbo.CONG_NO_HOC_KY cn "
                 + "INNER JOIN dbo.SINH_VIEN sv ON sv.MaSV = cn.MaSV "
@@ -582,19 +607,26 @@ public class CtsvDao {
             ps.setString(1, maHocKy);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
+                    String maSV = rs.getString("MaSV");
                     BigDecimal hp = rs.getBigDecimal("HocPhiTC");
                     BigDecimal mg = rs.getBigDecimal("TienMienGiam");
                     BigDecimal pct = (hp != null && hp.compareTo(BigDecimal.ZERO) > 0)
                             ? mg.multiply(new BigDecimal("100")).divide(hp, 0, java.math.RoundingMode.HALF_UP)
                             : BigDecimal.ZERO;
+                    Map<String, Object> audit = auditBySv.get(maSV == null ? "" : maSV.trim().toUpperCase());
+
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", rs.getLong("MaCongNo"));
-                    m.put("maSV", rs.getString("MaSV"));
+                    m.put("maSV", maSV);
                     m.put("hoTenSV", rs.getNString("HoTen"));
                     m.put("maLopHC", rs.getString("MaLopHC"));
-                    m.put("dienChinhSach", "Diện chính sách");
+                    m.put("dienChinhSach", audit != null && audit.get("dienChinhSach") != null && !String.valueOf(audit.get("dienChinhSach")).isBlank()
+                            ? audit.get("dienChinhSach") : "Diện chính sách");
                     m.put("phanTramMienGiam", pct);
                     m.put("soTienGiam", mg);
+                    m.put("lyDo", audit != null && audit.get("lyDo") != null ? audit.get("lyDo") : "");
+                    m.put("nguoiDuyetCTSV", audit != null && audit.get("nguoiDuyetCTSV") != null ? audit.get("nguoiDuyetCTSV") : "Phòng CTSV");
+                    m.put("ngayDuyet", audit != null && audit.get("ngayDuyet") != null ? audit.get("ngayDuyet") : "");
                     out.add(m);
                 }
             }
@@ -619,6 +651,7 @@ public class CtsvDao {
 
         // Extract latest level criteria (c3 -> c2 -> c1 -> defaults) for flat convenience fields
         Map<String, Object> activeBreakdown = firstMap(chiTiet, "c3", "c2", "c1");
+        boolean hasCriteriaBreakdown = !activeBreakdown.isEmpty();
         int m1 = intFromMap(activeBreakdown, "m1", 15);
         int m2 = intFromMap(activeBreakdown, "m2", Math.max(0, 25 - diemTruM2));
         int m3 = intFromMap(activeBreakdown, "m3", diemCongM3);
@@ -632,7 +665,22 @@ public class CtsvDao {
         Integer diemC2 = c2Obj == null ? null : ((Number) c2Obj).intValue();
         Integer diemC3 = c3Obj == null ? null : ((Number) c3Obj).intValue();
         String xepLoai = rs.getNString("XepLoaiDRL");
+        String trangThaiDRL = rs.getNString("TrangThaiDRL");
         String anhVneid = rs.getString("AnhVNeID");
+        String maHK = rs.getString("MaHocKy");
+        String namHoc = rs.getString("NamHoc");
+        String tenHocKy = "Học kỳ " + maHK.replace("_", " – ") + " (" + namHoc + ")";
+        int tongDiem = diemC3 != null ? diemC3
+                : (diemC2 != null ? diemC2
+                : (diemC1 != null ? diemC1
+                : DrlAndEvaluationUtil.calculateAutoTransitionC1Score(diemSan, diemTruM2, diemCongM3)));
+        String ngayChot = null;
+        if ("Đã chốt cấp Trường".equals(trangThaiDRL)) {
+            Object jsonNgayChot = chiTiet.get("ngayChot");
+            ngayChot = (jsonNgayChot != null && !String.valueOf(jsonNgayChot).isBlank())
+                    ? String.valueOf(jsonNgayChot).trim()
+                    : TimeUtil.formatDate(rs.getDate("SemesterNgayKetThuc"));
+        }
 
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("maPhieuDRL", maPhieu);
@@ -640,7 +688,9 @@ public class CtsvDao {
         m.put("hoTen", rs.getNString("HoTen"));
         m.put("hoTenSV", rs.getNString("HoTen")); // Portal 2 alias
         m.put("maLopHC", rs.getString("MaLopHC"));
-        m.put("maHocKy", rs.getString("MaHocKy"));
+        m.put("maHocKy", maHK);
+        m.put("namHoc", namHoc);
+        m.put("tenHocKy", tenHocKy);
         String maCvht = rs.getString("MaCVHT");
         m.put("maCVHT", maCvht != null ? maCvht : rs.getString("CurrentLopCVHT"));
         m.put("diemSan", diemSan);
@@ -679,7 +729,8 @@ public class CtsvDao {
                             + intFromMap(c2Map, "m4", m4) + intFromMap(c2Map, "m5", m5))));
         }
         String minhChungM5 = chiTiet.get("minhChungM5") != null ? String.valueOf(chiTiet.get("minhChungM5"))
-                : (chiTiet.get("minhChungM5Guid") != null ? String.valueOf(chiTiet.get("minhChungM5Guid")) : "");
+                : (chiTiet.get("minhChungM5Guid") != null ? String.valueOf(chiTiet.get("minhChungM5Guid"))
+                : (c1Map.get("minhChungM5") != null ? String.valueOf(c1Map.get("minhChungM5")) : ""));
         BigDecimal gpaKy = rs.getBigDecimal("CPA_ToanKhoa");
         if (gpaKy == null) gpaKy = BigDecimal.ZERO;
 
@@ -694,16 +745,24 @@ public class CtsvDao {
         m.put("muc3_HoatDong", m3);
         m.put("muc4_CongDan", m4);
         m.put("muc5_CanBoThanhTich", m5);
+        m.put("hasCriteriaBreakdown", hasCriteriaBreakdown);
+        m.put("muc1", hasCriteriaBreakdown ? m1 : null);
+        m.put("muc2", hasCriteriaBreakdown ? m2 : null);
+        m.put("muc3", hasCriteriaBreakdown ? m3 : null);
+        m.put("muc4", hasCriteriaBreakdown ? m4 : null);
+        m.put("muc5", hasCriteriaBreakdown ? m5 : null);
         m.put("diemCap1_SV", diemC1);
         m.put("diemC1", diemC1 != null ? diemC1 : 0);
         m.put("diemCap2_CVHT", diemC2);
         m.put("diemC2", diemC2);
         m.put("diemCap3_CTSV", diemC3);
         m.put("diemC3", diemC3);
+        m.put("tongDiem", tongDiem);
         m.put("xepLoaiDRL", xepLoai);
         m.put("xepLoai", xepLoai == null ? "—" : xepLoai);
         m.put("ghiChuCVHT", rs.getNString("GhiChuCVHT"));
-        m.put("trangThaiDRL", rs.getNString("TrangThaiDRL"));
+        m.put("trangThaiDRL", trangThaiDRL);
+        m.put("ngayChot", ngayChot);
         m.put("trangThaiHocVu", rs.getNString("TrangThaiHocVu"));
         m.put("tongNgayCTXH", rs.getBigDecimal("TongNgayCTXH"));
         m.put("maSoBHXH", rs.getString("MaSoBHXH"));

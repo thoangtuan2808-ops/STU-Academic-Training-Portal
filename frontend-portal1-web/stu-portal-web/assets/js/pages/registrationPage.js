@@ -19,9 +19,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderMyRegistrations();
   }
 
+  function formatRegWindow(sem) {
+    if (sem?.dotDKMoTa) return sem.dotDKMoTa;
+    const fmt = (iso) => (iso ? U.formatDateVn(String(iso).substring(0, 10)) : "");
+    const parts = [];
+    if (sem?.dotChinhStart && sem?.dotChinhEnd) {
+      parts.push(`Đợt chính: ${fmt(sem.dotChinhStart)} – ${fmt(sem.dotChinhEnd)}`);
+    }
+    if (sem?.dotDieuChinhStart && sem?.dotDieuChinhEnd) {
+      parts.push(`Điều chỉnh: ${fmt(sem.dotDieuChinhStart)} – ${fmt(sem.dotDieuChinhEnd)}`);
+    }
+    return parts.join(" • ");
+  }
+
   function renderHeader() {
     document.getElementById("reg-period-label").textContent = `${state.semester.trangThaiDotDK} (${state.semester.maHocKy})`;
-    document.getElementById("reg-period-time").textContent = state.semester.dotDKMoTa;
+    document.getElementById("reg-period-time").textContent = formatRegWindow(state.semester);
     document.getElementById("reg-tc-summary").innerHTML = `${state.tongTinChi} <span class="text-muted" style="font-size:13px;">/ ${state.tranTinChi} TC</span>`;
     document.getElementById("reg-status-note").textContent = `Trạng thái SV: ${state.studentStatus} (Trần ${state.tranTinChi} TC)`;
     document.getElementById("reg-fee-temp").textContent = U.formatVnd(state.hocPhiTamTinh);
@@ -53,7 +66,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       } else if (cls.blocked) {
         actionBtn = `<button class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;" data-reg-lhp="${s.maLHP}" data-rv="${s.rowVersion}" >Chặn CT (B/A)</button>`;
       } else if (isFull) {
-        actionBtn = `<button class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;" data-reg-lhp="${s.maLHP}" data-rv="${s.rowVersion}">Đã đầy (60/60)</button>`;
+        actionBtn = `<button class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;" data-reg-lhp="${s.maLHP}" data-rv="${s.rowVersion}">Đã đầy (${s.siSoHienTai}/${s.siSoToiDa})</button>`;
       } else {
         actionBtn = `<button class="btn btn-sm btn-stu-blue py-1 px-3" style="font-size:12px;" data-reg-lhp="${s.maLHP}" data-rv="${s.rowVersion}">Đăng ký</button>`;
       }
@@ -107,11 +120,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     tbody.innerHTML = state.myRegistrations.map((r) => {
       const s = r.section;
       const isCancelled = r.trangThaiDK !== "Đã đăng ký";
+      const tenMon = s?.tenMonHoc || r.tenMonHoc || r.maMonHoc;
+      const soTC = s?.soTinChi ?? r.soTinChi ?? 0;
+      const scheduleText = s?.thu != null && s?.tietBD != null
+        ? `Thứ ${s.thu} • Tiết ${s.tietBD}–${s.tietBD + (s.soTiet || 1) - 1}${s.maPhong ? ` • ${U.escapeHtml(s.maPhong)}` : ""}`
+        : "—";
       return `
         <tr ${isCancelled ? 'style="background:#F8FAFC;opacity:0.68;"' : ""}>
           <td><strong ${isCancelled ? 'style="text-decoration:line-through;"' : 'style="color:var(--stu-navy);"'}>${U.escapeHtml(r.maLHP)}</strong></td>
-          <td>${U.escapeHtml(s?.tenMonHoc || r.maMonHoc)} <strong>(${s?.soTinChi || 0} TC)</strong></td>
-          <td>Thứ ${s?.thu} • Tiết ${s?.tietBD}–${(s?.tietBD || 1) + (s?.soTiet || 1) - 1} • ${U.escapeHtml(s?.maPhong)}</td>
+          <td>${U.escapeHtml(tenMon)} <strong>(${soTC} TC)</strong></td>
+          <td>${scheduleText}</td>
           <td class="text-center"><span class="badge ${isCancelled ? "badge-soft-slate" : "badge-soft-green"}">${U.escapeHtml(r.trangThaiDK)}</span></td>
           <td class="text-end fw-semibold">${isCancelled ? "0 đ" : U.formatVnd(r.hocPhiMon)}</td>
           <td class="text-center">
@@ -134,12 +152,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     });
   }
-
-  // Nút mô phỏng SSD-02 / AC-06: Gửi RowVersion cũ để test 409 Conflict
-  document.getElementById("btn-sim-rowversion")?.addEventListener("click", async () => {
-    const res = await API.post("/registrations", { maLHP: "LHP_CS315_01", rowVersion: "RV-STALE-OLD" });
-    U.showToast(res.message, "warn", `${res.code} (HTTP ${res.status} – Mô phỏng SSD-02)`);
-  });
 
   document.getElementById("reg-search").addEventListener("input", renderOpenSections);
   await loadData();

@@ -62,24 +62,6 @@ public class StudentStatusServlet extends BaseApiServlet {
                 writeSuccess(resp, data, "Tải danh sách tờ trình sửa trạng thái học vụ thành công.");
                 return;
             }
-
-            if ("/api/v1/approvals".equals(servletPath) && segs.isEmpty()) {
-                String type = req.getParameter("type");
-                String stage = req.getParameter("stage") != null ? req.getParameter("stage") : req.getParameter("trangThai");
-                Object data = StudentService.getInstance().listApprovals(
-                        type, stage, req.getParameter("keyword"),
-                        req.getParameter("page"), req.getParameter("pageSize"), req.getParameter("sortDir")
-                );
-                writeSuccess(resp, data, "Tải danh sách tờ trình phê duyệt thành công.");
-                return;
-            }
-
-            if ("/api/v1/approvals".equals(servletPath) && segs.size() == 1) {
-                int id = parseId(segs.get(0));
-                Map<String, Object> detail = StudentService.getInstance().getApprovalById(id);
-                writeSuccess(resp, detail, "Tải chi tiết tờ trình phê duyệt thành công.");
-                return;
-            }
         } catch (AppException e) {
             throw e;
         } catch (Exception e) {
@@ -156,13 +138,5 @@ public class StudentStatusServlet extends BaseApiServlet {
     @Override
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) {
         throw AppException.of(ErrorCodes.ERR_DATA_002);
-    }
-
-    private static int parseId(String raw) {
-        try {
-            return Integer.parseInt(raw.trim());
-        } catch (NumberFormatException ex) {
-            throw AppException.of(ErrorCodes.ERR_VAL_001, "Mã tờ trình không hợp lệ.");
-        }
     }
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Điểm danh chuyên cần – Cổng Đào tạo STU</title>
+  <title>Điểm danh chuyên cần – University Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -17,15 +17,39 @@
   <main class="container-xl py-4 flex-grow-1">
     <div class="stu-card p-3 p-md-4 mb-3">
       <div class="row g-3 align-items-end">
-        <div class="col-md-5">
-          <label class="form-label fw-semibold mb-1" style="font-size:12.5px;">Chọn Lớp học phần phụ trách</label>
+        <div class="col-lg-5 col-md-12">
+          <label for="att-lhp-select" class="form-label fw-semibold mb-1" style="font-size:12.5px;">Chọn Lớp học phần phụ trách</label>
           <select class="form-select form-select-sm fw-bold" id="att-lhp-select" style="color:var(--stu-navy);"></select>
         </div>
-        <div class="col-md-3">
-          <label class="form-label fw-semibold mb-1" style="font-size:12.5px;">Số tiết buổi chuẩn / Tổng tiết</label>
+        <div class="col-lg-3 col-md-5">
+          <label for="att-session-select" class="form-label fw-semibold mb-1" style="font-size:12.5px;">Tuần / Buổi điểm danh</label>
+          <div class="input-group input-group-sm">
+            <select class="form-select form-select-sm fw-bold" id="att-session-select" style="color:var(--stu-navy);"></select>
+            <button type="button" id="btn-att-new-session" class="btn btn-outline-primary fw-semibold" title="Mở buổi điểm danh tuần tiếp theo">
+              <i class="bi bi-plus-lg"></i> Buổi mới
+            </button>
+          </div>
+        </div>
+        <div class="col-lg-2 col-md-3">
+          <label for="att-session-date" class="form-label fw-semibold mb-1" style="font-size:12.5px;">Ngày học</label>
+          <input type="date" class="form-control form-control-sm fw-semibold" id="att-session-date">
+        </div>
+        <div class="col-lg-2 col-md-4">
+          <label for="att-meta-tiet" class="form-label fw-semibold mb-1" style="font-size:12.5px;">Tiết / Tổng tiết</label>
           <input class="form-control form-control-sm bg-light fw-bold" id="att-meta-tiet" readonly>
         </div>
-        <div class="col-md-4 d-flex flex-wrap gap-2 justify-content-md-end">
+      </div>
+
+      <!-- Strip chọn nhanh các tuần / buổi đã điểm danh -->
+      <div class="mt-3 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width:0;">
+          <span class="fw-semibold text-nowrap" style="font-size:12px;color:var(--stu-navy);" id="att-recorded-summary">
+            <i class="bi bi-calendar2-week text-primary me-1"></i>Các buổi đã điểm danh:
+          </span>
+          <div id="att-session-chips" class="att-session-strip" role="group" aria-label="Danh sách tuần và buổi điểm danh"></div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span id="att-session-status-badge" class="badge badge-soft-blue py-2 px-2">—</span>
           <span id="att-state-badge" class="badge badge-soft-green py-2 px-3">—</span>
         </div>
       </div>
@@ -39,37 +63,91 @@
       </div>
     </div>
 
-    <!-- Action Bar -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-      <div style="font-size:12.5px;color:var(--stu-muted);">Bấm trực tiếp các nút chọn nhanh để xem tỷ lệ vắng &amp; quy đổi đi trễ cập nhật tức thời:</div>
-      <div class="d-flex gap-2">
-        <button id="btn-att-save" class="btn btn-sm btn-stu-blue px-3"><i class="bi bi-save me-1"></i>Lưu điểm danh</button>
-        <button id="btn-att-lock" class="btn btn-sm btn-danger fw-semibold px-3"><i class="bi bi-lock-fill me-1"></i>Khóa điểm danh buổi cuối</button>
+    <!-- Accessible View Tabs (Điểm danh theo buổi vs Ma trận lịch sử các tuần) -->
+    <div class="att-tabs-bar mb-3">
+      <div class="att-tablist" role="tablist" aria-label="Chế độ xem điểm danh">
+        <button type="button" role="tab" id="tab-att-session" class="att-tab-btn" aria-selected="true" tabindex="0">
+          <i class="bi bi-check2-square me-1"></i>Điểm danh theo buổi
+        </button>
+        <button type="button" role="tab" id="tab-att-matrix" class="att-tab-btn" aria-selected="false" tabindex="-1">
+          <i class="bi bi-table me-1"></i>Bảng tổng hợp lịch sử các tuần
+          <span class="badge badge-soft-blue ms-1" id="att-matrix-count">0 buổi</span>
+        </button>
       </div>
     </div>
 
-    <!-- Desktop Table (Hidden on xs/sm) -->
-    <div class="stu-card overflow-hidden d-none d-md-block">
-      <div class="table-responsive">
-        <table class="table table-stu mb-0">
-          <thead>
-            <tr>
-              <th class="text-center" style="width:50px;">STT</th>
-              <th>Mã SV</th>
-              <th>Họ và tên / Lớp</th>
-              <th class="text-center">Điểm danh buổi hiện tại</th>
-              <th class="text-center">Lũy kế Đi trễ (QĐ)</th>
-              <th class="text-center">Tiết vắng KP</th>
-              <th class="text-center">Tỷ lệ vắng (%)</th>
-            </tr>
-          </thead>
-          <tbody id="att-tbody"></tbody>
-        </table>
+    <!-- TAB PANEL 1: ĐIỂM DANH BUỔI ĐANG CHỌN -->
+    <div id="panel-att-session" role="tabpanel" aria-labelledby="tab-att-session">
+      <div>
+        <!-- Action Bar -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div style="font-size:12.5px;color:var(--stu-muted);" id="att-active-hint">
+            Bấm trực tiếp các nút chọn nhanh để xem tỷ lệ vắng &amp; quy đổi đi trễ cập nhật tức thời:
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="btn-att-all-present" class="btn btn-sm btn-outline-success fw-semibold px-3">
+              <i class="bi bi-check-all me-1"></i>Tất cả Có mặt
+            </button>
+            <button type="button" id="btn-att-save" class="btn btn-sm btn-stu-blue px-3">
+              <i class="bi bi-save me-1"></i><span id="btn-att-save-label">Lưu điểm danh</span>
+            </button>
+            <button type="button" id="btn-att-lock" class="btn btn-sm btn-danger fw-semibold px-3">
+              <i class="bi bi-lock-fill me-1"></i>Khóa điểm danh buổi cuối
+            </button>
+          </div>
+        </div>
+
+        <!-- Desktop Table (Hidden on xs/sm) -->
+        <div class="stu-card overflow-hidden d-none d-md-block">
+          <div class="table-responsive">
+            <table class="table table-stu mb-0">
+              <thead>
+                <tr>
+                  <th class="text-center" style="width:50px;">STT</th>
+                  <th>Mã SV</th>
+                  <th>Họ và tên / Lớp</th>
+                  <th class="text-center" id="att-col-session-heading">Điểm danh buổi hiện tại</th>
+                  <th class="text-center">Lũy kế Đi trễ (QĐ)</th>
+                  <th class="text-center">Tiết vắng KP</th>
+                  <th class="text-center">Tỷ lệ vắng (%)</th>
+                </tr>
+              </thead>
+              <tbody id="att-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mobile-First Card List (Visible on < md, >= 360px) -->
+        <div class="d-md-none" id="att-mobile-cards"></div>
       </div>
     </div>
 
-    <!-- Mobile-First Card List (Visible on < md, >= 360px) -->
-    <div class="d-md-none" id="att-mobile-cards"></div>
+    <!-- TAB PANEL 2: MA TRẬN LỊCH SỬ CÁC TUẦN / BUỔI -->
+    <div id="panel-att-matrix" role="tabpanel" aria-labelledby="tab-att-matrix" hidden="until-found">
+      <div class="stu-card overflow-hidden">
+        <div class="stu-card-header" style="background:#F8FAFC;">
+          <div>
+            <span class="fw-bold" style="color:var(--stu-navy);font-size:14px;">
+              <i class="bi bi-calendar3-week text-primary me-2"></i>Lịch sử điểm danh theo từng tuần / buổi
+            </span>
+            <span class="ms-2 text-muted" style="font-size:12px;">(Bấm vào tiêu đề cột <strong>B1, B2…</strong> để mở và sửa nhanh buổi đó)</span>
+          </div>
+          <div class="d-flex flex-wrap gap-1" style="font-size:11px;">
+            <span class="att-m-badge att-m-p">✓ Có mặt</span>
+            <span class="att-m-badge att-m-l">T Đi trễ</span>
+            <span class="att-m-badge att-m-e">P Vắng CP</span>
+            <span class="att-m-badge att-m-a">K Vắng KP</span>
+          </div>
+        </div>
+        <div class="table-responsive att-matrix-wrapper" tabindex="0" role="region" aria-labelledby="att-matrix-caption">
+          <table class="table table-stu att-matrix-table mb-0">
+            <caption id="att-matrix-caption" class="visually-hidden">Ma trận lịch sử điểm danh các buổi học của lớp học phần</caption>
+            <thead id="att-matrix-thead"></thead>
+            <tbody id="att-matrix-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </main>
 
   <div id="stu-footer"></div>

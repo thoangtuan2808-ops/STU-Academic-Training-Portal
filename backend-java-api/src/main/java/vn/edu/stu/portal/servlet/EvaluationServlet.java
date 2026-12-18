@@ -66,7 +66,16 @@ public class EvaluationServlet extends BaseApiServlet {
                         actor, evalType, maHocKy, createApproval,
                         str(body, "tieuDe"), str(body, "lyDo")
                 );
-                writeSuccess(resp, result, "Chạy quét tự động tiến trình xét [" + evalType + "] thành công.");
+                Object scanned = result.get("totalScanned");
+                Object matched = result.get("soLuongDat");
+                Object elapsed = result.get("elapsedMs");
+                Object propObj = result.get("proposal");
+                String propNote = (propObj instanceof Map<?, ?> && ((Map<?, ?>) propObj).get("maToTrinh") != null)
+                        ? (" — Đã lập Tờ trình #" + ((Map<?, ?>) propObj).get("maToTrinh") + ".")
+                        : ".";
+                writeSuccess(resp, result,
+                        "Quét [" + evalType + "] hoàn tất (" + scanned + " SV / " + elapsed + "ms): phát hiện "
+                                + matched + " SV đạt điều kiện" + propNote);
                 return;
             }
         } catch (AppException e) {

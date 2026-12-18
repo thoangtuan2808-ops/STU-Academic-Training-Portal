@@ -6,6 +6,8 @@
     bool isCtsv = User.IsInRole("ROLE_CTSV");
     int pendingBhyt = Model.BhytQueue.Count(x => x.TrangThai == "Chờ CTSV duyệt");
     int pendingDrl = Model.DrlQueue.Count(x => x.TrangThaiDRL == "Chờ CTSV chốt");
+    bool isResDeadlinePassed = DateOnly.TryParse(Model.PeriodConfig.HanCuTru, out var hanCuTruDate)
+        && DateOnly.FromDateTime(DateTime.Now) > hanCuTruDate;
 }
 
 <ul class="nav nav-pills mb-3 gap-2">
@@ -103,7 +105,8 @@
               </td>
               <td class="text-center">
                 @if (s.DaKhaiBaoCuTru) { <span class="badge badge-soft-green">Đã khai báo</span> }
-                else { <span class="badge badge-soft-danger">Quá hạn (-10đ)</span> }
+                else if (isResDeadlinePassed || s.DiemTruMuc2 >= (s.KqSHCD ? 0 : 10) + (s.KqKhamSK ? 0 : 5) + 10) { <span class="badge badge-soft-danger">Quá hạn (-10đ)</span> }
+                else { <span class="badge badge-soft-warn">Chưa khai báo</span> }
               </td>
               <td class="text-center fw-bold @(s.DiemTruMuc2 > 0 ? "text-danger" : "text-success")">@(s.DiemTruMuc2 > 0 ? $"-{s.DiemTruMuc2}đ" : "0đ")</td>
               <td class="text-center fw-bold text-primary">+@s.DiemCongMuc3 đ</td>
@@ -134,13 +137,16 @@ else if (activeTab == "residence")
               <td class="small">@(string.IsNullOrWhiteSpace(s.DiaChiCuTru) ? "Chưa kê khai địa chỉ cư trú" : s.DiaChiCuTru)</td>
               <td class="text-center">
                 @if (s.DaKhaiBaoCuTru) { <span class="badge badge-soft-green">Đã khai báo hợp lệ</span> }
-                else { <span class="badge badge-soft-danger">Chưa khai báo (-10đ)</span> }
+                else if (isResDeadlinePassed || s.DiemTruMuc2 >= (s.KqSHCD ? 0 : 10) + (s.KqKhamSK ? 0 : 5) + 10) { <span class="badge badge-soft-danger">Quá hạn (-10đ)</span> }
+                else { <span class="badge badge-soft-warn">Chưa khai báo</span> }
               </td>
               <td class="text-center">
                 @if (!string.IsNullOrWhiteSpace(s.AnhVNeID))
                 {
-                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
-                          onclick="openDocPreview('Ảnh khai báo Cư trú VNeID – @s.MaSV (@s.HoTenSV)', '@s.AnhVNeID', 'Loại cư trú: @s.LoaiCuTru • Địa chỉ: @s.DiaChiCuTru')">
+                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-doc-preview" style="font-size:11px;"
+                          data-title="@($"Ảnh khai báo Cư trú VNeID – {s.MaSV} ({s.HoTenSV})")"
+                          data-file="@s.AnhVNeID"
+                          data-meta="@($"Loại cư trú: {s.LoaiCuTru} • Địa chỉ: {s.DiaChiCuTru}")">
                     <i class="bi bi-image me-1"></i>@s.AnhVNeID
                   </button>
                 }
@@ -183,8 +189,17 @@ else if (activeTab == "drl")
                 <span class="badge badge-soft-slate">M3:@d.Muc3_HoatDong</span>
                 <span class="badge badge-soft-slate">M4:@d.Muc4_CongDan</span>
                 <span class="badge badge-soft-slate">M5:@d.Muc5_CanBoThanhTich</span>
-                <button type="button" class="btn btn-link btn-sm p-0 ms-1" style="font-size:11px;"
-                        onclick="openDrlModal('@d.MaSV','@d.HoTenSV',@d.Muc1_HocTap,@d.Muc2_NoiQuy,@d.Muc3_HoatDong,@d.Muc4_CongDan,@d.Muc5_CanBoThanhTich,@d.DiemC1,'@(d.DiemC2?.ToString() ?? "—")','@(d.DiemC3?.ToString() ?? "—")')">Chi tiết</button>
+                <button type="button" class="btn btn-link btn-sm p-0 ms-1 btn-drl-detail" style="font-size:11px;"
+                        data-msv="@d.MaSV"
+                        data-hoten="@d.HoTenSV"
+                        data-m1="@d.Muc1_HocTap"
+                        data-m2="@d.Muc2_NoiQuy"
+                        data-m3="@d.Muc3_HoatDong"
+                        data-m4="@d.Muc4_CongDan"
+                        data-m5="@d.Muc5_CanBoThanhTich"
+                        data-c1="@d.DiemC1"
+                        data-c2="@(d.DiemC2?.ToString() ?? "—")"
+                        data-c3="@(d.DiemC3?.ToString() ?? "—")">Chi tiết</button>
               </td>
               <td class="text-center">SV: @d.DiemC1 • CVHT: <strong>@(d.DiemC2?.ToString() ?? "Chưa duyệt")</strong></td>
               <td class="text-center"><span class="badge @(d.TrangThaiDRL=="Đã chốt cấp Trường"?"badge-soft-green":d.TrangThaiDRL=="Chờ CTSV chốt"?"badge-soft-blue":"badge-soft-warn")">@d.TrangThaiDRL</span></td>
@@ -222,7 +237,10 @@ else if (activeTab == "bhyt")
               <td>@b.MaLopHC</td>
               <td>
                 <code>@b.MaSoBHXH</code> •
-                <button type="button" class="btn btn-link btn-sm p-0 small" onclick="openDocPreview('Ảnh thẻ BHYT – @b.MaSV (@b.HoTenSV)', '@b.AnhTheBHYT', 'Mã số BHXH: @b.MaSoBHXH')">@b.AnhTheBHYT</button>
+                <button type="button" class="btn btn-link btn-sm p-0 small btn-doc-preview"
+                        data-title="@($"Ảnh thẻ BHYT – {b.MaSV} ({b.HoTenSV})")"
+                        data-file="@b.AnhTheBHYT"
+                        data-meta="@($"Mã số BHXH: {b.MaSoBHXH}")">@b.AnhTheBHYT</button>
                 @if (!string.IsNullOrWhiteSpace(b.LyDoTuChoi)) { <div class="small text-danger">Lý do từ chối: @b.LyDoTuChoi</div> }
               </td>
               <td class="text-center"><span class="badge @(b.TrangThai.Contains("Hợp lệ")?"badge-soft-green":b.TrangThai=="Từ chối"?"badge-soft-danger":"badge-soft-warn")">@b.TrangThai</span></td>
@@ -303,8 +321,8 @@ else
               <div class="col-md-3"><label class="form-label fw-semibold mb-1">Ngày tổ chức</label><input type="date" name="ngayToChuc" class="form-control form-control-sm" value="2026-12-05" required /></div>
             </div>
             <div class="row g-2 align-items-end">
-              <div class="col-md-3"><label class="form-label fw-semibold mb-1">Điểm cộng M3</label><input type="number" name="diemCongM3" class="form-control form-control-sm" value="4" min="1" max="10" /></div>
-              <div class="col-md-3"><label class="form-label fw-semibold mb-1">Số ngày CTXH</label><input type="number" step="0.5" name="soNgayCTXH" class="form-control form-control-sm" value="1.0" /></div>
+              <div class="col-md-3"><label class="form-label fw-semibold mb-1">Điểm cộng M3 (3–5)</label><input type="number" name="diemCongM3" class="form-control form-control-sm" value="4" min="3" max="5" required /></div>
+              <div class="col-md-3"><label class="form-label fw-semibold mb-1">Ngày CTXH (0.5–2.0)</label><input type="number" step="0.5" name="soNgayCTXH" class="form-control form-control-sm" value="1.0" min="0.5" max="2.0" required /></div>
               <div class="col-md-6 text-end"><button type="submit" class="btn btn-sm btn-stu-navy px-4">Thêm hoạt động</button></div>
             </div>
           </form>
@@ -403,6 +421,29 @@ else
 
 @section Scripts {
 <script>
+  document.addEventListener('click', function (e) {
+    var docBtn = e.target.closest('.btn-doc-preview');
+    if (docBtn) {
+      openDocPreview(docBtn.dataset.title || '', docBtn.dataset.file || '', docBtn.dataset.meta || '');
+      return;
+    }
+    var drlBtn = e.target.closest('.btn-drl-detail');
+    if (drlBtn) {
+      openDrlModal(
+        drlBtn.dataset.msv || '',
+        drlBtn.dataset.hoten || '',
+        drlBtn.dataset.m1 || '0',
+        drlBtn.dataset.m2 || '0',
+        drlBtn.dataset.m3 || '0',
+        drlBtn.dataset.m4 || '0',
+        drlBtn.dataset.m5 || '0',
+        drlBtn.dataset.c1 || '0',
+        drlBtn.dataset.c2 || '—',
+        drlBtn.dataset.c3 || '—'
+      );
+    }
+  });
+
   function syncPct(sel) {
     var opt = sel.options[sel.selectedIndex];
     if (opt && opt.dataset.pct) document.getElementById('inpPct').value = opt.dataset.pct;

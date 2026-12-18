@@ -23,15 +23,6 @@ document.addEventListener("DOMContentLoaded", () => {
     toggleBtn.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
   });
 
-  // Nút điền nhanh 3 tài khoản Demo
-  document.querySelectorAll("[data-demo-user]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.getElementById("login-username").value = btn.dataset.demoUser;
-      document.getElementById("login-password").value = "Stu@2026";
-      U.showToast(`Đã điền tài khoản mẫu ${btn.dataset.demoUser} (MK: Stu@2026). Bấm Đăng nhập để trải nghiệm.`, "info");
-    });
-  });
-
   // Submit Đăng nhập
   const loginForm = document.getElementById("form-login");
   loginForm.addEventListener("submit", async (e) => {

@@ -21,7 +21,7 @@ public class HealthServlet extends BaseApiServlet {
         boolean dbUp = DataSourceProvider.isHealthy();
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("status", dbUp ? "UP" : "DEGRADED");
-        data.put("service", "STU Academic Training Portal - Java Core API");
+        data.put("service", "University Portal - Java Core API");
         data.put("database", dbUp ? "CONNECTED" : "UNAVAILABLE");
         data.put("timezone", TimeUtil.ZONE_VN.getId());
         data.put("serverTime", TimeUtil.nowIso());

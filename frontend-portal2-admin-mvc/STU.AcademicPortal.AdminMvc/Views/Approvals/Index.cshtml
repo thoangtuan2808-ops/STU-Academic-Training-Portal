@@ -7,7 +7,7 @@
 <div class="d-flex flex-wrap gap-2 mb-3">
   <a asp-action="Index" asp-route-stage="ALL" class="btn btn-sm @(ViewBag.Stage=="ALL"?"btn-stu-navy":"btn-outline-secondary")">Tất cả (@Model.Count)</a>
   <a asp-action="Index" asp-route-stage="Chờ Trưởng P.ĐT duyệt" class="btn btn-sm @(ViewBag.Stage=="Chờ Trưởng P.ĐT duyệt"?"btn-stu-blue":"btn-outline-primary")">Chờ Trưởng P.ĐT duyệt</a>
-  <a asp-action="Index" asp-route-stage="Chờ Ban Giám hiệu phê duyệt" class="btn btn-sm @(ViewBag.Stage=="Chờ Ban Giám hiệu phê duyệt"?"btn-stu-teal":"btn-outline-success")">Chờ Ban Giám hiệu ký QĐ</a>
+  <a asp-action="Index" asp-route-stage="BGH" class="btn btn-sm @((ViewBag.Stage=="BGH" || ViewBag.Stage=="Chờ Ban Giám hiệu phê duyệt" || ViewBag.Stage=="Chờ BGH phê duyệt")?"btn-stu-teal":"btn-outline-success")">Chờ Ban Giám hiệu ký QĐ</a>
 </div>
 
 <div class="d-flex flex-column gap-3">
@@ -69,11 +69,11 @@
           </form>
         }
 
-        @if (a.TrangThai == "Chờ Ban Giám hiệu phê duyệt" && User.IsInRole("ROLE_BANGIAMHIEU"))
+        @if ((a.TrangThai == "Chờ Ban Giám hiệu phê duyệt" || a.TrangThai == "Chờ BGH phê duyệt") && User.IsInRole("ROLE_BANGIAMHIEU"))
         {
           <form asp-action="DecideBgh" method="post" class="row g-2 align-items-center pt-2 border-top">
             <input type="hidden" name="maToTrinh" value="@a.MaToTrinh" />
-            <div class="col-md-3"><input name="soQuyetDinh" class="form-control form-control-sm fw-bold" value="QD-STU-2027-01" placeholder="Số Quyết định *" /></div>
+            <div class="col-md-3"><input name="soQuyetDinh" class="form-control form-control-sm fw-bold" value="@($"QD-UP-{DateTime.Now.Year}-TT{a.MaToTrinh}")" placeholder="Số Quyết định *" /></div>
             <div class="col-md-5"><input name="yKien" class="form-control form-control-sm" placeholder="Ý kiến phê duyệt ban hành..." /></div>
             <div class="col-md-4 d-flex gap-2 justify-content-end">
               <button type="submit" name="approve" value="true" class="btn btn-sm btn-stu-teal">Ký ban hành Quyết định</button>

@@ -32,12 +32,14 @@
         <option value="ALL" selected="@(Model.SelectedCohort == "ALL")">Tất cả Niên khóa đang học</option>
         <option value="D22" selected="@(Model.SelectedCohort == "D22")">Khóa D22 (2022–2026)</option>
         <option value="D23" selected="@(Model.SelectedCohort == "D23")">Khóa D23 (2023–2027)</option>
+        <option value="D24" selected="@(Model.SelectedCohort == "D24")">Khóa D24 (2024–2028)</option>
         <option value="D25" selected="@(Model.SelectedCohort == "D25")">Khóa D25 (2025–2029)</option>
         <option value="D26" selected="@(Model.SelectedCohort == "D26")">Khóa D26 (2026–2030)</option>
       </select>
     </div>
     <div class="col-md-3 d-flex gap-2">
-      <button type="submit" class="btn btn-sm btn-stu-navy flex-fill"><i class="bi bi-funnel-fill me-1"></i>Lọc chỉ số BI</button>
+      <button type="submit" class="btn btn-sm btn-stu-navy flex-fill"><i class="bi bi-funnel-fill me-1"></i>Lọc BI</button>
+      <a asp-action="Index" asp-route-semester="@Model.SelectedSemester" asp-route-faculty="@Model.SelectedFaculty" asp-route-cohort="@Model.SelectedCohort" asp-route-refresh="true" class="btn btn-sm btn-outline-primary" title="Làm mới số liệu trực tiếp từ CSDL (bỏ qua cache 30s)"><i class="bi bi-arrow-clockwise"></i></a>
       <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Đặt lại</a>
     </div>
   </form>
@@ -209,6 +211,8 @@
   }
 </div>
 
+@if (User.IsInRole("ROLE_BANGIAMHIEU") || Model.RecentAudits.Any())
+{
 <div class="stu-card overflow-hidden">
   <div class="stu-card-header">
     <span class="fw-bold small" style="color:var(--stu-navy);"><i class="bi bi-clock-history me-1 text-primary"></i>Hoạt động nghiệp vụ gần đây</span>
@@ -234,3 +238,4 @@
     </table>
   </div>
 </div>
+}

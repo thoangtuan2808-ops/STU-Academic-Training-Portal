@@ -103,6 +103,23 @@ public class RegistrationService {
                 RegistrationDao.SectionDetailForReg matched = sectionByCode.get(r.maLHP);
                 if (matched != null) {
                     rMap.put("section", toOpenSectionDto(matched, null, true, donGiaTC));
+                } else {
+                    ScheduleConflictUtil.DayPeriodSpec dp = ScheduleConflictUtil.parseThuTietSoTiet(r.thuTietBDSoTiet);
+                    Map<String, Object> secFallback = new LinkedHashMap<>();
+                    secFallback.put("maLHP", r.maLHP);
+                    secFallback.put("maHocKy", r.maHocKy);
+                    secFallback.put("maMonHoc", r.maMonHoc);
+                    secFallback.put("tenMonHoc", r.tenMonHoc);
+                    secFallback.put("soTinChi", r.soTinChi);
+                    secFallback.put("heSoHocPhi", r.heSoHocPhi);
+                    secFallback.put("maPhong", r.maPhong);
+                    secFallback.put("thuTietBDSoTiet", r.thuTietBDSoTiet);
+                    secFallback.put("thu", dp.getThu());
+                    secFallback.put("tietBD", dp.getTietBD());
+                    secFallback.put("soTiet", dp.getSoTiet());
+                    secFallback.put("tuanHoc", r.tuanHoc);
+                    secFallback.put("trangThaiLHP", r.trangThaiLHP);
+                    rMap.put("section", secFallback);
                 }
                 regDtos.add(rMap);
             }

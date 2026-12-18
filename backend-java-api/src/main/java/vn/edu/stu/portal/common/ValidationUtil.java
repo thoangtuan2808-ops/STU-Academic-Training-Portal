@@ -202,7 +202,7 @@ public final class ValidationUtil {
         if (rounded.compareTo(new BigDecimal("5.5")) >= 0) {
             return new GradeConversion("C", new BigDecimal("2.0"), true);
         }
-        if (rounded.compareTo(new BigDecimal("4.0")) >= 0) {
+        if (rounded.compareTo(new BigDecimal("5.0")) >= 0) {
             return new GradeConversion("D", new BigDecimal("1.0"), true);
         }
         return new GradeConversion("F", new BigDecimal("0.0"), false);

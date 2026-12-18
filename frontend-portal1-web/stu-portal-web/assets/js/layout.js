@@ -38,7 +38,7 @@ window.STU.Layout = (function () {
     const isLocked = isStudent && !!user.feeLocked;
     const navItems = isStudent ? STUDENT_NAV : getLecturerNav(roles);
     const homeHref = window.STU.AuthGuard.getHomePage(user);
-    const portalLabel = isStudent ? "Cổng Sinh viên STU" : (roles.includes("ROLE_CVHT") ? "Cổng Giảng viên & CVHT" : "Cổng Giảng viên STU");
+    const portalLabel = isStudent ? "University Portal – Sinh viên" : "University Portal – Giảng viên";
 
     const roleBadges = isStudent
       ? (isLocked ? '<span class="badge bg-danger">Khóa cổng học phí</span>' : `<span class="badge ${U.statusBadgeClass(user.trangThaiHocVu)}">${U.escapeHtml(user.trangThaiHocVu)}</span>`)
@@ -75,7 +75,7 @@ window.STU.Layout = (function () {
         <nav class="navbar navbar-expand-xl stu-navbar py-2">
           <div class="container-fluid px-3 px-lg-4">
             <a class="navbar-brand d-flex align-items-center gap-2 text-white fw-bold" href="${homeHref}" style="font-size:15px;">
-              <span class="stu-logo-badge">STU</span>
+              <span class="stu-logo-badge">UP</span>
               <span class="d-none d-sm-inline">${portalLabel}</span>
             </a>
             <button class="navbar-toggler border-light" type="button" data-bs-toggle="collapse" data-bs-target="#stuMainNav">
@@ -96,7 +96,6 @@ window.STU.Layout = (function () {
                       <div class="text-muted" style="font-size:11.5px;">${U.escapeHtml(user.maTaiKhoan)} • ${U.escapeHtml(user.subTitle || user.maLopHC || "")}</div>
                     </li>
                     <li><a class="dropdown-item py-2" href="#" data-bs-toggle="modal" data-bs-target="#changePwdModal"><i class="bi bi-key me-2 text-primary"></i>Đổi mật khẩu</a></li>
-                    ${window.STU.CONFIG.USE_MOCK ? `<li><a class="dropdown-item py-2 text-muted" href="#" id="btn-reset-mock"><i class="bi bi-arrow-counterclockwise me-2"></i>Đặt lại dữ liệu mẫu</a></li>` : ""}
                     <li><hr class="dropdown-divider my-1"></li>
                     <li><a class="dropdown-item py-2 text-danger fw-semibold" href="#" id="btn-logout"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</a></li>
                   </ul>
@@ -111,7 +110,7 @@ window.STU.Layout = (function () {
     if (footerEl) {
       footerEl.innerHTML = `
         <footer class="mt-auto py-3 bg-white border-top text-center" style="font-size:12px;color:var(--stu-muted);">
-          Trường Đại học Công nghệ Sài Gòn (STU) – Cổng thông tin Đào tạo Tín chỉ
+          Hệ thống Cổng thông tin Đào tạo Đại học – University Portal
         </footer>
         <div class="mobile-bottom-nav">${mobileHtml}</div>
         ${buildChangePasswordModalHtml()}`;
@@ -125,13 +124,6 @@ window.STU.Layout = (function () {
         API.clearSession();
         window.location.href = "login.html";
       }
-    });
-
-    document.getElementById("btn-reset-mock")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      window.STU.MockDb.reset();
-      U.showToast("Đã khôi phục dữ liệu mẫu về trạng thái ban đầu.", "info");
-      setTimeout(() => window.location.reload(), 600);
     });
 
     const pwdForm = document.getElementById("form-change-password");

@@ -1,6 +1,6 @@
-# Hướng Dẫn Chạy Hệ Thống Local — STU Academic Training Portal
+# Hướng Dẫn Chạy Hệ Thống Local — Hệ thống Cổng thông tin Đào tạo Đại học (University Portal)
 
-Tài liệu hướng dẫn ngắn gọn đúng **4 bước** để khởi chạy đồng bộ toàn bộ hệ thống (CSDL SQL Server + Java Core API trên Apache Tomcat 9 + Cổng 2 Quản trị ASP.NET Core MVC + Cổng 1 Sinh viên/Giảng viên/CVHT HTML/JS) ở chế độ kết nối API thật (`UseMockMode: false` / `USE_MOCK: false`).
+Tài liệu hướng dẫn ngắn gọn đúng **4 bước** để khởi chạy đồng bộ toàn bộ **Hệ thống Cổng thông tin Đào tạo Đại học (University Portal)** (CSDL SQL Server `STU_AcademicPortalDB` + Java Core API `vn.edu.stu.portal` trên Apache Tomcat 9 + Cổng 2 Quản trị ASP.NET Core MVC `STU.AcademicPortal.AdminMvc` + Cổng 1 Sinh viên/Giảng viên/CVHT HTML/JS) ở chế độ kết nối API thật (`UseMockMode: false` / `USE_MOCK: false`).
 
 ## Yêu cầu môi trường tối thiểu
 
@@ -24,6 +24,8 @@ Mở **SQL Server Management Studio (SSMS)** (đăng nhập bằng tài khoản 
 4. `database/04_seed_rbac_and_demo_data.sql` — Nạp 10 vai trò, 68 mã quyền, danh mục đào tạo và bộ dữ liệu demo (mật khẩu chung `Stu@2026`).
 
 *(Tùy chọn kiểm chứng)* Chạy thêm `database/05_verify_schema.sql` để xác nhận toàn bộ kiểm tra schema, trigger `VAL-17`, `AUDIT_LOG` và quyền `stu_api_user` đạt `PASS`.
+
+*(Tùy chọn đồng bộ nội dung hiển thị thương hiệu trên DB đang chạy)* Chạy `database/07_rebrand_display_university_portal.sql` (idempotent) để cập nhật các cụm từ thương hiệu cũ trong bảng `dbo.THONG_BAO` sang `University Portal`.
 
 > **Hoặc chạy nhanh bằng `sqlcmd` (PowerShell):**
 > ```powershell

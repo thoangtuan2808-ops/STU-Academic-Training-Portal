@@ -155,13 +155,12 @@
               <th class="text-center">Loại học phần</th>
               <th class="text-center">Cờ Tiên quyết KL</th>
               <th class="text-center">Cờ Thay thế TN</th>
-              @if (isPdt && !selectedCtk.IsLockedByActiveStudents) { <th class="text-center">Xóa</th> }
             </tr>
           </thead>
           <tbody>
             @if (!selectedCtk.Courses.Any())
             {
-              <tr><td colspan="8" class="text-center text-muted py-4">Phiên bản chưa có học phần chi tiết nào.</td></tr>
+              <tr><td colspan="7" class="text-center text-muted py-4">Phiên bản chưa có học phần chi tiết nào.</td></tr>
             }
             @foreach (var item in selectedCtk.Courses.OrderBy(x => x.HocKyDuKien).ThenBy(x => x.MaMonHoc))
             {
@@ -173,16 +172,6 @@
                 <td class="text-center"><span class="badge @(item.LoaiHocPhan=="Bắt buộc"?"badge-soft-blue":"badge-soft-teal")">@item.LoaiHocPhan</span></td>
                 <td class="text-center">@if (item.CoTienQuyetKL) { <span class="badge badge-soft-warn">Tiên quyết KL</span> } else { <span class="text-muted">—</span> }</td>
                 <td class="text-center">@if (item.CoMonThayTheTN) { <span class="badge badge-soft-green">Thay thế TN</span> } else { <span class="text-muted">—</span> }</td>
-                @if (isPdt && !selectedCtk.IsLockedByActiveStudents)
-                {
-                  <td class="text-center">
-                    <form asp-action="RemoveCourse" method="post" class="d-inline">
-                      <input type="hidden" name="maCTK" value="@selectedCtk.MaCTK" />
-                      <input type="hidden" name="maMonHoc" value="@item.MaMonHoc" />
-                      <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;">Gỡ</button>
-                    </form>
-                  </td>
-                }
               </tr>
             }
           </tbody>

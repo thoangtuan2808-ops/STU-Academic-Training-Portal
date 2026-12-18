@@ -475,6 +475,7 @@ public class CtsvServlet extends BaseApiServlet {
         boolean isDraft;
         String m5FileName = null;
         byte[] m5Bytes = null;
+        String m5NoteText = null;
 
         if (isMultipart(req)) {
             maHK = readPartText(req, "maHocKy");
@@ -485,6 +486,7 @@ public class CtsvServlet extends BaseApiServlet {
             m5 = parseNullableIntText(readPartText(req, "m5"), readPartText(req, "muc5_CanBoThanhTich"));
             String draftRaw = readPartText(req, "isDraft");
             isDraft = "true".equalsIgnoreCase(draftRaw) || "1".equals(draftRaw);
+            m5NoteText = readPartText(req, "minhChungM5");
             Part p = findFilePart(req, "minhChungM5", "file");
             if (p != null && p.getSize() > 0) {
                 m5FileName = p.getSubmittedFileName();
@@ -501,12 +503,13 @@ public class CtsvServlet extends BaseApiServlet {
             m4 = nullableIntVal(body, "m4", "muc4_CongDan");
             m5 = nullableIntVal(body, "m5", "muc5_CanBoThanhTich");
             isDraft = boolVal(body, false, "isDraft");
+            m5NoteText = body.containsKey("minhChungM5") ? (body.get("minhChungM5") == null ? "" : String.valueOf(body.get("minhChungM5"))) : null;
             m5FileName = str(body, "minhChungM5FileName", "fileName");
             m5Bytes = decodeBase64File(str(body, "minhChungM5Base64", "fileBase64"), "minhChungM5");
         }
 
         Map<String, Object> updated = CtsvService.getInstance()
-                .submitMyDrlLevel1(principal, maHK, m1, m2, m3, m4, m5, isDraft, m5FileName, m5Bytes);
+                .submitMyDrlLevel1(principal, maHK, m1, m2, m3, m4, m5, isDraft, m5FileName, m5Bytes, m5NoteText);
         writeSuccess(resp, updated, isDraft
                 ? "Đã lưu nháp Phiếu ĐRL Cấp 1 thành công."
                 : "Đã nộp Phiếu ĐRL Cấp 1 thành công (chuyển sang Chờ CVHT duyệt).");

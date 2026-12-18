@@ -1,4 +1,4 @@
-# STU Academic Training Portal – Cổng 1 Hoàn chỉnh (Sinh viên + Giảng viên + CVHT) – v1.2
+# Hệ thống Cổng thông tin Đào tạo Đại học (University Portal) – Cổng 1 Hoàn chỉnh (Sinh viên + Giảng viên + CVHT) – v1.2
 
 Mã nguồn Frontend **Cổng 1 (Web HTML5/CSS3/Vanilla JS + Bootstrap 5)** hỗ trợ đầy đủ 03 vai trò **Sinh viên (`ROLE_SINHVIEN`)**, **Giảng viên (`ROLE_GIANGVIEN`)** và **Cố vấn học tập kiêm nhiệm (`ROLE_CVHT`)**, kèm **Mock Mode (`USE_MOCK = true`)** bám sát 100% **BRD v2.5**, **SRS v1.2**, **FRS v1.2** và **ERD v7 (37 Bảng – 62 FK)**.
 

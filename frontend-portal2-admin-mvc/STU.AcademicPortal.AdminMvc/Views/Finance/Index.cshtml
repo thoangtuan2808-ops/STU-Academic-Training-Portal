@@ -57,8 +57,11 @@
             <div class="d-flex justify-content-between py-1 border-bottom"><span>Thời điểm gửi xác nhận:</span><span>@item.CreatedAt (@(item.NopDungHan ? "Trong hạn" : "Sau hạn"))</span></div>
             <div class="d-flex justify-content-between py-1 mb-2 align-items-center">
               <span>Ảnh biên lai đính kèm:</span>
-              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
-                      onclick="openReceipt('@item.MaThamChieuQR','@item.MaSV – @item.HoTenSV','@item.AnhBienLai','@item.SoTienKhaiBao.ToString("N0") đ')">
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-open-receipt" style="font-size:11px;"
+                      data-ref="@item.MaThamChieuQR"
+                      data-sv="@($"{item.MaSV} – {item.HoTenSV}")"
+                      data-file="@item.AnhBienLai"
+                      data-amount="@($"{item.SoTienKhaiBao:N0} đ")">
                 <i class="bi bi-image me-1"></i>@item.AnhBienLai
               </button>
             </div>
@@ -245,7 +248,7 @@ else if (activeTab == "refunds")
                 @if (!string.IsNullOrWhiteSpace(r.GhiChu)) { <div class="small text-muted">@r.GhiChu</div> }
               </td>
               <td class="text-center">
-                @if (r.TrangThai == "Chờ Kế toán xử lý" && isKt)
+                @if ((r.TrangThai == "Chờ Kế toán xử lý" || r.TrangThai == "Chờ KT xử lý") && isKt)
                 {
                   <form asp-action="ProcessRefund" method="post" class="d-inline-flex gap-1 align-items-center">
                     <input type="hidden" name="maPhieuHoan" value="@r.MaPhieuHoan" />
@@ -331,6 +334,12 @@ else if (activeTab == "refunds")
 
 @section Scripts {
 <script>
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.btn-open-receipt');
+    if (!btn) return;
+    openReceipt(btn.dataset.ref || '', btn.dataset.sv || '', btn.dataset.file || '', btn.dataset.amount || '');
+  });
+
   function openReceipt(refCode, sv, file, amount) {
     document.getElementById('rcTitle').textContent = 'Biên lai VietQR – ' + refCode;
     document.getElementById('rcFile').textContent = file || '(Chưa có tệp đính kèm)';

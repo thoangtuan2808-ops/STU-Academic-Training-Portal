@@ -74,11 +74,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     tbody.querySelectorAll("[data-syllabus]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const guid = btn.dataset.syllabus;
-        if (!window.STU.CONFIG.USE_MOCK && guid) {
+        if (guid) {
           await API.downloadFile(`/files/${encodeURIComponent(guid)}`, guid, true);
-          return;
         }
-        U.showToast(`Đang mở tệp Đề cương học phần ${guid} (${btn.dataset.course}) bằng Built-in PDF Viewer.`, "info", "Đề cương học phần");
       });
     });
   }

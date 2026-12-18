@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TKB & Báo nghỉ Dạy bù – Cổng Đào tạo STU</title>
+  <title>TKB & Báo nghỉ Dạy bù – University Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,13 +15,26 @@
   <div id="stu-header"></div>
   
   <main class="container-xl py-4 flex-grow-1">
+    <!-- AMIS 15-Period x 7-Day Lecturer Timetable Grid -->
+    <div class="stu-card overflow-hidden mb-3">
+      <div class="stu-card-header" style="background:#FFFFFF;">
+        <div>
+          <span class="fw-bold" style="color:var(--stu-navy);font-size:14.5px;">
+            <i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Lưới Thời khóa biểu Giảng dạy chuẩn AMIS (15 tiết × 7 ngày)
+          </span>
+        </div>
+        <span class="badge badge-soft-teal" id="gv-tkb-sem-badge">HK1_2627</span>
+      </div>
+      <div id="gv-amis-tkb-container"></div>
+    </div>
+
     <div class="row g-3 mb-3">
-      <!-- Teaching Timetable -->
+      <!-- Teaching Timetable Summary -->
       <div class="col-lg-8">
         <div class="stu-card overflow-hidden h-100">
           <div class="stu-card-header">
             <div>
-              <span class="fw-bold" style="color:var(--stu-navy);font-size:14.5px;">Thời khóa biểu Giảng dạy HK1_2627</span>
+              <span class="fw-bold" style="color:var(--stu-navy);font-size:14.5px;" id="gv-teaching-heading">Danh sách Lớp học phần Giảng dạy</span>
             </div>
             <span class="badge badge-soft-teal">Tính quyết toán Tiết thực dạy</span>
           </div>
@@ -136,6 +149,7 @@
   <script src="../assets/js/apiClient.js"></script>
   <script src="../assets/js/authGuard.js"></script>
   <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/amisTimetable.js"></script>
   <script src="../assets/js/pages/gvTimetablePage.js"></script>
 </body>
 </html>

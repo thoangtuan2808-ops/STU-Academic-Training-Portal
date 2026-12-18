@@ -57,7 +57,7 @@ window.STU.Utils = {
   },
   // VAL-06: 5 bậc điểm chữ cố định (không có dấu +)
   toLetterGrade(score10, camThi = false, vangThi = false) {
-    if (camThi || vangThi || score10 < 4.0) return { chu: "F", he4: 0.0, dat: false };
+    if (camThi || vangThi || score10 < 5.0) return { chu: "F", he4: 0.0, dat: false };
     if (score10 >= 8.5) return { chu: "A", he4: 4.0, dat: true };
     if (score10 >= 7.0) return { chu: "B", he4: 3.0, dat: true };
     if (score10 >= 5.5) return { chu: "C", he4: 2.0, dat: true };

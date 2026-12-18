@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Thời khóa biểu & Lịch thi – Cổng Đào tạo STU</title>
+  <title>Thời khóa biểu & Lịch thi – University Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -41,24 +41,13 @@
       <!-- TAB 1: TKB TUẦN -->
       <div class="tab-pane fade show active" id="tab-sv-tkb">
         <div class="stu-card overflow-hidden mb-3">
-          <div class="stu-card-header" style="background:#F8FAFC;">
-            <span class="fw-bold" style="color:var(--stu-navy);font-size:14px;"><i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Lưới Thời khóa biểu tuần (Tự đồng bộ từ ĐKHP)</span>
-            <div class="d-flex gap-2" style="font-size:11.5px;">
-              <span class="badge badge-soft-blue">Chính khóa</span>
-              <span class="badge badge-soft-teal">Dạy bù đã duyệt</span>
-            </div>
+          <div class="stu-card-header" style="background:#FFFFFF;">
+            <span class="fw-bold" style="color:var(--stu-navy);font-size:14.5px;">
+              <i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i> Thời khóa biểu tuần 
+            </span>
+            <span class="badge badge-soft-slate">Tự đồng bộ từ ĐKHP, Dạy bù &amp; Lịch nghỉ lễ</span>
           </div>
-          <div class="table-responsive">
-            <table class="table table-bordered align-middle mb-0" style="font-size:12.5px;">
-              <thead class="table-light text-center">
-                <tr>
-                  <th style="width:95px;">Ca / Tiết</th>
-                  <th>Thứ 2</th><th>Thứ 3</th><th>Thứ 4</th><th>Thứ 5</th><th>Thứ 6</th><th>Thứ 7</th>
-                </tr>
-              </thead>
-              <tbody id="sv-tkb-grid-body"></tbody>
-            </table>
-          </div>
+          <div id="sv-amis-tkb-container"></div>
         </div>
 
         <div class="stu-card overflow-hidden">
@@ -117,6 +106,7 @@
   <script src="../assets/js/apiClient.js"></script>
   <script src="../assets/js/authGuard.js"></script>
   <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/amisTimetable.js"></script>
   <script src="../assets/js/pages/timetablePage.js"></script>
 </body>
 </html>

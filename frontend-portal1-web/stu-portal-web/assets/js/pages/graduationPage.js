@@ -143,36 +143,29 @@ document.addEventListener("DOMContentLoaded", async () => {
     const ketQua = document.getElementById("cert-ketqua").value.trim();
     const file = document.getElementById("cert-file").files?.[0];
 
-    if (!file && !window.STU.CONFIG.USE_MOCK) {
+    if (!file) {
       U.showToast("Vui lòng đính kèm tệp bản scan chứng chỉ (.jpg / .png / .pdf ≤ 5MB).", "danger");
       return;
     }
-    if (file) {
-      if (!/\.(jpe?g|png|pdf)$/i.test(file.name)) {
-        U.showToast("Chỉ chấp nhận tệp định dạng .jpg, .png hoặc .pdf.", "danger");
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        U.showToast("Dung lượng tệp chứng chỉ vượt quá 5MB.", "danger");
-        return;
-      }
+    if (!/\.(jpe?g|png|pdf)$/i.test(file.name)) {
+      U.showToast("Chỉ chấp nhận tệp định dạng .jpg, .png hoặc .pdf.", "danger");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      U.showToast("Dung lượng tệp chứng chỉ vượt quá 5MB.", "danger");
+      return;
     }
 
     const submitBtn = certForm.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
-      let res;
-      if (window.STU.CONFIG.USE_MOCK) {
-        res = await API.post("/certificates/me", { maLoaiCC, tenChungChi, soHieu, ngayCap, ketQua, fileName: file?.name || "chungchi_scan.pdf" });
-      } else {
-        const fd = new FormData();
-        fd.append("maLoaiCC", maLoaiCC);
-        fd.append("soHieuChungChi", soHieu);
-        fd.append("ngayCap", ngayCap);
-        fd.append("ketQuaDiemSo", ketQua);
-        fd.append("fileScan", file);
-        res = await API.postForm("/certificates/me", fd);
-      }
+      const fd = new FormData();
+      fd.append("maLoaiCC", maLoaiCC);
+      fd.append("soHieuChungChi", soHieu);
+      fd.append("ngayCap", ngayCap);
+      fd.append("ketQuaDiemSo", ketQua);
+      fd.append("fileScan", file);
+      const res = await API.postForm("/certificates/me", fd);
       if (!res.success) { U.showToast(res.message, "danger"); return; }
       U.showToast(res.message, "success", "Đã nộp minh chứng");
       certForm.reset();

@@ -16,8 +16,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   allNotifications = res.data || [];
 
   function updateCounts() {
-    document.getElementById("count-school").textContent = allNotifications.filter((n) => n.capThongBao === "Cấp Trường").length;
-    document.getElementById("count-faculty").textContent = allNotifications.filter((n) => n.capThongBao === "Cấp Khoa").length;
+    const schoolItems = allNotifications.filter((n) => n.capThongBao === "Cấp Trường");
+    const facultyItems = allNotifications.filter((n) => n.capThongBao === "Cấp Khoa");
+    document.getElementById("count-school").textContent = schoolItems.length;
+    document.getElementById("count-faculty").textContent = facultyItems.length;
+
+    const facultyLabelEl = document.getElementById("faculty-tab-label");
+    if (facultyLabelEl) {
+      const detectedFacultyName =
+        facultyItems.find((n) => n.tenKhoa)?.tenKhoa
+        || (user.phongBan && user.phongBan.toLowerCase().startsWith("khoa") ? user.phongBan : null)
+        || (user.maKhoa ? `Khoa ${user.maKhoa}` : "Thông báo Cấp Khoa");
+      facultyLabelEl.textContent = detectedFacultyName;
+    }
   }
 
   function renderList() {
@@ -60,15 +71,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         const noti = allNotifications.find((x) => Number(x.id ?? x.maThongBao) === Number(btn.dataset.viewPdf));
         if (!noti) return;
         const guid = noti.filePdfGuid || noti.fileName || noti.filePdfName;
-        if (!window.STU.CONFIG.USE_MOCK && guid) {
-          await API.downloadFile(`/files/${encodeURIComponent(guid)}`, noti.fileName || noti.filePdfName || "thongbao.pdf", true);
+        if (!guid) {
+          U.showToast("Thông báo này chưa có tệp văn bản PDF đính kèm.", "warn");
           return;
         }
-        document.getElementById("pdf-modal-title").textContent = noti.fileName || noti.filePdfName || "";
-        document.getElementById("pdf-doc-heading").textContent = noti.tieuDe || "";
-        document.getElementById("pdf-doc-meta").textContent = `Đơn vị ban hành: ${noti.nguoiDang}  •  Ngày đăng: ${U.formatDateTimeVn(noti.ngayDang)} (+07:00)  •  Dung lượng: ${noti.fileSize || noti.fileSizeText || ""}`;
-        document.getElementById("pdf-doc-body").textContent = noti.summary || noti.tomTat || "";
-        new bootstrap.Modal(document.getElementById("pdfViewerModal")).show();
+        await API.downloadFile(`/files/${encodeURIComponent(guid)}`, noti.fileName || noti.filePdfName || "thongbao.pdf", true);
       });
     });
   }

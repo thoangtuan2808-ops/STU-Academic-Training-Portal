@@ -125,7 +125,8 @@ public class AdminAccountServlet extends BaseApiServlet {
                     List<Map<String, Object>> rows = (List<Map<String, Object>>) body.get("rows");
                     result = AdminAccountService.getInstance().importStaffRowsPartialCommit(actor, fileName, rows);
                 }
-                writeSuccess(resp, result, "Import Excel danh sách CBNV hoàn tất (Partial Commit).");
+                writeSuccess(resp, result, String.valueOf(result.getOrDefault("summaryMessage", "Import Excel danh sách CBNV hoàn tất (Partial Commit).")));
+                
                 return;
             }
 

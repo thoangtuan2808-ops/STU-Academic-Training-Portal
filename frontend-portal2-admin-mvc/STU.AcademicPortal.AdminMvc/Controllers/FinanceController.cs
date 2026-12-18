@@ -7,7 +7,7 @@ namespace STU.AcademicPortal.AdminMvc.Controllers;
 
 // FIN-01..03: Mở quyền Xem cho BGH, TP.ĐT & CV.PĐT; thao tác ghi chỉ dành cho ROLE_KETOAN
 // Miễn giảm chính sách (CTSV-02) đã được chuyển hẳn sang CtsvController
-[Authorize(Roles = "ROLE_KETOAN,ROLE_BANGIAMHIEU,ROLE_DAOTAO_TRUONG,ROLE_DAOTAO_CV")]
+[Authorize(Roles = "ROLE_KETOAN")]
 public class FinanceController : Controller
 {
     private readonly IJavaCoreApiClient _api;

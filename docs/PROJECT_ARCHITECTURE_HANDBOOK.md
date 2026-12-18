@@ -1,6 +1,6 @@
-# STU Academic Training Portal — Cẩm Nang Kiến Trúc & Mã Nguồn Toàn Hệ Thống
+# Hệ thống Cổng thông tin Đào tạo Đại học (University Portal) — Cẩm Nang Kiến Trúc & Mã Nguồn Toàn Hệ Thống
 
-> **Phạm vi đối chiếu:** Toàn bộ 6 pha phát triển đã hoàn tất trên monorepo `STU-Academic-Training-Portal`. Mọi tên lớp, tên tệp, tên hàm, đường dẫn API, mã lỗi và tên bảng/cột SQL trong tài liệu này đều được kiểm chứng trực tiếp 100% từ mã nguồn thực tế trên đĩa (`database/`, `backend-java-api/`, `frontend-portal1-web/stu-portal-web/`, `frontend-portal2-admin-mvc/STU.AcademicPortal.AdminMvc/`).
+> **Phạm vi đối chiếu:** Toàn bộ 6 pha phát triển của **Hệ thống Cổng thông tin Đào tạo Đại học (University Portal)** đã hoàn tất trên monorepo `STU-Academic-Training-Portal`. Mọi tên lớp, tên tệp, tên hàm, đường dẫn API, mã lỗi và tên bảng/cột SQL trong tài liệu này đều được giữ nguyên định danh kỹ thuật thực tế và kiểm chứng trực tiếp 100% từ mã nguồn trên đĩa (`database/`, `backend-java-api/`, `frontend-portal1-web/stu-portal-web/`, `frontend-portal2-admin-mvc/STU.AcademicPortal.AdminMvc/`).
 
 ---
 

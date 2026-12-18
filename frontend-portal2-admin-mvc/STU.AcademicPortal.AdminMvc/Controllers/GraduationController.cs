@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using STU.AcademicPortal.AdminMvc.Models;
@@ -22,6 +23,26 @@ public class GraduationController : Controller
             var md = await _api.GetMasterDataAsync(maKhoa);
             if (md.Success && md.Data?.Lecturers != null)
                 vm.Lecturers = md.Data.Lecturers.Where(g => g.TrangThaiGV == "Đang giảng dạy").ToList();
+        }
+        if (TempData["LastAcademicEvalJson"] is string lastEvalJson && !string.IsNullOrWhiteSpace(lastEvalJson))
+        {
+            try
+            {
+                var lastEval = JsonSerializer.Deserialize<AcademicEvalSummaryDto>(lastEvalJson);
+                if (lastEval != null)
+                {
+                    var row = vm.AcademicEvals.FirstOrDefault(e =>
+                        string.Equals(e.MaLoai, lastEval.MaLoai, StringComparison.OrdinalIgnoreCase));
+                    if (row != null)
+                    {
+                        row.SoLuongDat = lastEval.SoLuongDat;
+                        if (!string.IsNullOrWhiteSpace(lastEval.LanChayCuoi)) row.LanChayCuoi = lastEval.LanChayCuoi;
+                        if (!string.IsNullOrWhiteSpace(lastEval.PhamVi)) row.PhamVi = lastEval.PhamVi;
+                        if (lastEval.PreviewStudents.Count > 0) row.PreviewStudents = lastEval.PreviewStudents;
+                    }
+                }
+            }
+            catch (JsonException) { }
         }
         // Giáo vụ Khoa chỉ được thao tác tab Đợt Khóa luận Tốt nghiệp (ẩn Xét TN & Xét Học vụ)
         ViewBag.ActiveTab = User.IsInRole("ROLE_GIAOVUKHOA") ? "thesis" : tab;
@@ -89,6 +110,8 @@ public class GraduationController : Controller
     {
         var res = await _api.RunAcademicEvaluationAsync(User.Identity?.Name ?? "", maLoai, maHocKy, createApproval);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
+        if (res.Success && res.Data != null)
+            TempData["LastAcademicEvalJson"] = JsonSerializer.Serialize(res.Data);
         return RedirectToAction("Index", new { tab = "evals" });
     }
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CTSV, Cư trú & ĐRL Cấp 1 – Cổng Đào tạo STU</title>
+  <title>CTSV, Cư trú & Điểm rèn luyện – University Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,45 +13,45 @@
 </head>
 <body>
   <div id="stu-header"></div>
-  
+
   <main class="container-xl py-4 flex-grow-1">
-    <!-- Top 4 CTSV / DRL KPI Tiles -->
+    <!-- Top 4 Cumulative DRL / CTXH KPI Tiles -->
     <div class="row g-3 mb-3">
       <div class="col-6 col-lg-3">
         <div class="stu-card p-3 h-100">
-          <div style="font-size:11px;font-weight:700;color:var(--stu-muted);">ĐIỂM SÀN ĐẦU KỲ</div>
-          <div class="fw-bold fs-4" style="color:var(--stu-navy);" id="sv-ctsv-san">70đ</div>
-          <div style="font-size:11px;color:var(--stu-muted);">Quá hạn C1: 70 − M2 + M3</div>
+          <div style="font-size:11px;font-weight:700;color:var(--stu-muted);">ĐIỂM TB ĐRL TOÀN KHÓA</div>
+          <div class="fw-bold fs-4" style="color:var(--stu-navy);" id="sv-kpi-avg-drl">0.00</div>
+          <div style="font-size:11px;color:var(--stu-muted);">Trung bình các học kỳ đã chốt Cấp 3</div>
         </div>
       </div>
       <div class="col-6 col-lg-3">
         <div class="stu-card p-3 h-100">
-          <div style="font-size:11px;font-weight:700;color:var(--stu-danger);">TỔNG TRỪ VI PHẠM MỤC 2</div>
-          <div class="fw-bold fs-4 text-danger" id="sv-ctsv-trum2">0đ</div>
-          <div style="font-size:11px;color:var(--stu-muted);">SHCD (-10) • SK (-5) • Cư trú (-10)</div>
+          <div style="font-size:11px;font-weight:700;color:var(--stu-blue);">XẾP LOẠI TOÀN KHÓA</div>
+          <div class="mt-1" id="sv-kpi-overall-rank"><span class="badge badge-soft-slate fs-6">Chưa xếp loại</span></div>
+          <div style="font-size:11px;color:var(--stu-muted);" class="mt-1">Thang 6 bậc chuẩn quy chế STU</div>
         </div>
       </div>
       <div class="col-6 col-lg-3">
         <div class="stu-card p-3 h-100">
-          <div style="font-size:11px;font-weight:700;color:var(--stu-success);">ĐIỂM CỘNG PHONG TRÀO (M3)</div>
-          <div class="fw-bold fs-4 text-success" id="sv-ctsv-m3">0 / 20đ</div>
-          <div style="font-size:11px;color:var(--stu-muted);">Cộng tự động từ sự kiện CTSV</div>
+          <div style="font-size:11px;font-weight:700;color:var(--stu-success);">SỐ HỌC KỲ ĐÃ CHỐT ĐRL</div>
+          <div class="fw-bold fs-4 text-success" id="sv-kpi-locked-sems">0 / 0 kỳ</div>
+          <div style="font-size:11px;color:var(--stu-muted);">Trạng thái Đã chốt cấp Trường</div>
         </div>
       </div>
       <div class="col-6 col-lg-3">
         <div class="stu-card p-3 h-100">
-          <div style="font-size:11px;font-weight:700;color:var(--stu-teal);">QUỸ NGÀY CTXH TOÀN KHÓA</div>
+          <div style="font-size:11px;font-weight:700;color:var(--stu-teal);">TỔNG NGÀY CTXH TÍCH LŨY</div>
           <div class="fw-bold fs-4" style="color:var(--stu-teal);" id="sv-ctsv-ctxh">0.0 ngày</div>
-          <div style="font-size:11px;color:var(--stu-muted);">Cộng dồn toàn khóa</div>
+          <div style="font-size:11px;color:var(--stu-muted);">Cộng dồn không trần toàn khóa</div>
         </div>
       </div>
     </div>
 
-    <!-- 3 Tabs: DRL Cấp 1 | Khai báo cư trú VNeID | Hoạt động CTXH -->
+    <!-- 3 Tabs: Điểm rèn luyện | Khai báo cư trú VNeID | Hoạt động CTXH -->
     <ul class="nav nav-pills mb-3 gap-2" role="tablist">
       <li class="nav-item">
         <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-sv-drl" type="button">
-          <i class="bi bi-star-half me-1"></i>Tự chấm Điểm rèn luyện Cấp 1
+          <i class="bi bi-star-half me-1"></i>Điểm rèn luyện (Từng học kỳ &amp; Cả khóa)
         </button>
       </li>
       <li class="nav-item">
@@ -67,17 +67,148 @@
     </ul>
 
     <div class="tab-content">
-      <!-- TAB 1: TỰ CHẤM ĐRL CẤP 1 (LIÊN THÔNG CVHT GV0142) -->
+      <!-- TAB 1: ĐIỂM RÈN LUYỆN (LỊCH SỬ CẢ KHÓA + CHI TIẾT TỪNG HỌC KỲ + TỰ CHẤM CẤP 1) -->
       <div class="tab-pane fade show active" id="tab-sv-drl">
-        <div class="stu-card overflow-hidden">
+        <!-- Filter Bar -->
+        <div class="stu-card overflow-hidden mb-3">
           <div class="stu-card-header" style="background:#F8FAFC;">
             <div>
-              <span class="fw-bold" style="color:var(--stu-navy);font-size:14.5px;">Phiếu Tự đánh giá Điểm rèn luyện 5 Tiêu chí (Cấp 1 → CVHT → CTSV)</span>
+              <span class="fw-bold" style="color:var(--stu-navy);font-size:14.5px;" id="sv-drl-section-title">
+                <i class="bi bi-award-fill text-primary me-2"></i>Tổng hợp &amp; Chi tiết Điểm rèn luyện
+              </span>
             </div>
-            <span class="badge badge-soft-warn py-2 px-3" id="sv-drl-status">—</span>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <label for="drl-sem-filter" class="fw-semibold mb-0" style="font-size:12.5px;color:var(--stu-muted);">Lọc học kỳ:</label>
+              <select class="form-select form-select-sm fw-semibold" id="drl-sem-filter" style="min-width:250px;max-width:340px;"></select>
+              <button type="button" class="btn btn-sm btn-outline-primary fw-semibold d-none" id="btn-drl-back-all">
+                <i class="bi bi-arrow-left me-1"></i>Xem cả khóa
+              </button>
+              <button type="button" class="btn btn-sm btn-stu-navy fw-semibold d-none" id="btn-drl-jump-open">
+                <i class="bi bi-pencil-square me-1"></i>Tự chấm kỳ hiện hành
+              </button>
+            </div>
+          </div>
+
+          <!-- VIEW A: ALL SEMESTERS SUMMARY TABLE -->
+          <div id="sv-drl-all-view">
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng tổng hợp lịch sử Điểm rèn luyện toàn khóa">
+              <table class="table table-stu mb-0">
+                <thead>
+                  <tr>
+                    <th>Học kỳ</th>
+                    <th class="text-center">Điểm sàn</th>
+                    <th class="text-center">Trừ Mục 2</th>
+                    <th class="text-center">Cộng Mục 3</th>
+                    <th class="text-center">Tổng điểm</th>
+                    <th class="text-center">Xếp loại</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="sv-drl-history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- VIEW B: SINGLE SEMESTER READ-ONLY DETAIL PANEL -->
+          <div id="sv-drl-readonly-view" class="p-3 d-none">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h6 class="fw-bold mb-0" style="color:var(--stu-navy);" id="sv-ro-title">Chi tiết Phiếu Điểm rèn luyện</h6>
+                <div style="font-size:12px;color:var(--stu-muted);" id="sv-ro-subtitle"></div>
+              </div>
+              <span class="badge py-2 px-3" id="sv-ro-status-badge">—</span>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-6 col-md-3">
+                <div class="readonly-field-box h-100">
+                  <div class="readonly-field-label">Điểm sàn đầu kỳ</div>
+                  <div class="readonly-field-val" id="sv-ro-san">70đ</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="readonly-field-box h-100">
+                  <div class="readonly-field-label">Điểm trừ Mục 2</div>
+                  <div class="readonly-field-val text-danger" id="sv-ro-trum2">0đ</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="readonly-field-box h-100">
+                  <div class="readonly-field-label">Điểm cộng Mục 3</div>
+                  <div class="readonly-field-val text-success" id="sv-ro-congm3">0 / 20đ</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="readonly-field-box h-100">
+                  <div class="readonly-field-label">Tổng điểm &amp; Xếp loại</div>
+                  <div class="readonly-field-val" id="sv-ro-total">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div id="sv-ro-migrated-note" class="alert alert-info py-2 px-3 mb-3 d-none" style="font-size:12.5px;">
+              <i class="bi bi-info-circle-fill me-1"></i>
+              <strong>Dữ liệu chuyển đổi lịch sử:</strong> Phiếu ĐRL của học kỳ này đã được chốt tổng điểm chính thức cấp Trường từ hệ thống cũ nên không lưu chi tiết phân rã 5 tiểu mục.
+            </div>
+
+            <div id="sv-ro-note-box" class="alert alert-light border py-2 px-3 mb-3 d-none" style="font-size:12.5px;">
+              <i class="bi bi-chat-left-text-fill text-primary me-1"></i>
+              <strong>Nhận xét CVHT / CTSV:</strong> <span id="sv-ro-note-text"></span>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-stu mb-0">
+                <thead>
+                  <tr>
+                    <th style="width:48%;">Nội dung 05 Tiêu chí (Thang 100đ — Chế độ chỉ đọc)</th>
+                    <th class="text-center">Khung</th>
+                    <th class="text-center">SV (C1)</th>
+                    <th class="text-center">CVHT (C2)</th>
+                    <th class="text-center">CTSV chốt (C3)</th>
+                  </tr>
+                </thead>
+                <tbody id="sv-ro-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- LEVEL 1 SELF-EVALUATION CARD (Visible when viewing an open Level 1 semester OR right below All-semesters summary if current semester is open) -->
+        <div class="stu-card overflow-hidden d-none" id="sv-drl-editable-card">
+          <div class="stu-card-header" style="background:#EFF6FF;">
+            <div>
+              <span class="fw-bold" style="color:var(--stu-navy);font-size:14.5px;" id="sv-edit-card-title">
+                Phiếu Tự đánh giá Điểm rèn luyện 5 Tiêu chí (Cấp 1 → CVHT → CTSV)
+              </span>
+              <div style="font-size:11.5px;color:var(--stu-muted);" id="sv-edit-card-sub"></div>
+            </div>
+            <span class="badge badge-soft-blue py-2 px-3" id="sv-drl-status">—</span>
           </div>
 
           <div class="p-3">
+            <!-- Current Semester Component Mini-Summary -->
+            <div class="row g-2 mb-3">
+              <div class="col-4">
+                <div class="readonly-field-box">
+                  <div class="readonly-field-label">Điểm sàn đầu kỳ</div>
+                  <div class="readonly-field-val" id="sv-ctsv-san">70đ</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="readonly-field-box">
+                  <div class="readonly-field-label">Trừ vi phạm Mục 2</div>
+                  <div class="readonly-field-val text-danger" id="sv-ctsv-trum2">0đ</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="readonly-field-box">
+                  <div class="readonly-field-label">Cộng phong trào (M3)</div>
+                  <div class="readonly-field-val text-success" id="sv-ctsv-m3">0 / 20đ</div>
+                </div>
+              </div>
+            </div>
+
             <!-- CVHT Return Reason Banner -->
             <div id="sv-drl-return-alert" class="alert alert-warning py-2 px-3 mb-3 d-none" style="font-size:12.5px;">
               <i class="bi bi-arrow-return-left me-1"></i>
@@ -105,8 +236,8 @@
               </div>
               <div class="col-md-7 d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
                 <span style="font-size:12px;">Xếp loại dự kiến: <span id="sv-drl-rank" class="badge badge-soft-blue">—</span></span>
-                <button id="btn-sv-drl-draft" class="btn btn-sm btn-outline-primary fw-semibold px-3 py-2"><i class="bi bi-save me-1"></i>Lưu tạm Cấp 1</button>
-                <button id="btn-sv-drl-submit" class="btn btn-sm btn-stu-navy px-4 py-2"><i class="bi bi-send-check me-1"></i>Gửi CVHT duyệt</button>
+                <button id="btn-sv-drl-draft" type="button" class="btn btn-sm btn-outline-primary fw-semibold px-3 py-2"><i class="bi bi-save me-1"></i>Lưu tạm Cấp 1</button>
+                <button id="btn-sv-drl-submit" type="button" class="btn btn-sm btn-stu-navy px-4 py-2"><i class="bi bi-send-check me-1"></i>Gửi CVHT duyệt</button>
               </div>
             </div>
           </div>
@@ -120,6 +251,7 @@
             <div class="stu-card h-100">
               <div class="stu-card-header" style="background:#F8FAFC;">
                 <span class="fw-bold" style="color:var(--stu-navy);font-size:14px;"><i class="bi bi-clipboard2-check-fill text-primary me-2"></i>Kết quả Tuân thủ đầu kỳ</span>
+                <span class="badge badge-soft-blue" id="sv-compliance-sem-badge">—</span>
               </div>
               <div class="p-3 d-flex flex-column gap-2" id="sv-compliance-box" style="font-size:13px;"></div>
             </div>
@@ -150,16 +282,6 @@
                   <label class="form-label fw-semibold mb-1">Địa chỉ cư trú hiện tại <span class="text-danger">*</span></label>
                   <input type="text" class="form-control form-control-sm" id="res-diachi" required placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP">
                 </div>
-                <div class="row g-2 mb-2">
-                  <div class="col-md-6">
-                    <label class="form-label fw-semibold mb-1">Họ tên Chủ nhà trọ / Phụ huynh</label>
-                    <input type="text" class="form-control form-control-sm" id="res-chunha">
-                  </div>
-                  <div class="col-md-6">
-                    <label class="form-label fw-semibold mb-1">SĐT liên hệ cư trú</label>
-                    <input type="text" class="form-control form-control-sm" id="res-sdt">
-                  </div>
-                </div>
                 <div class="mb-3">
                   <label class="form-label fw-semibold mb-1">Ảnh chụp màn hình cư trú VNeID (.jpg / .png ≤ 5MB) <span class="text-danger">*</span></label>
                   <input type="file" class="form-control form-control-sm" id="res-file" accept=".jpg,.jpeg,.png">
@@ -177,12 +299,13 @@
         <div class="stu-card overflow-hidden">
           <div class="stu-card-header" style="background:#F8FAFC;">
             <span class="fw-bold" style="color:var(--stu-navy);font-size:14px;"><i class="bi bi-calendar-heart-fill text-primary me-2"></i>Hoạt động phong trào đã ghi nhận &amp; Tích lũy ngày CTXH</span>
-            <span class="badge badge-soft-teal">Cập nhật tự động từ Phòng CTSV</span>
+            <span class="badge badge-soft-teal" id="sv-act-scope-badge">Cập nhật tự động từ Phòng CTSV</span>
           </div>
           <div class="table-responsive">
             <table class="table table-stu mb-0">
               <thead>
                 <tr>
+                  <th>Học kỳ</th>
                   <th>Mã HĐ</th>
                   <th>Tên hoạt động / Sự kiện</th>
                   <th>Ngày tổ chức</th>

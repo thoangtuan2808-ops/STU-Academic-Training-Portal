@@ -440,9 +440,9 @@ public class JavaCoreApiClient : IJavaCoreApiClient
         => GetBinaryAsync($"drl/semesters/{Uri.EscapeDataString(maHocKy)}/export", $"BM-CTSV-01_{maHocKy}.xlsx", defaultInline: false);
 
     // ==================== Dashboard BI (API-106) ====================
-    public Task<ApiEnvelope<DashboardBiViewModel>> GetDashboardBiAsync(string semester, string faculty, string cohort, string actor, IEnumerable<string> roles)
+    public Task<ApiEnvelope<DashboardBiViewModel>> GetDashboardBiAsync(string semester, string faculty, string cohort, string actor, IEnumerable<string> roles, bool refresh = false)
         => SendAsync<DashboardBiViewModel>(HttpMethod.Get,
-            $"analytics/dashboard-bi?maHocKy={Uri.EscapeDataString(semester)}&maKhoa={Uri.EscapeDataString(faculty)}&nienKhoa={Uri.EscapeDataString(cohort)}");
+            $"analytics/dashboard-bi?maHocKy={Uri.EscapeDataString(semester)}&maKhoa={Uri.EscapeDataString(faculty)}&nienKhoa={Uri.EscapeDataString(cohort)}{(refresh ? "&refresh=true" : "")}");
 
     // ==================== Notifications (API-014..017) ====================
     public Task<ApiEnvelope<List<NotificationItemDto>>> GetNotificationsAsync(string? maKhoaFilter)

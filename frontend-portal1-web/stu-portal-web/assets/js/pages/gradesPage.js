@@ -35,40 +35,64 @@ document.addEventListener("DOMContentLoaded", async () => {
     const sem = document.getElementById("grades-sem-filter").value;
     const rows = data.rows.filter((r) => sem === "ALL" || r.maHocKy === sem);
 
-    // Tính GPA của nhóm đang chọn
-    const totalTc = rows.reduce((s, r) => s + Number(r.soTinChi || 0), 0);
-    const weighted = rows.reduce((s, r) => s + Number(r.diemHe4 ?? 0) * Number(r.soTinChi || 0), 0);
-    const gpa = totalTc > 0 ? (weighted / totalTc).toFixed(2) : "0.00";
+    // Tính GPA chỉ trên các học phần đã công bố điểm tổng kết (coKhoaDiem = true), ưu tiên GPA chuẩn từ BE
+    const semSummary = sem !== "ALL" ? (data.semesters || []).find((s) => s.maHocKy === sem) : null;
+    let gpa;
+    if (semSummary && semSummary.gpaHocKy != null) {
+      gpa = Number(semSummary.gpaHocKy).toFixed(2);
+    } else {
+      const finalizedRows = rows.filter((r) => r.coKhoaDiem && r.diemHe4 != null);
+      const totalTc = finalizedRows.reduce((s, r) => s + Number(r.soTinChi || 0), 0);
+      const weighted = finalizedRows.reduce((s, r) => s + Number(r.diemHe4) * Number(r.soTinChi || 0), 0);
+      gpa = totalTc > 0 ? (weighted / totalTc).toFixed(2) : "0.00";
+    }
     document.getElementById("gr-gpa-term").textContent = gpa;
 
     const fmt = (v) => (v == null || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(1);
 
     const tbody = document.getElementById("grades-tbody");
     tbody.innerHTML = rows.map((r) => {
-      const diffDays = r.ngayCongBo ? Math.floor((Date.now() - new Date(r.ngayCongBo).getTime()) / 86400000) : 999;
-      const letterCls = r.diemChu === "A" ? "badge-soft-green" : r.diemChu === "B" ? "badge-soft-blue" : r.diemChu === "C" ? "badge-soft-teal" : r.diemChu === "D" ? "badge-soft-warn" : "badge-soft-danger";
+      const isPublished = Boolean(r.coKhoaDiem && r.ngayCongBo);
+      const diffDays = isPublished ? Math.floor((Date.now() - new Date(r.ngayCongBo).getTime()) / 86400000) : 999;
+      const letterCls = !r.coKhoaDiem || !r.diemChu
+        ? "badge-soft-slate"
+        : r.diemChu === "A" ? "badge-soft-green"
+        : r.diemChu === "B" ? "badge-soft-blue"
+        : r.diemChu === "C" ? "badge-soft-teal"
+        : r.diemChu === "D" ? "badge-soft-warn"
+        : "badge-soft-danger";
 
       let appealCell = "";
       if (r.appeal) {
         appealCell = `<span class="badge badge-soft-warn" title="${U.escapeHtml(r.appeal.lyDo || "")}"><i class="bi bi-hourglass-split me-1"></i>${U.escapeHtml(r.appeal.trangThai || "")}</span>`;
-      } else if (diffDays <= 7) {
+      } else if (!isPublished) {
+        appealCell = `<span class="badge badge-soft-slate">Chưa công bố</span>`;
+      } else if (r.canAppeal || diffDays <= 7) {
         appealCell = `<button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11.5px;" data-open-appeal="${r.maDK_KQHT}"><i class="bi bi-envelope-paper me-1"></i>Phúc khảo (còn ${Math.max(0, 7 - diffDays)} ngày)</button>`;
       } else {
-        appealCell = `<button class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;" data-open-appeal="${r.maDK_KQHT}">Quá hạn 7 ngày</button>`;
+        appealCell = `<span class="badge badge-soft-slate" title="Đã quá thời hạn 7 ngày kể từ ngày công bố điểm">Quá hạn 7 ngày</span>`;
+      }
+
+      const rawAttempt = r.lanHoc ?? r.coPhanLoai;
+      let attemptBadge = "";
+      if (typeof rawAttempt === "string" && rawAttempt.trim() && rawAttempt.trim() !== "Học mới") {
+        attemptBadge = `<span class="badge badge-soft-warn ms-1">${U.escapeHtml(rawAttempt.trim())}</span>`;
+      } else if (Number(rawAttempt) > 1) {
+        attemptBadge = `<span class="badge badge-soft-warn ms-1">Lần ${Number(rawAttempt)}</span>`;
       }
 
       return `
         <tr>
           <td><strong>${U.escapeHtml(r.maHocKy)}</strong></td>
           <td><strong style="color:var(--stu-navy);">${U.escapeHtml(r.maMonHoc)}</strong></td>
-          <td>${U.escapeHtml(r.tenMonHoc)} ${Number(r.lanHoc || 1) > 1 ? '<span class="badge badge-soft-warn ms-1">Lần ' + r.lanHoc + '</span>' : ""}</td>
+          <td>${U.escapeHtml(r.tenMonHoc)} ${attemptBadge}</td>
           <td class="text-center fw-semibold">${r.soTinChi}</td>
           <td class="text-center">${fmt(r.diemQT)}</td>
           <td class="text-center">${fmt(r.diemGK)}</td>
           <td class="text-center fw-semibold">${fmt(r.diemCK)}</td>
           <td class="text-center fw-bold" style="color:var(--stu-navy);">${fmt(r.diemTK)}</td>
-          <td class="text-center"><span class="badge ${letterCls} px-2">${U.escapeHtml(r.diemChu || "—")} (${fmt(r.diemHe4)})</span></td>
-          <td class="text-center" style="font-size:11.5px;">${U.formatDateVn(r.ngayCongBo)}</td>
+          <td class="text-center"><span class="badge ${letterCls} px-2">${r.coKhoaDiem && r.diemChu ? `${U.escapeHtml(r.diemChu)} (${fmt(r.diemHe4)})` : "Chờ CK"}</span></td>
+          <td class="text-center" style="font-size:11.5px;">${isPublished ? U.formatDateVn(r.ngayCongBo) : "—"}</td>
           <td class="text-center">${appealCell}</td>
         </tr>`;
     }).join("");

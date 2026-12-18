@@ -11,7 +11,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     const res = await API.get("/theses/supervisions/me");
     if (!res.success) { U.showToast(res.message, "danger"); return; }
     theses = res.data || [];
+    renderBatchFilterOptions();
     renderTable();
+  }
+
+  function renderBatchFilterOptions() {
+    const sel = document.getElementById("th-batch-filter");
+    const prev = sel.value || "ALL";
+    const batchMap = new Map();
+    theses.forEach((t) => {
+      if (t.namToChuc == null || t.dotSo == null) return;
+      const key = `${t.namToChuc}-${t.dotSo}`;
+      if (!batchMap.has(key)) {
+        batchMap.set(key, t.dotMoKhoaLuan || t.tenDot || `Đợt ${t.dotSo}/${t.namToChuc}`);
+      }
+    });
+    const sorted = Array.from(batchMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+    sel.innerHTML = `<option value="ALL">Tất cả các đợt Khóa luận</option>`
+      + sorted.map(([k, label]) => `<option value="${U.escapeHtml(k)}">${U.escapeHtml(label)}</option>`).join("");
+    sel.value = batchMap.has(prev) ? prev : "ALL";
   }
 
   function renderTable() {
@@ -20,13 +38,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const tbody = document.getElementById("gv-thesis-tbody");
     if (!list.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Không có sinh viên hướng dẫn Khóa luận trong đợt cố định đã chọn.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Không có sinh viên hướng dẫn Khóa luận trong đợt đã chọn.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = list.map((t) => {
+      const locked = t.trangThaiKhoaLuan === "Đã khóa điểm bảo vệ";
       const allowed = t.coChoPhepBaoVe === true;
       const denied = t.coChoPhepBaoVe === false;
+      const canEditScore = allowed && !locked;
+      const batchLabel = t.dotMoKhoaLuan || t.tenDot || `Đợt ${t.dotSo ?? ""}/${t.namToChuc ?? ""}`;
       const eligBadge = allowed
         ? `<span class="badge bg-success"><i class="bi bi-check-lg me-1"></i>Đồng ý BV (1)</span>`
         : denied
@@ -43,32 +64,36 @@ document.addEventListener("DOMContentLoaded", async () => {
           <td>
             <strong style="color:var(--stu-navy);">${U.escapeHtml(t.maSV)}</strong>
             <div class="fw-semibold">${U.escapeHtml(t.hoTenSV)}</div>
-            <div style="font-size:11px;color:var(--stu-muted);">${U.escapeHtml(t.maLopHC)} • ${U.escapeHtml(t.dotMoKhoaLuan)}</div>
+            <div style="font-size:11px;color:var(--stu-muted);">${U.escapeHtml(t.maLopHC || "")} • ${U.escapeHtml(batchLabel)}</div>
           </td>
           <td>
             <div class="fw-bold" style="font-size:12.5px;">${U.escapeHtml(t.tenDeTai)}</div>
-            <div style="font-size:11px;color:var(--stu-muted);">PB: ${U.escapeHtml(t.gvPhanBien)} • ${U.escapeHtml(t.hoiDong)}</div>
+            <div style="font-size:11px;color:var(--stu-muted);">PB: ${U.escapeHtml(t.gvPhanBien || "—")} • ${U.escapeHtml(t.hoiDong || "—")}</div>
             <div style="font-size:11px;color:var(--stu-navy);margin-top:2px;"><em>Nhận xét: ${U.escapeHtml(t.nhanXetTienDo || "Chưa có")}</em></div>
           </td>
           <td class="text-center">
             ${eligBadge}
             <div class="mt-1">
-              <button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;" data-open-elig="${t.id}">Xác nhận bảo vệ</button>
+              ${locked
+                ? `<span class="badge badge-soft-green"><i class="bi bi-lock-fill me-1"></i>Đã khóa sổ</span>`
+                : `<button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;" data-open-elig="${t.id}">Xác nhận bảo vệ</button>`}
             </div>
           </td>
           <td class="text-center">
-            <input type="number" step="0.1" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto th-gvhd" style="width:66px;" data-id="${t.id}" value="${t.diemGVHD ?? ""}" ${!allowed ? "disabled" : ""}>
+            <input type="number" step="0.1" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto th-gvhd" style="width:66px;" data-id="${t.id}" value="${t.diemGVHD ?? ""}" ${!canEditScore ? "disabled" : ""}>
           </td>
           <td class="text-center">
-            <input type="number" step="0.1" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto th-gvpb" style="width:66px;" data-id="${t.id}" value="${t.diemGVPB ?? ""}" ${!allowed ? "disabled" : ""}>
+            <input type="number" step="0.1" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto th-gvpb" style="width:66px;" data-id="${t.id}" value="${t.diemGVPB ?? ""}" ${!canEditScore ? "disabled" : ""}>
           </td>
           <td class="text-center">
-            <input type="number" step="0.1" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto th-hd" style="width:66px;" data-id="${t.id}" value="${hdVal}" ${!allowed ? "disabled" : ""}>
+            <input type="number" step="0.1" min="0" max="10" class="form-control form-control-sm text-center fw-bold mx-auto th-hd" style="width:66px;" data-id="${t.id}" value="${hdVal}" ${!canEditScore ? "disabled" : ""}>
           </td>
           <td class="text-center">
             ${tkHtml}
             <div class="mt-1">
-              <button class="btn btn-sm ${allowed ? "btn-stu-blue" : "btn-outline-secondary"} py-0 px-2" style="font-size:11px;" data-save-grade="${t.id}">Lưu 3 điểm</button>
+              ${locked
+                ? `<span class="text-muted small"><i class="bi bi-lock-fill"></i> Đã khóa</span>`
+                : `<button class="btn btn-sm ${allowed ? "btn-stu-blue" : "btn-outline-secondary"} py-0 px-2" style="font-size:11px;" data-save-grade="${t.id}">Lưu 3 điểm</button>`}
             </div>
           </td>
         </tr>`;

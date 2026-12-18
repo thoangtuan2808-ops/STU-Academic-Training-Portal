@@ -173,7 +173,7 @@ public final class RegistrationRuleEvaluator {
             return new CourseClassification("Đã đạt (" + displayLetter + ")", true, displayLetter, score10);
         }
         if ("C".equals(letter) || "D".equals(letter)
-                || (score10 != null && score10.compareTo(new BigDecimal("4.0")) >= 0)) {
+                || (score10 != null && score10.compareTo(new BigDecimal("5.0")) >= 0)) {
             return new CourseClassification("Học cải thiện", false, letter, score10);
         }
         return new CourseClassification("Học lại", false, "F", score10);

@@ -94,7 +94,7 @@ public class AuthDao {
         String sql = "SELECT tk.MaTaiKhoan, tk.MatKhauHash, tk.EmailTruong, tk.CoDoiMK, "
                 + "tk.MaOTPHash, tk.HanOTP, tk.SoLanSaiOTP, tk.CoKhoaCongHocPhi, tk.TrangThaiTK, "
                 + "COALESCE(cb.HoTen, gv.HoTen, sv.HoTen, tk.MaTaiKhoan) AS HoTen, "
-                + "COALESCE(cb.PhongBan, kGv.TenKhoa, kSv.TenKhoa, N'Trường Đại học Công nghệ Sài Gòn') AS PhongBan, "
+                + "COALESCE(cb.PhongBan, kGv.TenKhoa, kSv.TenKhoa, N'University Portal') AS PhongBan, "
                 + "COALESCE(cb.MaKhoa, gv.MaKhoa, nSv.MaKhoa) AS MaKhoa, "
                 + "COALESCE(kCb.TenKhoa, kGv.TenKhoa, kSv.TenKhoa) AS TenKhoa, "
                 + "sv.MaLopHC, gv.HocVi, "

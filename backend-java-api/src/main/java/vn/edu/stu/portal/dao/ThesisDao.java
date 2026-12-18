@@ -411,7 +411,9 @@ public class ThesisDao {
         m.put("maKhoaLuan", maKL);
         m.put("namToChuc", rs.getInt("NamToChuc"));
         m.put("dotSo", rs.getInt("DotSo"));
-        m.put("tenDot", rs.getNString("DotMoKhoaLuan"));
+        String dotMo = rs.getNString("DotMoKhoaLuan");
+        m.put("dotMoKhoaLuan", dotMo);
+        m.put("tenDot", dotMo);
         m.put("trangThaiDot", rs.getNString("TrangThaiDot"));
         m.put("maSV", maSV);
         m.put("hoTenSV", rs.getNString("HoTenSV"));

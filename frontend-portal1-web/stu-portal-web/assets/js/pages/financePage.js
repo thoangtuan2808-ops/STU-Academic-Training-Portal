@@ -48,7 +48,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       : `<span class="badge badge-soft-warn">${U.escapeHtml(cur.trangThaiBHYT)}</span> <button class="btn btn-sm btn-link p-0 ms-1" style="font-size:11.5px;" data-bs-toggle="modal" data-bs-target="#bhytModal">Kê khai thẻ BHYT</button>`;
 
     const hasPending = finData.transactions.some((t) => t.maCongNo === cur.maCongNo && t.trangThai === "Chờ đối soát");
-    const canToggleBhtn = cur.trangThaiCongNo === "Chờ thanh toán" && !hasPending;
+    const canToggleBhtn = typeof cur.canToggleBHTN === "boolean"
+      ? cur.canToggleBHTN
+      : ((cur.trangThaiCongNo === "Chờ thanh toán" || cur.trangThaiCongNo === "Tạm tính")
+          && Number(cur.daThanhToan || 0) === 0
+          && !hasPending);
     const bhtnRate = cur.mucPhiBHTN || 150000;
 
     document.getElementById("fin-debt-tbody").innerHTML = `
@@ -129,23 +133,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div style="font-size:12.5px;">Mã tham chiếu: <code><strong>${U.escapeHtml(pendingTx.maThamChieuQR)}</strong></code> • Số tiền: <strong>${U.formatVnd(pendingTx.soTien)}</strong></div>
           <div style="font-size:12px;">Thời điểm gửi: ${U.formatDateTimeVn(pendingTx.createdAt)} • Ảnh biên lai: <strong>${U.escapeHtml(pendingTx.anhBienLai)}</strong></div>
           <div style="font-size:11.5px;margin-top:6px;">Phòng Kế toán sẽ đối chiếu sao kê và xác nhận gạch nợ trong vòng <strong>24 giờ làm việc hành chính</strong>.</div>
-        </div>
-        ${window.STU.CONFIG.USE_MOCK ? `
-          <details class="mt-2" style="font-size:12px;">
-            <summary class="text-muted" style="cursor:pointer;">Thao tác mô phỏng xác nhận gạch nợ</summary>
-            <div class="mt-2 p-2 rounded-3 bg-light border text-center">
-              <button id="btn-sim-kt-confirm" class="btn btn-sm btn-stu-teal px-3"><i class="bi bi-check2-all me-1"></i>Xác nhận gạch nợ 100% &amp; Xuất biên lai</button>
-            </div>
-          </details>` : ""}`;
-
-      document.getElementById("btn-sim-kt-confirm")?.addEventListener("click", async () => {
-        const res = await API.post("/mock/accountant-confirm");
-        if (!res.success) { U.showToast(res.message, "danger"); return; }
-        U.showToast(res.message, "success");
-        const updatedSession = API.getSession();
-        if (updatedSession?.user) window.STU.Layout.renderShell("finance", updatedSession.user);
-        await loadFinance();
-      });
+        </div>`;
       return;
     }
 
@@ -175,7 +163,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <div>${qrVisualHtml}</div>
         <div style="font-size:12.5px;">
           <div class="fw-bold" style="color:var(--stu-navy);">${U.escapeHtml(initTx.bankName || "Ngân hàng Vietcombank (Napas247)")}</div>
-          <div class="text-muted">Chủ TK: <strong>${U.escapeHtml(initTx.accountName || "TRƯỜNG ĐH CÔNG NGHỆ SÀI GÒN")}</strong></div>
+          <div class="text-muted">Chủ TK: <strong>${U.escapeHtml(initTx.accountName || "UNIVERSITY PORTAL")}</strong></div>
           <div class="mt-1">Số tài khoản: <strong>${U.escapeHtml(initTx.accountNo || "0071001234567")}</strong></div>
           <div>Số tiền: <strong class="text-danger fs-6">${U.formatVnd(initTx.soTien)}</strong></div>
           <div class="mt-1 p-1 px-2 rounded bg-white border d-flex align-items-center justify-content-between gap-2">
@@ -198,7 +186,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>
         <div class="mb-3">
           <label for="rcp-file" class="form-label mb-1 fw-semibold" style="font-size:11.5px;">Ảnh chụp biên lai (.jpg / .png ≤ 5MB) <span class="text-danger">*</span></label>
-          <input type="file" class="form-control form-control-sm" id="rcp-file" name="anhBienLai" accept=".jpg,.jpeg,.png" ${window.STU.CONFIG.USE_MOCK ? "" : "required"}>
+          <input type="file" class="form-control form-control-sm" id="rcp-file" name="anhBienLai" accept=".jpg,.jpeg,.png" required>
         </div>
         <button type="submit" class="btn btn-stu-navy w-100 py-2" style="font-size:13px;">
           <i class="bi bi-send-check me-2"></i>Gửi xác nhận chuyển khoản
@@ -222,38 +210,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     receiptForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const file = document.getElementById("rcp-file").files?.[0];
-      if (!file && !window.STU.CONFIG.USE_MOCK) {
+      if (!file) {
         U.showToast("Vui lòng chọn ảnh chụp biên lai chuyển khoản (.jpg / .png ≤ 5MB).", "danger");
         return;
       }
-      if (file) {
-        if (!/\.(jpe?g|png)$/i.test(file.name)) {
-          U.showToast("Chỉ chấp nhận tệp ảnh định dạng .jpg hoặc .png.", "danger");
-          return;
-        }
-        if (file.size > 5 * 1024 * 1024) {
-          U.showToast("Dung lượng ảnh biên lai không được vượt quá 5MB.", "danger");
-          return;
-        }
+      if (!/\.(jpe?g|png)$/i.test(file.name)) {
+        U.showToast("Chỉ chấp nhận tệp ảnh định dạng .jpg hoặc .png.", "danger");
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        U.showToast("Dung lượng ảnh biên lai không được vượt quá 5MB.", "danger");
+        return;
       }
 
       const submitBtn = receiptForm.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
       try {
-        let res;
-        if (window.STU.CONFIG.USE_MOCK) {
-          res = await API.post(`/vietqr-transactions/${initTx.maGiaoDichQR}/receipt`, {
-            soTienChuyen: document.getElementById("rcp-amount").value,
-            ngayChuyenKhoan: document.getElementById("rcp-date").value,
-            fileName: file ? file.name : `bienlai_${initTx.maThamChieuQR}.png`
-          });
-        } else {
-          const fd = new FormData();
-          fd.append("soTienChuyen", document.getElementById("rcp-amount").value);
-          fd.append("ngayChuyenKhoan", document.getElementById("rcp-date").value);
-          fd.append("anhBienLai", file);
-          res = await API.postForm(`/vietqr-transactions/${initTx.maGiaoDichQR}/receipt`, fd);
-        }
+        const fd = new FormData();
+        fd.append("soTienChuyen", document.getElementById("rcp-amount").value);
+        fd.append("ngayChuyenKhoan", document.getElementById("rcp-date").value);
+        fd.append("anhBienLai", file);
+        const res = await API.postForm(`/vietqr-transactions/${initTx.maGiaoDichQR}/receipt`, fd);
         if (!res.success) { U.showToast(res.message, "danger"); return; }
         U.showToast(res.message, "success");
         await loadFinance();
@@ -298,49 +275,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       btn.addEventListener("click", async () => {
         const debt = finData.debts.find((d) => d.maCongNo === Number(btn.dataset.openReceipt));
         if (!debt) return;
-        if (!window.STU.CONFIG.USE_MOCK) {
-          await API.downloadFile(`/finance/debts/${debt.maCongNo}/receipt-pdf`, `BM-FIN-01_${debt.maHocKy || debt.maCongNo}.pdf`, true);
-          return;
-        }
-        const sv = API.getSession().user;
-        document.getElementById("bm-fin-content").innerHTML = `
-          <div class="receipt-paper">
-            <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
-              <div>
-                <div class="fw-bold" style="color:var(--stu-navy);font-size:14px;">TRƯỜNG ĐẠI HỌC CÔNG NGHỆ SÀI GÒN (STU)</div>
-                <div style="font-size:11.5px;color:var(--stu-muted);">Phòng Kế toán – Tài chính • 180 Cao Lỗ, Q.8, TP.HCM</div>
-              </div>
-              <div class="text-end">
-                <div class="fw-bold text-danger" style="font-size:15px;">BIÊN LAI ĐIỆN TỬ</div>
-                <div style="font-size:12px;">Số biên lai: <strong>${U.escapeHtml(debt.soBienLai)}</strong></div>
-                <div style="font-size:11px;color:var(--stu-muted);">Ngày thu: ${U.formatDateTimeVn(debt.ngayThu)}</div>
-              </div>
-            </div>
-            <div class="row g-2 mb-3" style="font-size:12.5px;">
-              <div class="col-6">Họ tên sinh viên: <strong>${U.escapeHtml(sv.hoTen)}</strong></div>
-              <div class="col-6">MSSV / Lớp: <strong>${U.escapeHtml(sv.maTaiKhoan)} – ${U.escapeHtml(sv.maLopHC)}</strong></div>
-              <div class="col-6">Học kỳ thu: <strong>${U.escapeHtml(debt.maHocKy)}</strong></div>
-              <div class="col-6">Mã GD Ngân hàng: <code><strong>${U.escapeHtml(debt.maGDNganHang)}</strong></code></div>
-            </div>
-            <table class="table table-sm table-bordered mb-3" style="font-size:12.5px;">
-              <thead class="table-light"><tr><th>Nội dung khoản thu</th><th class="text-end">Số tiền (VNĐ)</th></tr></thead>
-              <tbody>
-                <tr><td>Học phí tín chỉ ${U.escapeHtml(debt.maHocKy)}</td><td class="text-end">${U.formatVnd(debt.hocPhiTC)}</td></tr>
-                <tr><td>Bảo hiểm y tế (BHYT)</td><td class="text-end">${U.formatVnd(debt.phiBHYT)}</td></tr>
-                <tr><td>Bảo hiểm tai nạn tự nguyện (BHTN)</td><td class="text-end">${U.formatVnd(debt.phiBHTN)}</td></tr>
-                <tr><td>Giảm trừ / Khấu trừ kỳ trước</td><td class="text-end">- ${U.formatVnd(debt.tienMienGiam + debt.khauTruKyTruoc)}</td></tr>
-                <tr class="table-primary fw-bold"><td>TỔNG THỰC THU (Đã thanh toán đủ • Còn nợ: 0 đ)</td><td class="text-end">${U.formatVnd(debt.daThanhToan)}</td></tr>
-              </tbody>
-            </table>
-            <div class="d-flex justify-content-between align-items-center" style="font-size:12px;">
-              <div>
-                <div>Người lập biên lai: <strong>${U.escapeHtml(debt.nguoiDoiSoat)}</strong></div>
-                <div class="text-muted" style="font-size:11px;">Biên lai điện tử hợp lệ được lưu trữ trên hệ thống nhà trường.</div>
-              </div>
-              <div>${U.buildVietQrSvg(debt.soBienLai, 74)}</div>
-            </div>
-          </div>`;
-        new bootstrap.Modal(document.getElementById("receiptPdfModal")).show();
+        await API.downloadFile(`/finance/debts/${debt.maCongNo}/receipt-pdf`, `BM-FIN-01_${debt.maHocKy || debt.maCongNo}.pdf`, true);
       });
     });
   }
@@ -350,33 +285,26 @@ document.addEventListener("DOMContentLoaded", async () => {
     e.preventDefault();
     const maSoBHXH = document.getElementById("bhyt-code").value.trim();
     const file = document.getElementById("bhyt-file")?.files?.[0];
-    if (!file && !window.STU.CONFIG.USE_MOCK) {
+    if (!file) {
       U.showToast("Vui lòng đính kèm ảnh chụp thẻ BHYT (.jpg / .png ≤ 5MB).", "danger");
       return;
     }
-    if (file) {
-      if (!/\.(jpe?g|png)$/i.test(file.name)) {
-        U.showToast("Chỉ chấp nhận ảnh thẻ BHYT định dạng .jpg hoặc .png.", "danger");
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        U.showToast("Dung lượng ảnh thẻ BHYT vượt quá 5MB.", "danger");
-        return;
-      }
+    if (!/\.(jpe?g|png)$/i.test(file.name)) {
+      U.showToast("Chỉ chấp nhận ảnh thẻ BHYT định dạng .jpg hoặc .png.", "danger");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      U.showToast("Dung lượng ảnh thẻ BHYT vượt quá 5MB.", "danger");
+      return;
     }
     const submitBtn = bhytForm.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
-      let res;
-      if (window.STU.CONFIG.USE_MOCK) {
-        res = await API.post("/health-insurance/me", { maSoBHXH });
-      } else {
-        const fd = new FormData();
-        fd.append("maSoBHXH", maSoBHXH);
-        if (finData?.debts?.[0]?.maHocKy) fd.append("maHocKy", finData.debts[0].maHocKy);
-        fd.append("anhTheBHYT", file);
-        res = await API.postForm("/health-insurance/me", fd);
-      }
+      const fd = new FormData();
+      fd.append("maSoBHXH", maSoBHXH);
+      if (finData?.debts?.[0]?.maHocKy) fd.append("maHocKy", finData.debts[0].maHocKy);
+      fd.append("anhTheBHYT", file);
+      const res = await API.postForm("/health-insurance/me", fd);
       if (!res.success) { U.showToast(res.message, "danger"); return; }
       U.showToast(res.message, "success");
       bhytForm.reset();

@@ -69,8 +69,8 @@
                 <div class="small text-muted">@g.TrangThaiHoSo</div>
               </td>
               <td class="text-center">
-                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11px;"
-                        data-sv="@g.MaSV – @g.HoTenSV" data-json="@g.NguongApDungJSON" onclick="openSnapshotModal(this)">
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 js-open-snapshot" style="font-size:11px;"
+                        data-sv="@g.MaSV – @g.HoTenSV" data-json="@g.NguongApDungJSON">
                   <i class="bi bi-braces"></i> JSON
                 </button>
               </td>
@@ -106,6 +106,7 @@ else if (activeTab == "thesis")
           <thead>
             <tr>
               <th>Đợt Khóa luận</th><th>Sinh viên</th><th>Đề tài, GVHD / GVPB &amp; Hội đồng</th>
+              <th class="text-center">GVHD duyệt BV</th>
               <th class="text-center">3 Điểm (HD / PB / HĐ)</th><th class="text-center">Tổng kết</th><th class="text-center">Trạng thái</th>
               @if (isGvk || isPdt) { <th class="text-center">Chấm điểm</th> }
             </tr>
@@ -114,12 +115,18 @@ else if (activeTab == "thesis")
             @foreach (var r in Model.ThesisRegs)
             {
               bool isLocked = r.TrangThaiKhoaLuan == "Đã khóa điểm bảo vệ";
+              bool canGrade = r.CoChoPhepBaoVe == true;
               <tr>
                 <td class="fw-semibold" style="color:var(--stu-teal);">@r.TenDot</td>
                 <td><strong>@r.MaSV</strong> – @r.HoTenSV</td>
                 <td>
                   <strong>@r.TenDeTai</strong>
                   <div class="small text-muted">HD: @r.GvHuongDan • PB: @r.GvPhanBien • <span class="text-primary">@r.HoiDong</span></div>
+                </td>
+                <td class="text-center">
+                  @if (r.CoChoPhepBaoVe == true) { <span class="badge badge-soft-green">Đồng ý BV</span> }
+                  else if (r.CoChoPhepBaoVe == false) { <span class="badge badge-soft-danger">Không được BV</span> }
+                  else { <span class="badge badge-soft-warn">Chờ GVHD duyệt</span> }
                 </td>
                 <td class="text-center small">
                   @(r.DiemGVHD.HasValue ? r.DiemGVHD.Value.ToString("0.0") : "—") /
@@ -133,8 +140,15 @@ else if (activeTab == "thesis")
                   <td class="text-center">
                     @if (!isLocked)
                     {
-                      <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;"
-                              onclick="openGradeModal(@r.Id,'@r.MaSV – @r.HoTenSV','@(r.DiemGVHD?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "8.5")','@(r.DiemGVPB?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "8.0")','@(r.DiemHoiDong?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "8.5")')">
+                      <button type="button"
+                              class="btn btn-sm @(canGrade ? "btn-outline-primary" : "btn-outline-secondary") py-0 px-2 js-open-grade"
+                              style="font-size:11px;"
+                              title="@(canGrade ? "Nhập 3 đầu điểm & khóa sổ bảo vệ" : "GVHD chưa xác nhận cho phép bảo vệ (sẽ bị chặn bởi BR-21)")"
+                              data-id="@r.Id"
+                              data-sv="@r.MaSV – @r.HoTenSV"
+                              data-hd="@(r.DiemGVHD?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "8.5")"
+                              data-pb="@(r.DiemGVPB?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "8.0")"
+                              data-hdong="@(r.DiemHoiDong?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "8.5")">
                         Nhập 3 điểm &amp; Khóa
                       </button>
                     }
@@ -206,13 +220,13 @@ else if (!isGvk)
               }
               else
               {
-                <option value="CC_GDQP_ALL">CC_GDQP_ALL – Giáo dục Quốc phòng – An ninh</option>
-                <option value="CC_GDTC_ALL">CC_GDTC_ALL – Giáo dục Thể chất</option>
+                <option value="CC_GDQP_D23">CC_GDQP_D23 – Giáo dục Quốc phòng – An ninh (D23)</option>
+                <option value="CC_GDQP_D22">CC_GDQP_D22 – Giáo dục Quốc phòng – An ninh (D22)</option>
               }
             </select>
           </div>
-          <div class="col-md-4"><label class="form-label fw-semibold mb-1">Số hiệu Chứng chỉ cấp phát *</label><input name="soHieuChungChi" class="form-control form-control-sm" placeholder="VD: STU-GDQP-2026-0891" required /></div>
-          <div class="col-md-2"><button type="submit" class="btn btn-sm btn-stu-navy w-100">Ghi sổ cấp phát</button></div>
+          <div class="col-md-4"><label class="form-label fw-semibold mb-1">Số hiệu Chứng chỉ cấp phát *</label><input name="soHieuChungChi" class="form-control form-control-sm" placeholder="VD: UP-GDQP-2026-0891" required /></div>
+          <div class="col-md-2"><button type="submit" class="btn btn-sm btn-stu-navy w-100">Lập Tờ trình cấp</button></div>
         </div>
       </form>
     }
@@ -222,12 +236,15 @@ else if (!isGvk)
         <tbody>
           @foreach (var ic in Model.InternalCerts)
           {
+            var icBadge = ic.TrangThaiCC == "Đã cấp phát" ? "badge-soft-green"
+                        : ic.TrangThaiCC == "Từ chối" ? "badge-soft-danger"
+                        : "badge-soft-warn";
             <tr>
               <td><strong>@ic.MaSV</strong> – @ic.HoTenSV</td>
               <td class="fw-semibold">@ic.TenChungChi <span class="small text-muted">(@ic.MaLoaiCC)</span></td>
               <td><code>@ic.SoHieuChungChi</code></td>
               <td>@ic.NgayCap</td>
-              <td class="text-center"><span class="badge badge-soft-green">@ic.TrangThaiCC</span></td>
+              <td class="text-center"><span class="badge @icBadge">@ic.TrangThaiCC</span></td>
             </tr>
           }
         </tbody>
@@ -235,13 +252,19 @@ else if (!isGvk)
     </div>
   </div>
 
+  var defaultEvalSem = Model.Semesters.FirstOrDefault(s => s.LoaiKy == "Chính")?.MaHocKy
+                       ?? Model.Semesters.FirstOrDefault()?.MaHocKy
+                       ?? "HK1_2627";
   <div class="stu-card overflow-hidden">
     <div class="stu-card-header flex-wrap gap-2">
       <span class="fw-bold small" style="color:var(--stu-navy);">3. Tiến trình Xét Học vụ (Cảnh báo, Buộc thôi học), Học bổng &amp; Tiền tốt nghiệp</span>
       <div class="d-flex align-items-center gap-2 small">
         <label class="fw-semibold text-muted mb-0">Học kỳ xét:</label>
-        <select id="evalSemesterSelect" class="form-select form-select-sm" style="width:170px;" onchange="syncEvalSem(this.value)">
-          @foreach (var sem in Model.Semesters) { <option value="@sem.MaHocKy">@sem.MaHocKy (@sem.LoaiKy)</option> }
+        <select id="evalSemesterSelect" class="form-select form-select-sm" style="width:175px;">
+          @foreach (var sem in Model.Semesters)
+          {
+            <option value="@sem.MaHocKy" selected="@(sem.MaHocKy == defaultEvalSem)">@sem.MaHocKy (@sem.LoaiKy)</option>
+          }
         </select>
       </div>
     </div>
@@ -260,7 +283,7 @@ else if (!isGvk)
                 {
                   <div>
                     <a class="small text-decoration-none" data-bs-toggle="collapse" href="#prevEval_@evalIdx"><i class="bi bi-eye me-1"></i>Xem danh sách (@e.PreviewStudents.Count SV mẫu)</a>
-                    <div class="collapse mt-1" id="prevEval_@evalIdx">
+                    <div class="collapse show mt-1" id="prevEval_@evalIdx">
                       <ul class="mb-0 ps-3 small text-muted">
                         @foreach (var st in e.PreviewStudents) { <li>@st</li> }
                       </ul>
@@ -276,7 +299,7 @@ else if (!isGvk)
                 {
                   <form asp-action="RunAcademicEval" method="post" class="d-inline-flex gap-1">
                     <input type="hidden" name="maLoai" value="@e.MaLoai" />
-                    <input type="hidden" name="maHocKy" class="eval-hk-hidden" value="@(Model.Semesters.FirstOrDefault()?.MaHocKy ?? "HK1_2627")" />
+                    <input type="hidden" name="maHocKy" class="eval-hk-hidden" value="@defaultEvalSem" />
                     <button type="submit" name="createApproval" value="false" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;">Chạy quét</button>
                     <button type="submit" name="createApproval" value="true" class="btn btn-sm btn-stu-navy py-0 px-2" style="font-size:11px;">Lập Tờ trình</button>
                   </form>
@@ -395,24 +418,28 @@ else if (!isGvk)
 
 @section Scripts {
 <script>
-  function syncEvalSem(val) {
-    document.querySelectorAll('.eval-hk-hidden').forEach(el => el.value = val);
-  }
-  function openGradeModal(id, sv, hd, pb, hdong) {
-    document.getElementById('gtRegId').value = id;
-    document.getElementById('gtTitle').textContent = 'Chấm 3 điểm Khóa luận – ' + sv;
-    document.getElementById('gtHd').value = hd;
-    document.getElementById('gtPb').value = pb;
-    document.getElementById('gtHoiDong').value = hdong;
-    document.getElementById('gtLockNow').checked = false;
-    new bootstrap.Modal(document.getElementById('gradeThesisModal')).show();
-  }
-  function openSnapshotModal(btn) {
-    document.getElementById('snTitle').textContent = 'Snapshot Ngưỡng Xét TN – ' + btn.dataset.sv;
-    var raw = btn.dataset.json || '{}';
-    try { raw = JSON.stringify(JSON.parse(raw), null, 2); } catch (e) {}
-    document.getElementById('snJson').textContent = raw;
-    new bootstrap.Modal(document.getElementById('snapshotModal')).show();
-  }
+  document.getElementById('evalSemesterSelect')?.addEventListener('change', function () {
+    document.querySelectorAll('.eval-hk-hidden').forEach(el => el.value = this.value);
+  });
+  document.querySelectorAll('.js-open-grade').forEach(btn => {
+    btn.addEventListener('click', function () {
+      document.getElementById('gtRegId').value = this.dataset.id || '';
+      document.getElementById('gtTitle').textContent = 'Chấm 3 điểm Khóa luận – ' + (this.dataset.sv || '');
+      document.getElementById('gtHd').value = this.dataset.hd || '';
+      document.getElementById('gtPb').value = this.dataset.pb || '';
+      document.getElementById('gtHoiDong').value = this.dataset.hdong || '';
+      document.getElementById('gtLockNow').checked = false;
+      new bootstrap.Modal(document.getElementById('gradeThesisModal')).show();
+    });
+  });
+  document.querySelectorAll('.js-open-snapshot').forEach(btn => {
+    btn.addEventListener('click', function () {
+      document.getElementById('snTitle').textContent = 'Snapshot Ngưỡng Xét TN – ' + (this.dataset.sv || '');
+      var raw = this.dataset.json || '{}';
+      try { raw = JSON.stringify(JSON.parse(raw), null, 2); } catch (e) {}
+      document.getElementById('snJson').textContent = raw;
+      new bootstrap.Modal(document.getElementById('snapshotModal')).show();
+    });
+  });
 </script>
 }

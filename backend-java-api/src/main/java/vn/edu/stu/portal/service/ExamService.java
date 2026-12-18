@@ -45,6 +45,7 @@ public class ExamService {
     private static final char[] PHACH_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ".toCharArray();
     private static final Set<String> VALID_NOMINATION_ROLES = Set.of("COI_THI", "CHAM_THI_CUOI_KY", "CHAM_PHUC_KHAO");
     private static final Pattern ISO_DATE_IN_TEXT = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})");
+    private static final Pattern VN_DATE_IN_TEXT = Pattern.compile("(\\d{1,2})/(\\d{1,2})/(\\d{4})");
 
     private static volatile ExamService instance;
 
@@ -586,7 +587,7 @@ public class ExamService {
      */
     public Map<String, Object> mergeAndPublishSection(AuthPrincipal actor, String maLhpOrBagRaw) throws Exception {
         String code = requireCode(maLhpOrBagRaw, "maLHP");
-        return DataSourceProvider.inTransaction(conn -> {
+        Map<String, Object> merged = DataSourceProvider.inTransaction(conn -> {
             String maLHP = code;
             Map<String, Object> maybeBag = ExamDao.getInstance().findBagById(conn, code);
             if (maybeBag != null) {
@@ -674,6 +675,8 @@ public class ExamService {
             out.put("ngayCongBo", TimeUtil.formatIso(ngayCongBo));
             return out;
         });
+        AnalyticsService.getInstance().invalidateCache();
+        return merged;
     }
 
     // ==================== API-083 & API-087: Student Exam Schedules & Transcript ====================
@@ -788,21 +791,46 @@ public class ExamService {
 
     private static LocalDate resolveExamDate(String ngayThiStr, String ngayCaThiStr) {
         if (ngayThiStr != null && !ngayThiStr.isBlank()) {
+            Matcher vn = VN_DATE_IN_TEXT.matcher(ngayThiStr.trim());
+            if (vn.matches()) {
+                return parseVnDateOrThrow(vn);
+            }
             return ValidationUtil.parseIsoDateOrThrow(ngayThiStr, "ngayThi");
         }
         if (ngayCaThiStr != null && !ngayCaThiStr.isBlank()) {
-            Matcher m = ISO_DATE_IN_TEXT.matcher(ngayCaThiStr);
-            if (m.find()) {
-                return ValidationUtil.parseIsoDateOrThrow(m.group(1), "ngayThi");
+            Matcher mIso = ISO_DATE_IN_TEXT.matcher(ngayCaThiStr);
+            if (mIso.find()) {
+                return ValidationUtil.parseIsoDateOrThrow(mIso.group(1), "ngayThi");
+            }
+            Matcher mVn = VN_DATE_IN_TEXT.matcher(ngayCaThiStr);
+            if (mVn.find()) {
+                return parseVnDateOrThrow(mVn);
             }
         }
         return TimeUtil.today().plusDays(7);
     }
 
+    private static LocalDate parseVnDateOrThrow(Matcher m) {
+        try {
+            int day = Integer.parseInt(m.group(1));
+            int month = Integer.parseInt(m.group(2));
+            int year = Integer.parseInt(m.group(3));
+            return LocalDate.of(year, month, day);
+        } catch (Exception ex) {
+            throw AppException.of(ErrorCodes.ERR_VAL_001, "Ngày thi không hợp lệ: " + m.group(0));
+        }
+    }
+
     private static String resolveExamShift(String caThiStr, String ngayCaThiStr) {
         if (caThiStr != null && !caThiStr.isBlank()) return caThiStr.trim();
         if (ngayCaThiStr != null && !ngayCaThiStr.isBlank()) {
-            String stripped = ngayCaThiStr.replaceAll("\\d{4}-\\d{2}-\\d{2}", "").replace("–", "").replace("-", "").trim();
+            String stripped = ngayCaThiStr
+                    .replaceAll("\\d{4}-\\d{2}-\\d{2}", "")
+                    .replaceAll("\\d{1,2}/\\d{1,2}/\\d{4}", "")
+                    .replace("•", "")
+                    .replace("–", "")
+                    .replace("-", "")
+                    .trim();
             if (!stripped.isEmpty()) return stripped.length() <= 30 ? stripped : stripped.substring(0, 30);
         }
         return "Ca 1 (07:30)";

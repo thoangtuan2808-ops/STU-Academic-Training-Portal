@@ -79,11 +79,11 @@ public class MasterDataController : Controller
     {
         var bytes = SimpleXlsxHelper.CreateXlsxBytes(
             "GiangVien",
-            new[] { "MaGV", "HoTen", "EmailTruong", "MaKhoa", "HocVi" },
+            new[] { "MaGV", "MaKhoa", "HoTen", "EmailTruong", "HocVi", "BoMon", "DienThoai", "TrangThaiGV" },
             new[]
             {
-                new[] { "GV0325", "TS. Trần Văn Khoa", "khoa.tv@stu.edu.vn", "CNTT", "Tiến sĩ" },
-                new[] { "GV0326", "ThS. Lê Thị Hoa", "hoa.lt@stu.edu.vn", "QTKD", "Thạc sĩ" }
+                new[] { "GV0325", "CNTT", "TS. Trần Văn Khoa", "khoa.tv@stu.edu.vn", "Tiến sĩ", "Kỹ thuật Phần mềm", "0909123456", "Đang giảng dạy" },
+                new[] { "GV0326", "QTKD", "ThS. Lê Thị Hoa", "hoa.lt@stu.edu.vn", "Thạc sĩ", "Quản trị Doanh nghiệp", "0909654321", "Đang giảng dạy" }
             });
         return File(bytes, SimpleXlsxHelper.ContentType, "BieuMau_Import_GiangVien.xlsx");
     }

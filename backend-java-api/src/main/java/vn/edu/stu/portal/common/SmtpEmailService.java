@@ -42,7 +42,7 @@ public class SmtpEmailService {
 
     public void sendOtpEmail(String maTaiKhoan, String recipientEmail, String otpCode, LocalDateTime expiresAt) {
         AppConfig cfg = AppConfig.getInstance();
-        String subject = "[STU Portal] Mã xác thực OTP khôi phục mật khẩu";
+        String subject = "[University Portal] Mã xác thực OTP khôi phục mật khẩu";
         String expiresStr = TimeUtil.formatIso(expiresAt);
 
         if (cfg.isMailDevMode()) {
@@ -55,14 +55,14 @@ public class SmtpEmailService {
         }
 
         String htmlBody = "<div style='font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:8px;'>"
-                + "<h2 style='color:#1E3A8A;margin-top:0;'>Cổng thông tin Đào tạo Tín chỉ – STU</h2>"
+                + "<h2 style='color:#1E3A8A;margin-top:0;'>Cổng thông tin Đào tạo Đại học – University Portal</h2>"
                 + "<p>Xin chào tài khoản <strong>" + escapeHtml(maTaiKhoan) + "</strong>,</p>"
                 + "<p>Bạn vừa yêu cầu khôi phục mật khẩu. Vui lòng sử dụng mã xác thực OTP bên dưới:</p>"
                 + "<div style='font-size:28px;font-weight:bold;letter-spacing:6px;color:#0F172A;background:#F1F5F9;padding:14px;text-align:center;border-radius:6px;'>"
                 + escapeHtml(otpCode) + "</div>"
                 + "<p style='margin-top:16px;'>Mã OTP có hiệu lực trong <strong>10 phút</strong> (đến <strong>"
                 + escapeHtml(expiresStr) + "</strong>) và tối đa 5 lần nhập sai.</p>"
-                + "<p style='color:#64748B;font-size:12px;'>Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email và liên hệ Trung tâm CNTT STU.</p>"
+                + "<p style='color:#64748B;font-size:12px;'>Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email và liên hệ Trung tâm CNTT – University Portal.</p>"
                 + "</div>";
 
         int maxRetries = Math.max(0, cfg.getMailRetryCount());
@@ -121,7 +121,7 @@ public class SmtpEmailService {
         });
 
         MimeMessage message = new MimeMessage(session);
-        message.setFrom(new InternetAddress(cfg.getSmtpFrom(), "STU Academic Training Portal", StandardCharsets.UTF_8.name()));
+        message.setFrom(new InternetAddress(cfg.getSmtpFrom(), "University Portal – Cổng thông tin Đào tạo Đại học", StandardCharsets.UTF_8.name()));
         message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(recipientEmail, false));
         message.setSubject(subject, StandardCharsets.UTF_8.name());
         message.setContent(htmlBody, "text/html; charset=UTF-8");

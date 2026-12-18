@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("cvht-students-tbody").innerHTML = `<tr><td colspan="8" class="text-center text-muted py-3">Chưa được phân công lớp chủ nhiệm.</td></tr>`;
       return;
     }
-    if (!Array.isArray(cls.students) && !window.STU.CONFIG.USE_MOCK) {
+    if (!Array.isArray(cls.students)) {
       const res = await API.get(`/advisors/classes/${encodeURIComponent(maLop)}/students`);
       if (res.success && res.data) {
         const rows = Array.isArray(res.data) ? res.data : (res.data.students || []);
@@ -52,7 +52,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!res.success) U.showToast(res.message, "danger");
       }
     } else {
-      classStudentsMap[maLop] = cls.students || [];
+      classStudentsMap[maLop] = cls.students;
     }
     renderStudentTable();
   }

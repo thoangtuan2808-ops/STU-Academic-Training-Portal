@@ -55,12 +55,14 @@ public class PlanningDao {
 
     private static final String SELECT_SECTION_BASE =
             "SELECT lhp.MaLHP, lhp.MaMonHoc, mh.TenMonHoc, mh.MaKhoa, mh.SoTinChi, mh.HeSoHocPhi, "
-                    + "lhp.MaHocKy, lhp.MaGV, COALESCE(gv.HoTen, '') AS TenGV, "
-                    + "lhp.MaPhong, ph.SucChuaToiDa AS SucChuaPhong, "
+                    + "lhp.MaHocKy, hk.NgayBatDau AS SemesterNgayBatDau, hk.NgayKetThuc AS SemesterNgayKetThuc, "
+                    + "lhp.MaGV, COALESCE(gv.HoTen, '') AS TenGV, "
+                    + "lhp.MaPhong, ph.TenPhong, ph.SucChuaToiDa AS SucChuaPhong, "
                     + "lhp.Thu_TietBD_SoTiet, lhp.TuanHoc, lhp.SiSoToiThieu, lhp.SiSoToiDa, "
                     + "lhp.SiSoHienTai, lhp.RowVersion, lhp.TrangThaiLHP "
                     + "FROM dbo.LOP_HOC_PHAN lhp "
                     + "INNER JOIN dbo.MON_HOC mh ON mh.MaMonHoc = lhp.MaMonHoc "
+                    + "INNER JOIN dbo.NAM_HOC_HOC_KY hk ON hk.MaHocKy = lhp.MaHocKy "
                     + "INNER JOIN dbo.PHONG_HOC ph ON ph.MaPhong = lhp.MaPhong "
                     + "LEFT JOIN dbo.GIANG_VIEN gv ON gv.MaGV = lhp.MaGV ";
 
@@ -252,12 +254,14 @@ public class PlanningDao {
 
     public List<Map<String, Object>> listMakeupRequests(String maHocKy, String maGV, String trangThai) throws SQLException {
         StringBuilder sql = new StringBuilder(
-                "SELECT mk.MaPhieuDayBu, mk.MaLHP, mh.TenMonHoc, lhp.MaHocKy, mk.MaGV, gv.HoTen AS TenGV, "
-                        + "mk.MaPhongBu, mk.BuoiNghi, mk.NgayDayBu, mk.TietBD_SoTiet, mk.LyDo, mk.GhiChuDuyet, mk.TrangThai "
+                "SELECT mk.MaPhieuDayBu, mk.MaLHP, lhp.MaMonHoc, mh.TenMonHoc, lhp.MaHocKy, mk.MaGV, gv.HoTen AS TenGV, "
+                        + "mk.MaPhongBu, phBu.TenPhong AS TenPhongBu, phBu.SucChuaToiDa AS SucChuaPhongBu, "
+                        + "mk.BuoiNghi, mk.NgayDayBu, mk.TietBD_SoTiet, mk.LyDo, mk.GhiChuDuyet, mk.TrangThai "
                         + "FROM dbo.PHIEU_DAY_BU mk "
                         + "INNER JOIN dbo.LOP_HOC_PHAN lhp ON lhp.MaLHP = mk.MaLHP "
                         + "INNER JOIN dbo.MON_HOC mh ON mh.MaMonHoc = lhp.MaMonHoc "
-                        + "INNER JOIN dbo.GIANG_VIEN gv ON gv.MaGV = mk.MaGV WHERE 1=1 ");
+                        + "INNER JOIN dbo.GIANG_VIEN gv ON gv.MaGV = mk.MaGV "
+                        + "LEFT JOIN dbo.PHONG_HOC phBu ON phBu.MaPhong = mk.MaPhongBu WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
         if (maHocKy != null && !maHocKy.isBlank() && !"ALL".equalsIgnoreCase(maHocKy)) {
             sql.append(" AND lhp.MaHocKy = ? ");
@@ -285,12 +289,14 @@ public class PlanningDao {
     }
 
     public Map<String, Object> findMakeupById(Connection conn, int maPhieuDayBu) throws SQLException {
-        String sql = "SELECT mk.MaPhieuDayBu, mk.MaLHP, mh.TenMonHoc, lhp.MaHocKy, mk.MaGV, gv.HoTen AS TenGV, "
-                + "mk.MaPhongBu, mk.BuoiNghi, mk.NgayDayBu, mk.TietBD_SoTiet, mk.LyDo, mk.GhiChuDuyet, mk.TrangThai "
+        String sql = "SELECT mk.MaPhieuDayBu, mk.MaLHP, lhp.MaMonHoc, mh.TenMonHoc, lhp.MaHocKy, mk.MaGV, gv.HoTen AS TenGV, "
+                + "mk.MaPhongBu, phBu.TenPhong AS TenPhongBu, phBu.SucChuaToiDa AS SucChuaPhongBu, "
+                + "mk.BuoiNghi, mk.NgayDayBu, mk.TietBD_SoTiet, mk.LyDo, mk.GhiChuDuyet, mk.TrangThai "
                 + "FROM dbo.PHIEU_DAY_BU mk "
                 + "INNER JOIN dbo.LOP_HOC_PHAN lhp ON lhp.MaLHP = mk.MaLHP "
                 + "INNER JOIN dbo.MON_HOC mh ON mh.MaMonHoc = lhp.MaMonHoc "
                 + "INNER JOIN dbo.GIANG_VIEN gv ON gv.MaGV = mk.MaGV "
+                + "LEFT JOIN dbo.PHONG_HOC phBu ON phBu.MaPhong = mk.MaPhongBu "
                 + "WHERE mk.MaPhieuDayBu = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, maPhieuDayBu);
@@ -342,12 +348,14 @@ public class PlanningDao {
             Map<String, Object> sem = effectiveHK == null ? null : MasterDataDao.getInstance().findSemesterById(conn, effectiveHK);
 
             String clsSql = "SELECT lhp.MaLHP, lhp.MaMonHoc, mh.TenMonHoc, mh.MaKhoa, mh.SoTinChi, mh.HeSoHocPhi, "
-                    + "lhp.MaHocKy, lhp.MaGV, COALESCE(gv.HoTen, '') AS TenGV, lhp.MaPhong, ph.SucChuaToiDa AS SucChuaPhong, "
+                    + "lhp.MaHocKy, hk.NgayBatDau AS SemesterNgayBatDau, hk.NgayKetThuc AS SemesterNgayKetThuc, "
+                    + "lhp.MaGV, COALESCE(gv.HoTen, '') AS TenGV, lhp.MaPhong, ph.TenPhong, ph.SucChuaToiDa AS SucChuaPhong, "
                     + "lhp.Thu_TietBD_SoTiet, lhp.TuanHoc, lhp.SiSoToiThieu, lhp.SiSoToiDa, lhp.SiSoHienTai, "
                     + "lhp.RowVersion, lhp.TrangThaiLHP, dk.CoPhanLoai "
                     + "FROM dbo.DANG_KY_VA_KET_QUA_HOC_TAP dk "
                     + "INNER JOIN dbo.LOP_HOC_PHAN lhp ON lhp.MaLHP = dk.MaLHP "
                     + "INNER JOIN dbo.MON_HOC mh ON mh.MaMonHoc = lhp.MaMonHoc "
+                    + "INNER JOIN dbo.NAM_HOC_HOC_KY hk ON hk.MaHocKy = lhp.MaHocKy "
                     + "INNER JOIN dbo.PHONG_HOC ph ON ph.MaPhong = lhp.MaPhong "
                     + "LEFT JOIN dbo.GIANG_VIEN gv ON gv.MaGV = lhp.MaGV "
                     + "WHERE dk.MaSV = ? AND dk.TrangThaiDK = N'Đã đăng ký' AND lhp.TrangThaiLHP <> N'Đã hủy' "
@@ -367,12 +375,14 @@ public class PlanningDao {
             }
 
             // Approved makeup sessions for registered sections
-            String mkSql = "SELECT mk.MaPhieuDayBu, mk.MaLHP, mh.TenMonHoc, lhp.MaHocKy, mk.MaGV, gv.HoTen AS TenGV, "
-                    + "mk.MaPhongBu, mk.BuoiNghi, mk.NgayDayBu, mk.TietBD_SoTiet, mk.LyDo, mk.GhiChuDuyet, mk.TrangThai "
+            String mkSql = "SELECT mk.MaPhieuDayBu, mk.MaLHP, lhp.MaMonHoc, mh.TenMonHoc, lhp.MaHocKy, mk.MaGV, gv.HoTen AS TenGV, "
+                    + "mk.MaPhongBu, phBu.TenPhong AS TenPhongBu, phBu.SucChuaToiDa AS SucChuaPhongBu, "
+                    + "mk.BuoiNghi, mk.NgayDayBu, mk.TietBD_SoTiet, mk.LyDo, mk.GhiChuDuyet, mk.TrangThai "
                     + "FROM dbo.PHIEU_DAY_BU mk "
                     + "INNER JOIN dbo.LOP_HOC_PHAN lhp ON lhp.MaLHP = mk.MaLHP "
                     + "INNER JOIN dbo.MON_HOC mh ON mh.MaMonHoc = lhp.MaMonHoc "
                     + "INNER JOIN dbo.GIANG_VIEN gv ON gv.MaGV = mk.MaGV "
+                    + "LEFT JOIN dbo.PHONG_HOC phBu ON phBu.MaPhong = mk.MaPhongBu "
                     + "INNER JOIN dbo.DANG_KY_VA_KET_QUA_HOC_TAP dk ON dk.MaLHP = lhp.MaLHP "
                     + "WHERE dk.MaSV = ? AND dk.TrangThaiDK = N'Đã đăng ký' AND lhp.MaHocKy = ? "
                     + "  AND mk.TrangThai = N'Đã duyệt dạy bù' "
@@ -432,9 +442,13 @@ public class PlanningDao {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("role", "ROLE_SINHVIEN");
             out.put("semester", sem);
+            attachSemesterTopLevelFields(out, sem);
+            out.put("semesters", loadCompactSemesterList(conn));
             out.put("conNoHocKy", conNo);
             out.put("classes", classes);
+            out.put("items", classes);
             out.put("approvedMakeups", approvedMakeups);
+            out.put("makeupClasses", approvedMakeups);
             out.put("exams", exams);
             return out;
         }
@@ -506,9 +520,14 @@ public class PlanningDao {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("role", "ROLE_GIANGVIEN");
             out.put("semester", sem);
+            attachSemesterTopLevelFields(out, sem);
+            out.put("semesters", loadCompactSemesterList(conn));
             out.put("teaching", teaching);
+            out.put("classes", teaching);
+            out.put("items", teaching);
             out.put("makeups", makeups);
             out.put("approvedMakeups", approvedMakeups);
+            out.put("makeupClasses", approvedMakeups);
             out.put("proctoring", proctoring);
             out.put("rooms", MasterDataDao.getInstance().listRooms(null, "Đang sử dụng", null));
             return out;
@@ -745,12 +764,18 @@ public class PlanningDao {
 
     public static Map<String, Object> mapSectionRow(ResultSet rs) throws SQLException {
         Map<String, Object> m = new LinkedHashMap<>();
+        String maLHP = rs.getString("MaLHP");
         String thuTietRaw = rs.getString("Thu_TietBD_SoTiet");
         ScheduleConflictUtil.DayPeriodSpec dp = ScheduleConflictUtil.parseThuTietSoTiet(thuTietRaw);
         byte[] rv = rs.getBytes("RowVersion");
         String rvBase64 = rv == null ? null : Base64.getEncoder().encodeToString(rv);
+        int sucChua = rs.getInt("SucChuaPhong");
+        String tenPhong = rs.getNString("TenPhong");
+        String ngayBatDau = TimeUtil.formatDate(rs.getDate("SemesterNgayBatDau"));
+        String ngayKetThuc = TimeUtil.formatDate(rs.getDate("SemesterNgayKetThuc"));
 
-        m.put("maLHP", rs.getString("MaLHP"));
+        m.put("maLHP", maLHP);
+        m.put("nhom", extractNhomFromMaLHP(maLHP));
         m.put("maHocKy", rs.getString("MaHocKy"));
         m.put("maMonHoc", rs.getString("MaMonHoc"));
         m.put("tenMonHoc", rs.getNString("TenMonHoc"));
@@ -760,12 +785,18 @@ public class PlanningDao {
         m.put("maGV", rs.getString("MaGV"));
         m.put("tenGV", rs.getNString("TenGV"));
         m.put("maPhong", rs.getString("MaPhong"));
-        m.put("sucChuaPhong", rs.getInt("SucChuaPhong"));
+        m.put("tenPhong", tenPhong != null ? tenPhong : rs.getString("MaPhong"));
+        m.put("sucChuaPhong", sucChua);
+        m.put("sucChua", sucChua);
         m.put("thuTietBDSoTiet", thuTietRaw);
         m.put("thu", dp.getThu());
+        m.put("thuTrongTuan", dp.getThu());
         m.put("tietBD", dp.getTietBD());
+        m.put("tietBatDau", dp.getTietBD());
         m.put("soTiet", dp.getSoTiet());
         m.put("tuanHoc", rs.getString("TuanHoc"));
+        m.put("ngayBatDau", ngayBatDau);
+        m.put("ngayKetThuc", ngayKetThuc);
         m.put("siSoToiThieu", rs.getInt("SiSoToiThieu"));
         m.put("siSoToiDa", rs.getInt("SiSoToiDa"));
         m.put("siSoHienTai", rs.getInt("SiSoHienTai"));
@@ -776,25 +807,80 @@ public class PlanningDao {
 
     private static Map<String, Object> mapMakeupRow(ResultSet rs) throws SQLException {
         Map<String, Object> m = new LinkedHashMap<>();
+        String maLHP = rs.getString("MaLHP");
         String tietRaw = rs.getString("TietBD_SoTiet");
         ScheduleConflictUtil.PeriodRange pr = ScheduleConflictUtil.parseTietBDSoTiet(tietRaw);
+        String buoiNghi = TimeUtil.formatDate(rs.getDate("BuoiNghi"));
+        String maPhongBu = rs.getString("MaPhongBu");
+        String tenPhongBu = rs.getNString("TenPhongBu");
+        Object sucChuaBuObj = rs.getObject("SucChuaPhongBu");
+
         m.put("maPhieuDayBu", rs.getInt("MaPhieuDayBu"));
-        m.put("maLHP", rs.getString("MaLHP"));
+        m.put("maLHP", maLHP);
+        m.put("nhom", extractNhomFromMaLHP(maLHP));
+        m.put("maMonHoc", rs.getString("MaMonHoc"));
         m.put("maHocKy", rs.getString("MaHocKy"));
         m.put("tenMonHoc", rs.getNString("TenMonHoc"));
         m.put("maGV", rs.getString("MaGV"));
         m.put("tenGV", rs.getNString("TenGV"));
-        m.put("maPhongBu", rs.getString("MaPhongBu"));
-        m.put("buoiNghi", TimeUtil.formatDate(rs.getDate("BuoiNghi")));
+        m.put("maPhongBu", maPhongBu);
+        m.put("tenPhongBu", tenPhongBu != null ? tenPhongBu : maPhongBu);
+        m.put("sucChuaPhongBu", sucChuaBuObj == null ? null : ((Number) sucChuaBuObj).intValue());
+        m.put("buoiNghi", buoiNghi);
+        m.put("ngayNghi", buoiNghi);
         m.put("ngayDayBu", TimeUtil.formatDate(rs.getDate("NgayDayBu")));
         m.put("tietBD_SoTiet", tietRaw);
         m.put("tietBD", pr.getTietBD());
+        m.put("tietBatDauBu", pr.getTietBD());
         m.put("soTiet", pr.getSoTiet());
+        m.put("soTietBu", pr.getSoTiet());
         m.put("tietHoc", "Tiết " + pr.getTietBD() + "–" + pr.getTietKT());
         m.put("lyDo", rs.getNString("LyDo"));
         m.put("ghiChuDuyet", rs.getNString("GhiChuDuyet"));
         m.put("trangThai", rs.getNString("TrangThai"));
         return m;
+    }
+
+    public static String extractNhomFromMaLHP(String maLHP) {
+        if (maLHP == null || maLHP.isBlank()) return "01";
+        String trimmed = maLHP.trim();
+        int idx = trimmed.lastIndexOf('_');
+        if (idx >= 0 && idx < trimmed.length() - 1) {
+            return trimmed.substring(idx + 1);
+        }
+        return "01";
+    }
+
+    private static void attachSemesterTopLevelFields(Map<String, Object> out, Map<String, Object> sem) {
+        out.put("maHocKy", sem == null ? null : sem.get("maHocKy"));
+        out.put("tenHocKy", sem == null ? null : sem.get("tenHocKy"));
+        out.put("ngayBatDau", sem == null ? null : sem.get("ngayBatDau"));
+        out.put("ngayKetThuc", sem == null ? null : sem.get("ngayKetThuc"));
+        out.put("lichNghiLeJSON", sem == null ? "[]" : sem.get("lichNghiLeJSON"));
+        out.put("holidays", sem == null ? List.of() : sem.get("holidays"));
+    }
+
+    private static List<Map<String, Object>> loadCompactSemesterList(Connection conn) throws SQLException {
+        String sql = "SELECT MaHocKy, NamHoc, NgayBatDau, NgayKetThuc, LoaiKy, TrangThaiDotDK "
+                + "FROM dbo.NAM_HOC_HOC_KY ORDER BY NgayBatDau DESC, MaHocKy DESC";
+        List<Map<String, Object>> list = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String maHK = rs.getString("MaHocKy");
+                String namHoc = rs.getString("NamHoc");
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("maHocKy", maHK);
+                row.put("namHoc", namHoc);
+                row.put("tenHocKy", "Học kỳ " + maHK.replace("_", " – ") + " (" + namHoc + ")");
+                row.put("ngayBatDau", TimeUtil.formatDate(rs.getDate("NgayBatDau")));
+                row.put("ngayKetThuc", TimeUtil.formatDate(rs.getDate("NgayKetThuc")));
+                row.put("loaiKy", rs.getNString("LoaiKy"));
+                row.put("trangThaiDotDK", rs.getNString("TrangThaiDotDK"));
+                list.add(row);
+            }
+        }
+        return list;
     }
 
     private static BigDecimal nz(BigDecimal v) {

@@ -113,7 +113,7 @@ class Phase6ContractAndAcParityTest {
         assertTrue(VietQrEmvCoUtil.verifyEmvCoCrc(payload));
 
         String imgUrl = VietQrEmvCoUtil.buildQuickLinkImageUrl(
-                "970436", "0071001234567", "TRUONG DAI HOC CONG NGHE SAI GON", amount, ref);
+                "970436", "0071001234567", "UNIVERSITY PORTAL", amount, ref);
         assertTrue(imgUrl.startsWith("https://img.vietqr.io/image/970436-0071001234567-"));
         assertTrue(imgUrl.contains("amount=10634520"));
         assertTrue(imgUrl.contains("addInfo=" + ref));

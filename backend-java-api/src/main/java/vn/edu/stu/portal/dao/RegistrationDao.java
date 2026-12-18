@@ -55,6 +55,7 @@ public class RegistrationDao {
         public String ngayDangKy;
         public String thuTietBDSoTiet;
         public String tuanHoc;
+        public String maPhong;
     }
 
     public static final class SectionDetailForReg {
@@ -149,7 +150,7 @@ public class RegistrationDao {
             throws SQLException {
         String sql = "SELECT dk.MaDK_KQHT, dk.MaSV, dk.MaLHP, lhp.MaHocKy, lhp.MaMonHoc, mh.TenMonHoc, "
                 + "mh.SoTinChi, mh.HeSoHocPhi, dk.CoPhanLoai, dk.TrangThaiDK, dk.NgayDangKy, "
-                + "lhp.TrangThaiLHP, hk.TrangThaiDotDK, lhp.Thu_TietBD_SoTiet, lhp.TuanHoc "
+                + "lhp.TrangThaiLHP, hk.TrangThaiDotDK, lhp.Thu_TietBD_SoTiet, lhp.TuanHoc, lhp.MaPhong "
                 + "FROM dbo.DANG_KY_VA_KET_QUA_HOC_TAP dk "
                 + "INNER JOIN dbo.LOP_HOC_PHAN lhp ON lhp.MaLHP = dk.MaLHP "
                 + "INNER JOIN dbo.MON_HOC mh ON mh.MaMonHoc = lhp.MaMonHoc "
@@ -170,7 +171,7 @@ public class RegistrationDao {
     public RegistrationRecord findRegistrationById(Connection conn, long maDK_KQHT) throws SQLException {
         String sql = "SELECT dk.MaDK_KQHT, dk.MaSV, dk.MaLHP, lhp.MaHocKy, lhp.MaMonHoc, mh.TenMonHoc, "
                 + "mh.SoTinChi, mh.HeSoHocPhi, dk.CoPhanLoai, dk.TrangThaiDK, dk.NgayDangKy, "
-                + "lhp.TrangThaiLHP, hk.TrangThaiDotDK, lhp.Thu_TietBD_SoTiet, lhp.TuanHoc "
+                + "lhp.TrangThaiLHP, hk.TrangThaiDotDK, lhp.Thu_TietBD_SoTiet, lhp.TuanHoc, lhp.MaPhong "
                 + "FROM dbo.DANG_KY_VA_KET_QUA_HOC_TAP dk "
                 + "INNER JOIN dbo.LOP_HOC_PHAN lhp ON lhp.MaLHP = dk.MaLHP "
                 + "INNER JOIN dbo.MON_HOC mh ON mh.MaMonHoc = lhp.MaMonHoc "
@@ -387,6 +388,7 @@ public class RegistrationDao {
         r.trangThaiDotDK = rs.getNString("TrangThaiDotDK");
         r.thuTietBDSoTiet = rs.getString("Thu_TietBD_SoTiet");
         r.tuanHoc = rs.getString("TuanHoc");
+        r.maPhong = rs.getString("MaPhong");
         return r;
     }
 

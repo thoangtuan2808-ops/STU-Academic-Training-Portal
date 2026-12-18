@@ -5,7 +5,6 @@ namespace STU.AcademicPortal.AdminMvc.Models;
 
 public class JavaCoreApiOptions
 {
-    public bool UseMockMode { get; set; } = false;
     public string BaseUrl { get; set; } = "http://localhost:8080/api/v1";
     public int TimeoutSeconds { get; set; } = 60;
 }
@@ -701,8 +700,9 @@ public class DisciplineStudentDto
     public bool DaKhaiBaoCuTru { get; set; } = true;
     public string LoaiCuTru { get; set; } = "Ngoại trú";
     public string DiaChiCuTru { get; set; } = string.Empty;
+    public string TrangThaiCuTru { get; set; } = "Chưa khai báo";
     public string AnhVNeID { get; set; } = string.Empty;
-    public int DiemTruMuc2 => (KqSHCD ? 0 : 10) + (KqKhamSK ? 0 : 5) + (DaKhaiBaoCuTru ? 0 : 10);
+    public int DiemTruMuc2 { get; set; }
     public int DiemCongMuc3 { get; set; }
 }
 

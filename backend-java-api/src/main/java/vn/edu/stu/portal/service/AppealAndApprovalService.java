@@ -332,7 +332,7 @@ public class AppealAndApprovalService {
         }
         String soQuyetDinh = soQuyetDinhRaw == null ? null : soQuyetDinhRaw.trim();
 
-        return DataSourceProvider.inTransaction(conn -> {
+        Map<String, Object> decided = DataSourceProvider.inTransaction(conn -> {
             Map<String, Object> proposal = ApprovalDao.getInstance().findById(conn, maToTrinh);
             if (proposal == null) {
                 throw AppException.of(ErrorCodes.ERR_NOTFOUND_001, "Không tìm thấy tờ trình phê duyệt #" + maToTrinh + ".");
@@ -417,6 +417,8 @@ public class AppealAndApprovalService {
                     return out;
             }
         });
+        AnalyticsService.getInstance().invalidateCache();
+        return decided;
     }
 
     // ==================== Per-Type Atomic Approval Handlers ====================

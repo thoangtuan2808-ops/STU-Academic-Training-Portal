@@ -21,7 +21,7 @@ public interface IJavaCoreApiClient
     Task<ApiBinaryResult> DownloadDrlExportXlsxAsync(string maHocKy);
 
     // Dashboard BI (UC-44: API-106)
-    Task<ApiEnvelope<DashboardBiViewModel>> GetDashboardBiAsync(string semester, string faculty, string cohort, string actor, IEnumerable<string> roles);
+    Task<ApiEnvelope<DashboardBiViewModel>> GetDashboardBiAsync(string semester, string faculty, string cohort, string actor, IEnumerable<string> roles, bool refresh = false);
 
     // Notifications (UC-05: API-014..017)
     Task<ApiEnvelope<List<NotificationItemDto>>> GetNotificationsAsync(string? maKhoaFilter);

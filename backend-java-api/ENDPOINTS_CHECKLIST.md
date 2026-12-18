@@ -1,4 +1,4 @@
-# STU Academic Training Portal — Danh mục Kiểm tra Nhanh 106 API (`API-001` – `API-106`)
+# Hệ thống Cổng thông tin Đào tạo Đại học (University Portal) — Danh mục Kiểm tra Nhanh 106 API (`API-001` – `API-106`)
 
 Tài liệu đối chiếu 1-1 giữa đặc tả **FRS v1.2 Final** (44 Use Case `UC-01` – `UC-44`, 106 REST Endpoint & Background Jobs `API-001` – `API-106`) với mã nguồn triển khai thực tế tại `backend-java-api/` (Java 17 · Servlet 4.0 `javax.servlet.*` · Tomcat 9.0.x · SQL Server 37 bảng – 62 FK).
 

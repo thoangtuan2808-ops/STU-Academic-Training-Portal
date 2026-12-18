@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đăng nhập – Cổng Đào tạo STU</title>
+  <title>Đăng nhập – University Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -20,19 +20,19 @@
           <div class="col-lg-5 p-4 p-md-5 text-white d-flex flex-column justify-content-between" style="background:linear-gradient(160deg,#172554 0%,#1E3A8A 100%);">
             <div>
               <div class="d-flex align-items-center gap-2 mb-4">
-                <span class="stu-logo-badge">STU</span>
+                <span class="stu-logo-badge">UP</span>
                 <div>
-                  <div class="fw-bold" style="font-size:14px;">ĐẠI HỌC CÔNG NGHỆ SÀI GÒN</div>
-                  <div style="font-size:11px;color:#BFDBFE;">Saigon Technology University</div>
+                  <div class="fw-bold" style="font-size:14px;">UNIVERSITY PORTAL</div>
+                  <div style="font-size:11px;color:#BFDBFE;">Hệ thống Quản lý Đào tạo Tín chỉ</div>
                 </div>
               </div>
-              <h4 class="fw-bold mb-2">Cổng thông tin Đào tạo Tín chỉ</h4>
+              <h4 class="fw-bold mb-2">University Portal – Cổng thông tin Đào tạo Đại học</h4>
               <p style="font-size:13px;color:#CBD5E1;line-height:1.6;">Hệ thống trực tuyến dành cho Sinh viên, Giảng viên và Cố vấn học tập: tra cứu thông báo, chương trình khung, đăng ký học phần, thời khóa biểu, học phí VietQR, điểm số, điểm rèn luyện và tiến độ tốt nghiệp.</p>
             </div>
 
             <div class="mt-4 pt-3 border-top border-light border-opacity-25" style="font-size:12px;color:#BFDBFE;">
               <div class="mb-1"><i class="bi bi-envelope-fill me-2"></i>hotro-daotao@stu.edu.vn</div>
-              <div><i class="bi bi-geo-alt-fill me-2"></i>180 Cao Lỗ, Phường 4, Quận 8, TP. Hồ Chí Minh</div>
+              <div><i class="bi bi-mortarboard-fill me-2"></i>Hệ thống Cổng thông tin Đào tạo Đại học – University Portal</div>
             </div>
           </div>
 
@@ -75,18 +75,6 @@
               <i class="bi bi-shield-check text-success me-1"></i>
               Tài khoản được cấp tự động bởi Nhà trường. Nếu quên mật khẩu, vui lòng chọn <strong>Quên mật khẩu</strong> để nhận mã xác thực OTP qua Email trường (<code>@stu.edu.vn</code>).
             </div>
-
-            <!-- Discreet collapsed quick-fill for local seed testing -->
-            <details class="mt-3" style="font-size:12px;">
-              <summary class="text-muted" style="cursor:pointer;">Chọn nhanh tài khoản CSDL seed dùng thử (MK: Stu@2026)</summary>
-              <div class="d-grid gap-1 mt-2 p-2 rounded-3 bg-light border">
-                <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="DH52302228"><strong>DH52302228</strong> – Trần Hoàng Tuấn <span class="badge badge-soft-green float-end">Đang học</span></button>
-                <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="DH52301845"><strong>DH52301845</strong> – Lê Minh Khoa <span class="badge badge-soft-warn float-end">Cảnh báo học vụ</span></button>
-                <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="DH52403110"><strong>DH52403110</strong> – Nguyễn Quốc Bảo <span class="badge badge-soft-danger float-end">Khóa cổng HP</span></button>
-                <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="GV0142"><strong>GV0142</strong> – ThS. Nguyễn Minh Tâm <span class="badge badge-soft-blue float-end">Giảng viên &amp; CVHT</span></button>
-                <button type="button" class="btn btn-sm btn-white border text-start" data-demo-user="GV0089"><strong>GV0089</strong> – TS. Phạm Minh Đức <span class="badge badge-soft-slate float-end">Giảng viên</span></button>
-              </div>
-            </details>
           </div>
         </div>
       </div>
@@ -105,11 +93,11 @@
           <form id="form-otp-request" class="mb-3">
             <div class="mb-2">
               <label class="form-label fw-semibold">Mã tài khoản (MSSV / Mã GV) <span class="text-danger">*</span></label>
-              <input type="text" class="form-control form-control-sm" id="otp-user" value="DH52302228" required>
+              <input type="text" class="form-control form-control-sm" id="otp-user" required>
             </div>
             <div class="mb-2">
               <label class="form-label fw-semibold">Email trường (@stu.edu.vn) <span class="text-danger">*</span></label>
-              <input type="email" class="form-control form-control-sm" id="otp-email" value="dh52302228@stu.edu.vn" required>
+              <input type="email" class="form-control form-control-sm" id="otp-email" required>
             </div>
             <button type="submit" id="btn-send-otp" class="btn btn-sm btn-stu-blue w-100"><i class="bi bi-send me-1"></i>Gửi mã xác thực OTP</button>
           </form>

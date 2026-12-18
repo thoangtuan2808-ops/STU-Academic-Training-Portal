@@ -1,4 +1,4 @@
-# STU Academic Training Portal – Cổng 2 Quản trị (ASP.NET Core MVC .NET 9.0 BFF) – v2.0 Clean
+# Hệ thống Cổng thông tin Đào tạo Đại học (University Portal) – Cổng 2 Quản trị (ASP.NET Core MVC .NET 9.0 BFF) – v2.0 Clean
 
 Bản hoàn thiện toàn bộ 13 Controller & 17 Razor Views cho **7 vai trò Quản trị**, đã làm sạch 100% nhãn chú thích kỹ thuật khỏi giao diện hiển thị (sẵn sàng chụp ảnh trực tiếp cho tài liệu FRS v1.2) và bổ sung đầy đủ:
 - **Cấp tài khoản hàng loạt SV & GV (`SystemAdmin`)** liên thông trực tiếp với nút **Gửi yêu cầu cấp tài khoản** từ `Students` & `MasterData` (Phòng Đào tạo).

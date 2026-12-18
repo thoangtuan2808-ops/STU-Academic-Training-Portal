@@ -100,7 +100,7 @@ public class GraduationService {
 
         long startedMs = System.currentTimeMillis();
 
-        return DataSourceProvider.inTransaction(conn -> {
+        Map<String, Object> result = DataSourceProvider.inTransaction(conn -> {
             GraduationDao dao = GraduationDao.getInstance();
 
             // 6 Bulk SQL loads (ZERO N+1 queries -> NFR-05 < 60s for 5,000 students)
@@ -178,6 +178,8 @@ public class GraduationService {
             out.put("items", persistedRows);
             return out;
         });
+        AnalyticsService.getInstance().invalidateCache();
+        return result;
     }
 
     /**
