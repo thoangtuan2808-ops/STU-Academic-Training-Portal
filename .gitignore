@@ -14,11 +14,10 @@ backend-java-api/target/
 # Private Storage (ảnh thẻ, PDF, biên lai VietQR, backup CSDL)
 private-storage/
 
-# Báo cáo Word nặng, ảnh chụp/sơ đồ báo cáo & dữ liệu import cục bộ (không đẩy lên repo source)
-docs/BaoCao_*.docx
-docs/demo-viva/
-docs/diagrams/
-docs/report-diagrams/
+# Không đẩy cấu hình agent, script database, tài liệu docs & dữ liệu import cục bộ lên GitHub
+.agent/
+database/
+docs/
 data-import/
 
 # OS / Editor
